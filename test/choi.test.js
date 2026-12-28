@@ -39,6 +39,17 @@ test('máu giữ nguyên khi sang đợt mới', () => {
   const g = new Game({ seed: 1 }), p = g.addPlayer(0, 'a'); g.start(); const me = g.players.get(0); me.hp = 37; me.safe = 1e9; g.left = 0.01; g.step(); assert.equal(g.phase, PH.INTER); steps(g, 100); assert.equal(g.wave, 2); assert.equal(me.hp, 37); void p;
 });
 
+test('hết đợt không tự hút: hồn ở xa nằm lại sang đợt sau, đi tới gần mới nhặt', () => {
+  const g = new Game({ seed: 1 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); p.safe = 1e9; g.enemies = []; g.drop(0, p.x + 9, p.z, 1); const d = [...g.drops.values()].at(-1);
+  g.left = 0.01; g.step(); assert.equal(g.phase, PH.INTER); steps(g, 100); assert.equal(g.wave, 2); assert.ok(g.drops.has(d.id)); assert.equal(d.to, null);
+  p.x = d.x + 0.5; p.z = d.z; g.xp = 0; steps(g, 20); assert.ok(!g.drops.has(d.id));
+});
+
+test('tim rơi thưa: quanh 2% số quái thường', () => {
+  const g = new Game({ seed: 9 }), p = g.addPlayer(0, 'a'); g.start(); g.pending = 0; let tim = 0; const goc = g.drop.bind(g); g.drop = (k, ...r) => { if (k) tim++; return goc(k, ...r); };
+  for (let i = 0; i < 4000; i++) { const e = g.spawn(E.YEUTINH, 5, 5); e.state = ST.MOVE; g.hurtEnemy(e, 1e6, p, 0, 1, 0); g.enemies = []; g.drops.clear(); } assert.ok(tim > 45 && tim < 120, `rơi ${tim} tim`);
+});
+
 test('co-op: gục được đồng đội cứu, cả đội gục mới thua', () => {
   const g = new Game({ seed: 1, online: true }); g.addPlayer(0, 'a'); g.addPlayer(1, 'b'); g.start(); const [a, b] = [g.players.get(0), g.players.get(1)]; g.acc = -1e9; g.left = 1e9;
   g.hurtPlayer(a, 999, 0, 0); assert.ok(a.down); b.safe = 1e9; b.x = a.x + 1; b.z = a.z; steps(g, 100); assert.ok(!a.down && a.hp > 0);
@@ -122,8 +133,8 @@ test('Chợ: mua trừ hồn, không đủ thì không mua được, đổi hàn
 
 test('thánh vật và Điện Thờ đổi đúng chỉ số, đi qua gói tin', async () => {
   const { THANH_VAT, THO, sachTho, dongDo } = await import('../src/sim/thanhvat.js'); assert.equal(THANH_VAT.length, 22); assert.equal(THO.length, 15); assert.deepEqual(sachTho([99, -3, 'x']).slice(0, 3), [10, 0, 0]); THANH_VAT.forEach((_, i) => { for (const [t] of dongDo(i)) assert.ok(!/NaN|undefined/.test(t), t); });
-  const g = new Game({ seed: 5 }), L = THO.map(() => 0); L[0] = 10; L[12] = 2; L[13] = 1; L[14] = 1; g.addPlayer(0, 'a', 0, L); g.start(); const p = g.players.get(0); assert.equal(p.maxHp, Math.round(115 * 1.2)); assert.equal(p.weapons[0], 2); assert.equal(p.doi, 2);
-  g.nhanDo(p, 10); assert.equal(p.maxHp, Math.round(140 * 1.2)); const l0 = g.power(p); g.nhanDo(p, 1); assert.ok(g.power(p) > l0); g.nhanDo(p, 20); p.hp = 5; p.safe = 0; g.hurtPlayer(p, 99, 0, 0); assert.ok(!p.down && p.hp > 50, 'Lông Phượng cứu một lần'); p.safe = 0; p.hp = 5; g.hurtPlayer(p, 99, 0, 0); assert.ok(!p.down, 'Chết Hụt cứu một lần'); p.safe = 0; p.hp = 5; g.hurtPlayer(p, 99, 0, 0); assert.ok(p.down);
+  const g = new Game({ seed: 5 }), L = THO.map(() => 0); L[0] = 10; L[12] = 2; L[13] = 1; L[14] = 1; g.addPlayer(0, 'a', 0, L); g.start(); const p = g.players.get(0); assert.equal(p.maxHp, Math.round(p.H.hp * 1.2)); assert.equal(p.weapons[0], 2); assert.equal(p.doi, 2);
+  g.nhanDo(p, 10); assert.equal(p.maxHp, Math.round((p.H.hp + 25) * 1.2)); const l0 = g.power(p); g.nhanDo(p, 1); assert.ok(g.power(p) > l0); g.nhanDo(p, 20); p.hp = 5; p.safe = 0; g.hurtPlayer(p, 99, 0, 0); assert.ok(!p.down && p.hp > 50, 'Lông Phượng cứu một lần'); p.safe = 0; p.hp = 5; g.hurtPlayer(p, 99, 0, 0); assert.ok(!p.down, 'Chết Hụt cứu một lần'); p.safe = 0; p.hp = 5; g.hurtPlayer(p, 99, 0, 0); assert.ok(p.down);
   p.hon = 321; const s = decodeSnap(encodeSnap(g, [])).players[0]; assert.deepEqual(s.rel, p.rel); assert.equal(s.hon, 321); assert.equal(s.doi, 2); g.pending = 1; g.deal(); assert.ok(g.doiThe(0)); assert.equal(p.doi, 1);
 });
 
