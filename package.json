@@ -1,0 +1,23 @@
+{
+  "name": "abyss-reaper-3d",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host --open",
+    "dev:api": "npm run dev --prefix api",
+    "build": "vite build --mode render",
+    "build:mot-minh": "vite build --mode tinh",
+    "test": "node --test test/*.test.js",
+    "test:api": "npm test --prefix api",
+    "deploy:phong": "wrangler deploy --config wrangler.jsonc"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.72.4",
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
+  }
+}

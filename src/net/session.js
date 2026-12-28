@@ -1,0 +1,118 @@
+// Phiên chơi. Một mình: chạy luật chơi ngay trong trang. Online: nói chuyện với phòng trên máy chủ qua WebSocket.
+// Hai kiểu có cùng cách dùng, nên phần hình và giao diện không cần biết đang chơi kiểu nào.
+import { Game, PH } from '../sim/game.js';
+import { buildMap } from '../sim/map.js';
+import { TICK, khuCua } from '../sim/data.js';
+import { stepPlayer } from '../sim/physics.js';
+import { decodeSnap, encodeInput, encodeSnap } from './protocol.js';
+
+/** Lúc chọn thẻ và trong Chợ thì mọi người đứng yên. */
+const DUNG = (ph) => ph === PH.CARDS || ph === PH.CHO;
+
+class Session {
+  constructor() {
+    this.snaps = []; this.slot = 0; this.names = new Map(); this.seq = 0; this.pending = []; this.me = null; this.prev = null; this.err = { x: 0, z: 0 };
+    this.acc = 0; this.render = 0; this.delay = 1; this.onEvents = () => {}; this.onCards = () => {}; this.onCho = () => {}; this.onRoster = () => {}; this.onClose = () => {}; this.input = { mx: 0, mz: 0 }; this.queue = []; this.last = null; this.ping = 0;
+  }
+  setMap(seed, khu = 0) { this.seed = seed; this.khu = khu; this.obstacles = buildMap(seed, khu); }
+
+  snap(ab) {
+    const s = decodeSnap(ab); if (this.last?.phase === PH.CHO && s.phase !== PH.CHO) this.onCho(null); this.last = s; this.snaps.push(s); if (this.snaps.length > 40) this.snaps.shift();
+    if (this.snaps.length === 1) this.render = s.tick - this.delay;
+    const khu = khuCua(Math.max(1, s.wave)); if (khu !== this.khu) this.setMap(this.seed, khu); // sang khu mới: vật cản đổi theo
+    const mine = s.players.find((p) => p.slot === this.slot);
+    if (mine) { // sửa vị trí của mình theo máy chủ rồi chạy lại các lệnh chưa được xác nhận
+      const before = this.me && { x: this.me.x, z: this.me.z };
+      this.pending = this.pending.filter((i) => ((i.seq - mine.ack) & 65535) < 32768 && i.seq !== mine.ack);
+      const own = this.game?.players.get(this.slot), m = own ? { ...mine, x: own.x, z: own.z, vx: own.vx, vz: own.vz, face: own.face, speed: own.speed, r: 0.38 } : { ...mine, r: 0.38 }; // chơi một mình: lấy thẳng số gốc, không qua làm tròn của gói tin
+      if (!DUNG(s.phase)) for (const i of this.pending) stepPlayer(m, i, TICK, this.obstacles);
+      if (before) { const ex = before.x - m.x, ez = before.z - m.z; if (Math.hypot(ex, ez) < 2.5) { this.err.x += ex; this.err.z += ez; this.prev.x -= ex; this.prev.z -= ez; } else this.prev = { ...m }; } else this.prev = { ...m };
+      this.me = m;
+    }
+    const mineNow = [], rest = []; for (const e of s.events) ((e[0] === 1 || e[0] === 4 || e[0] === 23 || e[0] === 34) && e[1] === this.slot ? mineNow : rest).push(e);
+    if (mineNow.length) this.onEvents(mineNow, s); if (rest.length) this.queue.push([s.tick, rest, s]);
+  }
+
+  tickInput() {
+    const i = { seq: this.seq = (this.seq + 1) & 65535, mx: Math.round(this.input.mx * 100) / 100, mz: Math.round(this.input.mz * 100) / 100, nut: this.input.nut ? 1 : 0 }; this.input.nut = 0;
+    this.pending.push(i); if (this.pending.length > 60) this.pending.shift(); this.send(i);
+    if (this.me && !DUNG(this.last.phase)) { this.prev = { x: this.me.x, z: this.me.z }; stepPlayer(this.me, i, TICK, this.obstacles); }
+  }
+
+  /** Gọi mỗi khung hình. */
+  update(dt) {
+    this.acc = Math.min(this.acc + dt, 0.25); while (this.acc >= TICK) { this.acc -= TICK; this.beat(); }
+    if (!this.last) return;
+    const want = this.last.tick - this.delay, gap = want - this.render; this.render += dt / TICK; this.render += gap > 12 || gap < -12 ? gap : (gap - 0) * Math.min(1, dt * 2.5);
+    while (this.queue.length && this.queue[0][0] <= this.render + 0.5) { const [, e, s] = this.queue.shift(); this.onEvents(e, s); }
+    const f = Math.exp(-dt * 12); this.err.x *= f; this.err.z *= f;
+  }
+
+  /** Hai ảnh chụp kẹp thời điểm đang vẽ và tỉ lệ giữa chúng. */
+  frame() {
+    const S = this.snaps; let i = S.length - 1; while (i > 0 && S[i].tick > this.render) i--;
+    const a = S[i], b = S[Math.min(i + 1, S.length - 1)]; return { a, b, k: b.tick > a.tick ? Math.min(1, Math.max(0, (this.render - a.tick) / (b.tick - a.tick))) : 1 };
+  }
+  /** Vị trí của mình, mượt giữa hai nhịp. */
+  self() { const k = this.acc / TICK, m = this.me, p = this.prev; return { ...m, x: p.x + (m.x - p.x) * k + this.err.x, z: p.z + (m.z - p.z) * k + this.err.z }; }
+}
+
+export class LocalSession extends Session {
+  constructor(name, opt = {}) {
+    super(); this.kind = 'local'; this.game = new Game({ seed: opt.seed }); this.setMap(this.game.seed); this.game.addPlayer(0, name, opt.hero || 0, opt.tho); this.names.set(0, name); this.paused = false; this.delay = 1;
+    this.game.start(); if (opt.wave) { this.game.wave = opt.wave - 1; this.game.nextWave(); }
+    this.push();
+  }
+  send(i) { this.game.input(0, i); }
+  beat() {
+    if (this.paused) return;
+    this.tickInput(); this.game.step(); if (this.game.dealt) { this.game.dealt = false; this.onCards(this.game.players.get(0).cards); } this.push(); if (this.game.moCho) { this.game.moCho = false; this.onCho(this.game.xemCho(0)); }
+  }
+  push() { this.snap(encodeSnap(this.game, this.game.events)); this.game.events = []; }
+  pick(i) { this.game.pick(0, i); this.onCards(null); }
+  doiThe() { this.game.doiThe(0); }
+  mua(i) { this.game.mua(0, i); }
+  doiCho() { this.game.doiCho(0); }
+  xongCho() { this.game.xongCho(0); }
+  start() { this.queue = []; this.game.start(); }
+  close() {}
+}
+
+/** Phòng chơi nằm ở Cloudflare. Bản chạy thử và bản đặt chung một chỗ thì để trống, gọi ngay trang này. */
+const PHONG = (import.meta.env?.VITE_ONLINE_URL || '').replace(/\/$/, '');
+
+export class OnlineSession extends Session {
+  constructor() { super(); this.kind = 'online'; this.delay = 4; this.open = false; }
+  /** code: mã phòng, null = tạo phòng mới. */
+  async join(code, name, hero = 0, L = []) {
+    const moi = code ? '0' : '1';
+    if (!code) { const r = await fetch(PHONG + '/api/room', { method: 'POST' }); if (!r.ok) throw new Error('Máy chủ chưa sẵn sàng'); code = (await r.json()).code; }
+    this.code = code; const key = 'phong-' + code; let token = ''; try { token = sessionStorage.getItem(key) || ''; } catch { /* trình duyệt chặn lưu trữ */ }
+    const q = new URLSearchParams({ name, token, moi, nv: hero, tho: L.join('.') }), ws = this.ws = new WebSocket(`${(PHONG || location.origin).replace(/^http/, 'ws')}/api/room/${code}?${q}`); ws.binaryType = 'arraybuffer';
+    return new Promise((ok, no) => {
+      ws.onmessage = (e) => {
+        if (typeof e.data !== 'string') { if (this.open) this.snap(e.data); return; }
+        const m = JSON.parse(e.data);
+        if (m.t === 'hello') { this.slot = m.slot; this.setMap(m.seed); this.drops = m.drops; this.ruong = m.ruong; this.cong = m.cong; this.open = true; try { sessionStorage.setItem(key, m.token); } catch { /* bỏ qua */ } ok(this); }
+        else if (m.t === 'roster') { this.names = new Map(m.list.map((p) => [p.slot, p.name])); this.host = m.host; this.roster = m.list; this.onRoster(m); }
+        else if (m.t === 'cards') this.onCards(m.cards);
+        else if (m.t === 'cho') this.onCho(m.cho);
+        else if (m.t === 'pong') this.ping = Math.round(performance.now() - m.at);
+        else if (m.t === 'no') no(new Error(m.why));
+      };
+      ws.onclose = () => { clearInterval(this.beatId); no(new Error('Không vào được phòng')); if (this.open) { this.open = false; if (!this.left) this.onClose(); } };
+      ws.onerror = () => no(new Error('Không kết nối được máy chủ'));
+      this.beatId = setInterval(() => this.say({ t: 'ping', at: performance.now() }), 2000);
+    });
+  }
+  say(m) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)); }
+  send(i) { if (this.ws?.readyState === 1) this.ws.send(encodeInput(i)); }
+  beat() { if (this.open) this.tickInput(); }
+  pick(i) { this.say({ t: 'pick', i }); this.onCards(null); }
+  doiThe() { this.say({ t: 'doi' }); }
+  mua(i) { this.say({ t: 'mua', i }); }
+  doiCho() { this.say({ t: 'doicho' }); }
+  xongCho() { this.say({ t: 'xong' }); }
+  start() { this.say({ t: 'start' }); }
+  close() { this.left = true; clearInterval(this.beatId); this.ws?.close(); }
+}

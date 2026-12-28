@@ -1,0 +1,47 @@
+// Thứ giữ lại giữa các ván: Xu Cổ, cấp Điện Thờ, những gì đã gặp, thành tích. Cất trong trình duyệt trước, máy chủ (mayluu.js) đồng bộ sau,
+// nên mất mạng vẫn chơi bình thường. Mọi thay đổi đều ghi thành thao tác để gửi lại được mà không cộng trùng.
+import { ENEMIES, WEAPONS } from './sim/data.js';
+import { THANH_VAT, THO, giaTho, sachTho } from './sim/thanhvat.js';
+
+const maMoi = () => crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (+c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> +c / 4).toString(16)); // http trong mạng nhà không có randomUUID
+const KHOA = 'abyss-luu', DOI = 'abyss-doi', so = (v) => Math.max(0, Math.min(9999999, Math.floor(+v) || 0)), ds = (L, n) => new Set((Array.isArray(L) ? L : []).filter((i) => Number.isInteger(i) && i >= 0 && i < n));
+
+export class Luu {
+  constructor(kho) {
+    this.kho = kho; this.onDoi = () => {}; let o = {}; try { o = JSON.parse(kho.get(KHOA) || '{}') || {}; } catch { /* bản lưu hỏng thì làm lại từ đầu */ }
+    this.xu = so(o.xu); this.cap = sachTho(o.cap); this.quai = ds(o.quai, ENEMIES.length); this.vk = ds(o.vk, WEAPONS.length); this.do = ds(o.do, THANH_VAT.length); this.van = so(o.van); this.xa = so(o.xa); this.thang = so(o.thang); this.ha = so(o.ha);
+    let c = []; try { c = JSON.parse(kho.get(DOI) || '[]'); } catch { /* bỏ hàng đợi hỏng */ } this.doi = Array.isArray(c) ? c : []; // thao tác chưa gửi được lên máy chủ
+  }
+  /** Ghi thêm một thao tác. Nhặt nhạnh trong trận thì dồn vào một gói cho tới lúc gửi. */
+  viec(loai, o = {}) {
+    const c = this.doi.at(-1); if (loai === 'gop' && c?.loai === 'gop' && !c.gui) { for (const [k, v] of Object.entries(o)) c[k] = Array.isArray(v) ? [...new Set([...(c[k] || []), ...v])] : k === 'xa' ? Math.max(c.xa || 0, v) : (c[k] || 0) + v; } else this.doi.push({ id: maMoi(), loai, ...o }); this.onDoi(loai);
+  }
+  /** Nhận bản đúng từ máy chủ rồi áp lại những thao tác còn đợi. */
+  nhan(l) {
+    this.xu = so(l.xu); this.cap = sachTho(l.cap); this.quai = ds(l.quai, ENEMIES.length); this.vk = ds(l.vk, WEAPONS.length); this.do = ds(l.do, THANH_VAT.length); this.van = so(l.van); this.xa = so(l.xa); this.thang = so(l.thang); this.ha = so(l.ha);
+    for (const o of this.doi) { if (o.loai === 'gop') { this.xu += o.xu || 0; for (const k of ['quai', 'vk', 'do']) for (const i of o[k] || []) this[k].add(i); this.van += o.van || 0; this.thang += o.thang || 0; this.ha += o.ha || 0; this.xa = Math.max(this.xa, o.xa || 0); } else if (o.loai === 'mua') { const g = this.gia(o.i); if (g !== null && g <= this.xu) { this.xu -= g; this.cap[o.i]++; } } else if (o.loai === 'rut') { this.xu += this.daTieu(); this.cap = this.cap.map(() => 0); } }
+    this.ghi();
+  }
+  goi() { return { xu: this.xu, cap: this.cap, quai: [...this.quai], vk: [...this.vk], do: [...this.do], van: this.van, xa: this.xa, thang: this.thang, ha: this.ha }; }
+  ghi() { this.kho.set(KHOA, JSON.stringify(this.goi())); this.kho.set(DOI, JSON.stringify(this.doi)); }
+  gia(i) { return this.cap[i] >= THO[i].max ? null : giaTho(i, this.cap[i]); }
+  mua(i) { const g = this.gia(i); if (g === null || g > this.xu) return false; this.xu -= g; this.cap[i]++; this.viec('mua', { i }); this.ghi(); return true; }
+  /** Xu đã bỏ vào Điện Thờ. */
+  daTieu() { return this.cap.reduce((t, c, i) => { for (let k = 0; k < c; k++) t += giaTho(i, k); return t; }, 0); }
+  rut() { this.xu += this.daTieu(); this.cap = this.cap.map(() => 0); this.viec('rut'); this.ghi(); }
+  /** Ghi nhận thứ vừa gặp. loai: quai, vk, do. */
+  gap(loai, i) { if (this[loai].has(i)) return; this[loai].add(i); this.viec('gop', { [loai]: [i] }); this.ghi(); }
+  them(n) { this.xu += n; this.viec('gop', { xu: n }); this.ghi(); }
+}
+
+/** Theo dõi một phiên chơi: xu vừa kiếm được cất ngay, nên tắt trang giữa chừng cũng không mất. Vào lại phòng cũ thì không cộng trùng. */
+export class SoVan {
+  constructor(luu, S, tam) { this.luu = luu; this.S = S; this.tam = tam; this.khoa = S.code ? 'gop-' + S.code : ''; this.gop = this.khoa ? so(tam.get(this.khoa)) : 0; this.kiem = 0; this.vk = ''; this.rel = ''; this.het = false; }
+  /** Gọi khi ván bắt đầu lại từ đợt 1. */
+  moi() { this.gop = 0; this.kiem = 0; this.het = false; if (this.khoa) this.tam.set(this.khoa, '0'); }
+  xem(me) {
+    if (!me) return; if (me.xu < this.gop) this.moi(); if (me.xu > this.gop) { const n = me.xu - this.gop; this.gop = me.xu; this.kiem += n; if (this.khoa) this.tam.set(this.khoa, String(me.xu)); this.luu.them(n); }
+    const v = me.weapons.join(); if (v !== this.vk) { this.vk = v; me.weapons.forEach((n, i) => n && this.luu.gap('vk', i)); } const r = me.rel.join(); if (r !== this.rel) { this.rel = r; me.rel.forEach((n, i) => n && this.luu.gap('do', i)); }
+  }
+  ket(s) { if (this.het) return; this.het = true; const l = this.luu; l.van++; l.ha += s.kills; if (s.wave > l.xa) l.xa = s.wave; if (s.phase === 5) l.thang++; l.viec('gop', { van: 1, ha: s.kills, xa: s.wave, thang: s.phase === 5 ? 1 : 0 }); l.ghi(); }
+}

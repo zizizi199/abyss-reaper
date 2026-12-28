@@ -1,0 +1,132 @@
+// Số liệu của bản mẫu: quái, trùm, vũ khí, thẻ, đợt.
+export const TICK = 1 / 30;
+export const WAVES = 30;
+export const MAX_PLAYERS = 4;
+
+export const E = { YEUTINH: 0, DOI: 1, TUSI: 2, LINH: 3, CHUONG: 4, XUONG: 5, BUPBE: 6, NUTU: 7, THAPNEN: 8, TUONGDA: 9, KHONGDAU: 10, THANGAT: 11, DAOHUYET: 12, CHETCHIM: 13, CAIBONG: 14, KEGACLO: 15, PHUTHUY: 16, PHONGCAM: 17, CHUATE: 18, CHUATE2: 19, CHUOT: 20, NHEN: 21, BANTAY: 22, GUONG: 23, BO: 24, DENLONG: 25, SONGSINH: 26 };
+// wind: lấy đà (báo trước), hit: ra đòn, rest: hồi sau đòn. kieu: cách đánh (cao cào, phep bắn, dam đâm thẳng, chem chém ngang, nen nện đất, tho toả đạn quanh, luoi nhả lưới, dao chui đất trồi lên dưới chân, no nổ tung cả mình)
+export const ENEMIES = [
+  { name: 'Yêu Tinh Trộm', kieu: 'cao', hp: 30, speed: 3.3, dmg: 12, r: 0.38, mass: 1, xp: 1, range: 1.4, wind: 0.36, hit: 0.2, rest: 0.45, cd: 1.1 },
+  { name: 'Dơi Hút Máu', kieu: 'cao', hp: 16, speed: 4.5, dmg: 8, r: 0.34, mass: 0.6, xp: 1, range: 1.4, wind: 0.32, hit: 0.24, rest: 0.3, cd: 1.3, fly: true },
+  { name: 'Tu Sĩ Hắc Ám', kieu: 'phep', hp: 34, speed: 2.3, dmg: 12, r: 0.42, mass: 1.2, xp: 2, range: 9.5, wind: 0.75, hit: 0.12, rest: 0.6, cd: 2.9 },
+  { name: 'Lính Canh Hầm Mộ', kieu: 'dam', hp: 125, speed: 2.2, dmg: 20, r: 0.52, mass: 3.5, xp: 4, range: 2.5, wind: 0.62, hit: 0.18, rest: 0.75, cd: 1.6 },
+  { name: 'Quỷ Chuông Tận Thế', hp: 12000, speed: 2.5, dmg: 28, r: 1.15, mass: 60, xp: 60, boss: true },
+  { name: 'Lính Xương', kieu: 'chem', hp: 42, speed: 2.7, dmg: 13, r: 0.4, mass: 1.3, xp: 1, range: 1.75, wind: 0.5, hit: 0.2, rest: 0.6, cd: 1.3 },
+  { name: 'Búp Bê Nguyền', kieu: 'cao', hp: 26, speed: 4.1, dmg: 12, r: 0.34, mass: 0.8, xp: 1, range: 1.4, wind: 0.3, hit: 0.2, rest: 0.35, cd: 0.9 },
+  { name: 'Nữ Tu Khóc', kieu: 'tho', hp: 62, speed: 2, dmg: 12, r: 0.42, mass: 1.4, xp: 3, range: 7, wind: 0.95, hit: 0.15, rest: 0.8, cd: 3.4 },
+  { name: 'Kẻ Thắp Nến', kieu: 'cao', hp: 78, speed: 2.7, dmg: 15, r: 0.46, mass: 1.8, xp: 2, range: 1.5, wind: 0.42, hit: 0.2, rest: 0.55, cd: 1.3, chay: true },
+  { name: 'Tượng Quỷ', kieu: 'nen', hp: 170, speed: 2.2, dmg: 24, r: 0.56, mass: 4.5, xp: 5, range: 2.3, wind: 0.8, hit: 0.2, rest: 0.8, cd: 1.9 },
+  { name: 'Kỵ Sĩ Không Đầu', kieu: 'chem', hp: 130, speed: 3, dmg: 21, r: 0.48, mass: 3.2, xp: 4, range: 2.1, wind: 0.5, hit: 0.2, rest: 0.55, cd: 1.2 },
+  { name: 'Thần Gặt', kieu: 'cao', hp: 56, speed: 3.5, dmg: 17, r: 0.4, mass: 1, xp: 2, range: 1.6, wind: 0.42, hit: 0.22, rest: 0.45, cd: 1.2, fly: true },
+  // trùm phụ và trùm chính
+  { name: 'Táng Chủ Vạn Mộ', hp: 4200, speed: 2.5, dmg: 24, r: 1.0, mass: 60, xp: 45, boss: true, phu: true },
+  { name: 'Ác Thần Thâm Uyên', hp: 36000, speed: 2.4, dmg: 31, r: 1.1, mass: 60, xp: 70, boss: true, phu: true },
+  { name: 'Hắc Ảnh Vô Diện', hp: 210000, speed: 3.6, dmg: 42, r: 0.6, mass: 60, xp: 100, boss: true, phu: true, xa: 4.5 },
+  { name: 'Ngục Chủ Hỏa Luyện', hp: 900000, speed: 2.6, dmg: 58, r: 1.15, mass: 60, xp: 140, boss: true, phu: true },
+  { name: 'Nữ Hoàng Huyết Nguyệt', hp: 76000, speed: 2.7, dmg: 36, r: 0.9, mass: 60, xp: 90, boss: true, xa: 5.5 },
+  { name: 'Thánh Ca Tử Vong', hp: 460000, speed: 1.9, dmg: 50, r: 1.2, mass: 60, xp: 120, boss: true, xa: 4 },
+  { name: 'Chúa Tể Vực Thẳm', hp: 860000, speed: 2.6, dmg: 64, r: 1.2, mass: 60, xp: 0, boss: true, sau: 19 },
+  { name: 'Ma Thần Vực Thẳm', hp: 860000, speed: 3.4, dmg: 68, r: 1.0, mass: 60, xp: 0, boss: true },
+  // quái không mang dáng người. bay: đi theo bầy mấy con; phan: dội tên và cầu bay tới từ trước mặt; tach: chết thì tách ra hai con khác
+  { name: 'Chuột Dịch Hạch', kieu: 'cao', hp: 13, speed: 4.2, dmg: 7, r: 0.32, mass: 0.6, xp: 0.5, range: 1.3, wind: 0.3, hit: 0.2, rest: 0.35, cd: 1, bay: 6 },
+  { name: 'Nhện Khâu Xác', kieu: 'luoi', hp: 58, speed: 3, dmg: 13, r: 0.5, mass: 1.6, xp: 2, range: 7.5, wind: 0.7, hit: 0.2, rest: 0.6, cd: 3.4 },
+  { name: 'Bàn Tay Mộ', kieu: 'dao', hp: 90, speed: 2.3, dmg: 16, r: 0.52, mass: 2.4, xp: 3, range: 7, wind: 1.05, hit: 0.3, rest: 0.9, cd: 2.8 },
+  { name: 'Gương Ma', kieu: 'phep', hp: 95, speed: 1.9, dmg: 13, r: 0.5, mass: 2.6, xp: 5, range: 8.5, wind: 0.85, hit: 0.15, rest: 0.7, cd: 3.2, fly: true, phan: true },
+  { name: 'Bọ Lư Hương', kieu: 'no', hp: 70, speed: 3.4, dmg: 26, r: 0.55, mass: 3.2, xp: 3, range: 2, wind: 0.95, hit: 0.1, rest: 0.1, cd: 0.3, chay: true },
+  { name: 'Hồn Đèn Lồng', kieu: 'cao', hp: 18, speed: 3.2, dmg: 9, r: 0.34, mass: 0.7, xp: 1, range: 1.4, wind: 0.38, hit: 0.22, rest: 0.5, cd: 1.3, fly: true },
+  { name: 'Ma Trơi Song Sinh', kieu: 'cao', hp: 105, speed: 2.4, dmg: 17, r: 0.5, mass: 2.2, xp: 3, range: 1.6, wind: 0.5, hit: 0.22, rest: 0.6, cd: 1.4, tach: 25 },
+];
+/** Đợt có trùm. 5, 12, 19, 27 là trùm phụ; 8, 15, 23, 30 là trùm chính và hết một khu. */
+export const TRUM_DOT = { 5: E.DAOHUYET, 8: E.CHUONG, 12: E.CHETCHIM, 15: E.PHUTHUY, 19: E.CAIBONG, 23: E.PHONGCAM, 27: E.KEGACLO, 30: E.CHUATE };
+export const KHU = [{ den: 8, ten: 'Hầm Mộ' }, { den: 15, ten: 'Thánh Đường Ngập Nước' }, { den: 23, ten: 'Nhà Hát Phong Cầm' }, { den: 30, ten: 'Đáy Vực' }];
+export const khuCua = (w) => Math.max(0, KHU.findIndex((k) => w <= k.den));
+// trạng thái quái
+export const ST = { RISE: 0, MOVE: 1, WIND: 2, HIT: 3, REST: 4, STUN: 5 };
+export const KHE = 0.46; // nửa bề rộng khe hở của vòng âm (radian)
+// chiêu của trùm, gửi kèm trạng thái
+export const SK = { NONE: 0, NEN: 1, CHUONG: 2, LUA: 3, GIAM: 4, QUAT: 5, XOAY: 6, MUA: 7, GOI: 8, TIA: 9, HO: 10, LAN: 11, VONG: 12, TRAO: 13, PHIM: 14, NGUYET: 15, KEO: 16, LO: 17 };
+/** Dáng của từng chiêu trên hình. */
+export const DANG_SK = ['', 'nen', 'nang', 'ran', 'nhay', 'phep', 'ran', 'giang', 'giang', 'nang', 'nen', 'lan', 'giang', 'nen', 'giang', 'ran', 'phep', 'ran'];
+
+export const WEAPONS = [
+  { name: 'Kiếm Tro', desc: 'Chém quét trước mặt', color: '#ff8a3d' },
+  { name: 'Băng Luân', desc: 'Bánh băng bay quanh người', color: '#9fe3ff' },
+  { name: 'Cầu Hư Không', desc: 'Cầu tối tự tìm quái', color: '#a06bff' },
+  { name: 'Quyền Trượng Sét', desc: 'Sét nhảy giữa các con quái', color: '#ffe45a' },
+  { name: 'Nỏ Huyết', desc: 'Tên bay thẳng, xuyên quái', color: '#e0304a' },
+  { name: 'Búa Thánh', desc: 'Nện đất, hất quái ra xung quanh', color: '#ffe9a8' },
+  { name: 'Sách Gọi Hồn', desc: 'Gọi lính xương đánh thay', color: '#d9d2c0' },
+  { name: 'Lưỡi Hái Linh Hồn', desc: 'Quét một vòng quanh người', color: '#7dffb0' },
+  // huyền thoại: chỉ có khi ghép hai vũ khí bậc cao nhất (a, b) và đang có thuộc tính tương ứng (can)
+  { name: 'Đại Kiếm Phán Quyết', desc: 'Chém tròn, phát sóng thánh quang', color: '#ffc95c', leg: true, a: 0, b: 5, can: 'dmg' },
+  { name: 'Bão Từ Băng Giá', desc: 'Vành băng tích điện, chạm là sét nảy', color: '#c8f4ff', leg: true, a: 1, b: 3, can: 'rate' },
+  { name: 'Đạo Quân Tử Thần', desc: 'Đội quân xương đông và mạnh gấp đôi', color: '#b98cff', leg: true, a: 7, b: 6, can: 'hp' },
+  { name: 'Mắt Vực Thẳm', desc: 'Mắt máu săn quái, vỡ thành ba mảnh', color: '#ff4a76', leg: true, a: 4, b: 2, can: 'crit' },
+  { name: 'Bình Lửa Địa Ngục', desc: 'Ném bình lửa, để lại vũng cháy', color: '#ff5a1f' },
+  { name: 'Cung Sương Giá', desc: 'Tên băng xuyên quái, làm chậm', color: '#bfefff' },
+  { name: 'Lông Quạ Sấm', desc: 'Tung chùm lông quạ hình quạt', color: '#e6d64a' },
+  { name: 'Gai Huyết', desc: 'Gai máu trồi lên dưới chân quái', color: '#c81a44' },
+  { name: 'Thiên Thạch Băng Hỏa', desc: 'Gọi thiên thạch, vừa cháy vừa đóng băng', color: '#ff9ad5', leg: true, a: 12, b: 13, can: 'area' },
+  { name: 'Bầy Quạ Huyết Lôi', desc: 'Đàn quạ tự săn mồi, mổ đâu gai mọc đó', color: '#ff6a8a', leg: true, a: 14, b: 15, can: 'speed' },
+];
+export const WEAPON_MAX = 5; // vũ khí thường và huyền thoại đều có 5 bậc
+export const O_VK = 6, O_TT = 6; // sáu ô vũ khí, sáu ô thuộc tính
+/** Sáu nhân vật: vũ khí khởi đầu và điểm riêng, theo bản Godot. */
+export const HEROES = [
+  { id: 'kael', name: 'Kael', title: 'Kiếm Sĩ Tro Tàn', weapon: 0, hp: 115, speed: 1, truyen: 'Bảy lần xuống vực, bảy lần bò lên từ tro. Lần này hắn xuống để đòi nợ.', color: '#ff8a3d' },
+  { id: 'seraphine', name: 'Seraphine', title: 'Pháp Sư Hư Không', weapon: 2, hp: 85, speed: 1.02, power: 1, orb: 1, no: 0.9, truyen: 'Nàng bán chiếc bóng của mình cho Hư Không, đổi lấy thứ quyền năng không ai dám gọi tên.', color: '#a45cff' },
+  { id: 'vesna', name: 'Vesna', title: 'Thợ Săn Huyết Nguyệt', weapon: 4, hp: 92, speed: 1.06, crit: 0.1, truyen: 'Người sống sót cuối cùng của ngôi làng dưới trăng máu. Nàng chưa từng bắn trượt hai lần.', color: '#e0304a' },
+  { id: 'morthis', name: 'Morthis', title: 'Kẻ Gọi Hồn', weapon: 6, hp: 105, speed: 1, truyen: 'Ông đổi mạng sống lấy một cái nhìn vào vực thẳm. Vực thẳm đã nhìn lại.', color: '#d9d2c0' },
+  { id: 'aldric', name: 'Aldric', title: 'Hiệp Sĩ Thánh Sa Ngã', weapon: 5, hp: 140, speed: 0.92, stats: { armor: 1 }, truyen: 'Vị thánh bị trục xuất, vẫn tin nhát búa của mình là lời phán xét.', color: '#ffe9a8' },
+  { id: 'khongten', name: 'Không Tên', title: 'Kẻ Gặt Vực Thẳm', weapon: 7, hp: 85, speed: 1.02, reap: true, truyen: 'Không ai còn nhớ tên hắn, kể cả những kẻ hắn đã gặt.', color: '#7dffb0' },
+];
+export const STATS = [
+  { id: 'dmg', name: 'Lưỡi Tế', desc: '+14% sát thương', max: 5 },
+  { id: 'rate', name: 'Nhịp Trống Trận', desc: '+10% tốc đánh', max: 5 },
+  { id: 'hp', name: 'Tim Đá', desc: '+20 máu tối đa', max: 5 },
+  { id: 'speed', name: 'Gót Quạ', desc: '+6% tốc chạy', max: 5 },
+  { id: 'armor', name: 'Da Sắt', desc: 'Giảm 2 sát thương mỗi đòn', max: 5 },
+  { id: 'reach', name: 'Tay Dài', desc: '+25% tầm nhặt', max: 5 },
+  { id: 'crit', name: 'Ấn Sát Thủ', desc: '+5% chí mạng', max: 5 },
+  { id: 'area', name: 'Nhẫn Khổng Lồ', desc: '+6% tầm đánh', max: 5 },
+  { id: 'xp', name: 'Hũ Linh Hồn', desc: '+8% kinh nghiệm', max: 5 },
+  { id: 'gai', name: 'Tim Gai Sắt', desc: 'Bị đánh thì phản 12 sát thương', max: 5 },
+  { id: 'trum', name: 'Sừng Diệt Chúa', desc: '+9% sát thương lên trùm và quái to', max: 5 },
+  { id: 'day', name: 'Mặt Nạ Điên', desc: '+15% lực đẩy lùi', max: 5 },
+];
+
+export const xpNeed = (lv) => Math.floor(4 + lv * 1.4);
+/** Vũ khí huyền thoại dùng vũ khí i làm nguyên liệu. */
+export const ghepVoi = (i) => { const k = WEAPONS.findIndex((w) => w.leg && (w.a === i || w.b === i)); return k < 0 ? null : { k, ban: WEAPONS[k].a === i ? WEAPONS[k].b : WEAPONS[k].a, can: STATS.findIndex((s) => s.id === WEAPONS[k].can) }; };
+export const waveTime = (w) => Math.min(24 + w * 6, 50);
+/** Tỉ lệ từng loại quái: [đợt bắt đầu, { loại: tỉ lệ }]. Mỗi khu có dàn quái riêng, loài mới vào từ từ. */
+const DAN = [
+  [1, { 0: 8, 1: 2, 25: 3 }], [2, { 0: 5, 1: 3, 2: 1, 5: 3, 25: 1, 20: 1 }], [3, { 0: 5, 1: 2, 2: 2, 3: 1, 5: 3, 20: 1 }], [4, { 0: 4, 1: 3, 2: 1.5, 3: 1, 5: 4, 20: 1, 21: 1.2 }], [5, { 0: 4, 1: 2, 5: 3 }], [6, { 0: 3, 1: 2, 2: 1.5, 3: 1, 5: 3, 20: 0.8, 22: 1.5, 26: 1 }], [7, { 0: 3, 1: 2, 2: 1.5, 3: 1.5, 5: 3, 21: 1, 24: 1.3, 26: 1 }],
+  [9, { 5: 4, 1: 3, 7: 1, 3: 2, 22: 1.6, 21: 1 }], [10, { 5: 3, 1: 3, 7: 1, 3: 1.5, 11: 2, 24: 1.2, 20: 0.7 }], [12, { 5: 4, 1: 3, 11: 1 }], [13, { 5: 3, 11: 3, 7: 1.2, 3: 2, 2: 1, 23: 1, 22: 1.3 }], [15, { 1: 5, 11: 3 }],
+  [16, { 6: 6, 8: 3, 2: 1, 26: 1.6, 23: 0.8 }], [17, { 6: 5, 8: 3, 7: 1.2, 21: 1.5, 24: 1.4 }], [18, { 6: 4, 8: 3, 7: 1, 9: 1.4, 26: 1.2, 20: 0.7 }], [19, { 6: 5, 8: 2 }], [20, { 6: 4, 8: 3, 9: 2, 7: 1.2, 23: 1, 22: 1.4 }], [22, { 6: 4, 8: 3, 9: 1.5, 21: 1.4, 24: 1.6, 26: 1.3 }], [23, { 6: 6, 8: 2 }],
+  [24, { 11: 4, 10: 3, 5: 3, 24: 1.4, 25: 2 }], [25, { 11: 3, 10: 3, 9: 1.5, 2: 1.5, 5: 2, 22: 1.6, 23: 0.9 }], [27, { 11: 4, 10: 2, 8: 2 }], [28, { 11: 3, 10: 3, 9: 2, 7: 1.2, 6: 2, 21: 1.2, 26: 1.4, 24: 1.2 }], [30, { 11: 3, 10: 1, 5: 4 }],
+];
+export const dan = (w) => Object.entries(DAN.filter((d) => d[0] <= w).at(-1)[1]).map(([k, v]) => [+k, v]);
+export const hpScale = (w, n) => (1 + (w - 1) * 0.55 + Math.max(0, w - 7) ** 2 * 0.32 + Math.max(0, w - 16) ** 2 * 0.55) * (1 + (n - 1) * 0.3);
+export const dmgScale = (w) => 1 + Math.min(w - 1, 8) * 0.085 + Math.max(0, w - 9) * 0.125 + Math.max(0, w - 18) * 0.09;
+/** Hồn rơi ra đáng giá hơn ở đợt sau, để cuối ván đủ cấp hoàn thành bộ đồ. */
+export const xpScale = (w) => 1 + Math.max(0, w - 4) * 0.045;
+export const spawnRate = (w, n) => Math.min(1.05 + w * 0.2, 3.2) * (1 + (n - 1) * 0.55);
+export const maxAlive = (w, n) => Math.min(Math.min(16 + w * 5, 64) + (n - 1) * 12, 90);
+
+/** Chiêu đặc biệt của sáu nhân vật, cùng thứ tự với HEROES. nap: giây nạp đầy; dai: thời gian diễn ra; r: bán kính. */
+export const CHIEU = [
+  { ten: 'Món Nợ Tro Tàn', mo: 'Thủ thế chặn mọi đòn, rồi nổ lửa trả lại', nap: 20, dai: 1.2, r: 3.4 },
+  { ten: 'Giếng Hư Không', mo: 'Mở giếng hút quái lại rồi sập', nap: 22, dai: 1.8, r: 3.6 },
+  { ten: 'Đường Săn Huyết Nguyệt', mo: 'Rải bẫy sau lưng, quái dẫm vào bị trói', nap: 18, dai: 2, r: 0.8 },
+  { ten: 'Lễ Thế Mạng', mo: 'Lính xương dụ quái rồi phát nổ', nap: 24, dai: 3.5, r: 8 },
+  { ten: 'Thánh Luân Giáng Thế', mo: 'Vòng thánh chặn quái và đạn', nap: 25, dai: 4, r: 2.3 },
+  { ten: 'Giờ Gặt', mo: 'Quái bỏ chạy, con gần chết bị gặt luôn', nap: 22, dai: 0.5, r: 4.5 },
+];
+
+/** Sự kiện gửi kèm ảnh chụp trạng thái: số thứ tự dùng chung hai đầu. */
+export const EV = {
+  SWING: 1, HURT_E: 2, KILL: 3, HURT_P: 4, DROP: 6, TAKE: 7, SHOT: 8, SHOT_END: 9, RING: 10, WARN: 11, BOLT: 12, ZAP: 13,
+  LEVEL: 14, WAVE: 15, DOWN: 16, REVIVE: 17, SLAM: 18, BOSS: 19, CLEAR: 20, BOLT_END: 21, BLOCK: 22, HEAL: 23, LINE: 24, CAST: 25, NOVA: 26, CALL: 27, KHE: 28, BURST: 29, FUSE: 30, ZONE: 31, SPIKE: 32, METEOR: 33,
+  CHIEU: 34, CHIEU_NO: 35, BAY: 36, BAY_NO: 37, TIA: 38, HO: 39, AN: 40, LO: 41, KEO: 42, HOA: 43, KHU: 44, RUONG: 45, RUONG_MO: 46, CONG: 47, QUA: 48, DO: 49, HON: 50, PHAN: 51,
+};

@@ -1,0 +1,43 @@
+-- Bảng dữ liệu người chơi. Chạy lại nhiều lần không sao: máy chủ tự chạy tệp này mỗi lần khởi động.
+CREATE TABLE IF NOT EXISTS nguoi_choi (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  ten         text NOT NULL DEFAULT '',
+  xu          integer NOT NULL DEFAULT 0 CHECK (xu >= 0),
+  cap         integer[] NOT NULL DEFAULT '{}',          -- cấp từng món Điện Thờ, thứ tự như THO trong src/sim/thanhvat.js
+  quai        integer[] NOT NULL DEFAULT '{}',          -- Sổ tay: quái, vũ khí, thánh vật đã gặp
+  vk          integer[] NOT NULL DEFAULT '{}',
+  thanh_vat   integer[] NOT NULL DEFAULT '{}',
+  so_van      integer NOT NULL DEFAULT 0,
+  xa_nhat     integer NOT NULL DEFAULT 0,
+  so_thang    integer NOT NULL DEFAULT 0,
+  so_ha       bigint  NOT NULL DEFAULT 0,
+  han_muc     real NOT NULL DEFAULT 3000,               -- số xu còn được nhận, đầy lại theo thời gian (chặn khai khống)
+  han_luc     timestamptz NOT NULL DEFAULT now(),
+  tao_luc     timestamptz NOT NULL DEFAULT now(),
+  sua_luc     timestamptz NOT NULL DEFAULT now()
+);
+
+-- Mỗi trình duyệt là một thiết bị, giữ một mã bí mật; máy chủ chỉ lưu bản băm.
+CREATE TABLE IF NOT EXISTS thiet_bi (
+  ma_bam      bytea PRIMARY KEY,
+  nguoi_choi  uuid NOT NULL REFERENCES nguoi_choi(id) ON DELETE CASCADE,
+  tao_luc     timestamptz NOT NULL DEFAULT now(),
+  dung_luc    timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS thiet_bi_nguoi_choi ON thiet_bi (nguoi_choi);
+
+-- Thao tác đã nhận: máy gửi lại do rớt mạng thì không cộng hai lần.
+CREATE TABLE IF NOT EXISTS thao_tac (
+  id          uuid PRIMARY KEY,
+  nguoi_choi  uuid NOT NULL REFERENCES nguoi_choi(id) ON DELETE CASCADE,
+  luc         timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS thao_tac_nguoi_choi ON thao_tac (nguoi_choi);
+CREATE INDEX IF NOT EXISTS thao_tac_luc ON thao_tac (luc);
+
+-- Mã chuyển máy, dùng một lần.
+CREATE TABLE IF NOT EXISTS ma_chuyen (
+  ma_bam      bytea PRIMARY KEY,
+  nguoi_choi  uuid NOT NULL REFERENCES nguoi_choi(id) ON DELETE CASCADE,
+  het_han     timestamptz NOT NULL
+);

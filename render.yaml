@@ -1,0 +1,53 @@
+# Render Blueprint: trang game tĩnh + API Express. Đặt tệp này ở gốc kho mã (thư mục online là gốc).
+services:
+  - type: web
+    name: abyss-reaper-api
+    runtime: node
+    plan: free
+    region: singapore
+    # chạy từ gốc kho vì API dùng chung giá và luật với game trong src/sim
+    buildCommand: npm ci --prefix api --omit=dev
+    startCommand: node api/server.js
+    healthCheckPath: /api/suc-khoe
+    buildFilter:
+      paths: [api/**, src/sim/**, render.yaml]
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL # chuỗi kết nối Neon (bản pooler); Render hỏi lúc tạo, không ghi vào kho mã
+        sync: false
+      - key: GAME_ORIGIN
+        value: https://abyss-reaper.onrender.com
+
+  - type: web
+    name: abyss-reaper
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist-web
+    buildFilter:
+      paths: [src/**, public/**, index.html, vite.config.js, package-lock.json, render.yaml]
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_API_URL
+        fromService:
+          name: abyss-reaper-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: VITE_ONLINE_URL # địa chỉ in ra sau khi chạy npm run deploy:phong
+        sync: false
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /nv/*
+        name: Cache-Control
+        value: public, max-age=86400
+      - path: /art/*
+        name: Cache-Control
+        value: public, max-age=86400
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff

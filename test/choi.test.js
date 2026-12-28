@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { decodeInput, decodeSnap, encodeInput, encodeSnap } from '../src/net/protocol.js';
+import { E, EV, ST, TICK } from '../src/sim/data.js';
+import { Game, PH } from '../src/sim/game.js';
+import { buildMap } from '../src/sim/map.js';
+import { ARENA, PLAYER, stepPlayer } from '../src/sim/physics.js';
+
+const steps = (g, n) => { for (let i = 0; i < n; i++) g.step(); };
+const inside = (o, x, z, r) => { if (!o.box) return Math.hypot(x - o.x, z - o.z) < o.r + r - 0.02; const dx = x - o.x, dz = z - o.z, lx = Math.abs(dx * o.c + dz * o.s), lz = Math.abs(-dx * o.s + dz * o.c); return lx < o.hw && lz < o.hd; };
+
+test('cùng hạt giống thì mọi máy dựng ra cùng một sân', () => assert.deepEqual(buildMap(42), buildMap(42)));
+
+test('người chơi không chui vào vật cản hay ra ngoài sân', () => {
+  for (let s = 0; s < 20; s++) {
+    const obs = buildMap(s), p = { x: 0, z: 0, vx: 0, vz: 0, r: PLAYER.r, face: 0, speed: PLAYER.speed };
+    for (let i = 0; i < 3000; i++) { const a = Math.sin(i * 0.013 + s) * 6; stepPlayer(p, { mx: Math.sin(a), mz: Math.cos(a) }, TICK, obs); assert.ok(Math.abs(p.x) <= ARENA && Math.abs(p.z) <= ARENA); assert.ok(!obs.some((o) => inside(o, p.x, p.z, p.r)), `lọt vào vật cản ở sân ${s}`); }
+  }
+});
+
+test('máy khách đoán trước trùng với máy chủ', () => {
+  const g = new Game({ seed: 5 }), srv = g.addPlayer(0, 'a'), me = { ...srv };
+  for (let i = 1; i < 400; i++) { const inp = { seq: i, mx: Math.sin(i / 30), mz: Math.cos(i / 41) }; g.input(0, inp); g.step(); stepPlayer(me, inp, TICK, g.obstacles); }
+  assert.ok(Math.hypot(me.x - srv.x, me.z - srv.z) < 1e-9);
+});
+
+test('gói tin mã hoá rồi giải mã giữ nguyên trạng thái', () => {
+  const g = new Game({ seed: 3 }); g.addPlayer(0, 'a'); g.addPlayer(2, 'b'); g.start(); steps(g, 200);
+  const s = decodeSnap(encodeSnap(g, g.events)), p = g.players.get(2), q = s.players[1];
+  assert.equal(s.enemies.length, g.enemies.length); assert.equal(s.events.length, g.events.length); assert.equal(q.slot, 2); assert.ok(Math.abs(p.x - q.x) < 0.006); assert.deepEqual(q.weapons, p.weapons);
+});
+
+test('lệnh sai định dạng bị bỏ qua, trị số bị giới hạn', () => {
+  assert.equal(decodeInput(new ArrayBuffer(3)), null); const v = new DataView(encodeInput({ seq: 7, mx: 1, mz: -1 })); v.setInt8(3, 127);
+  assert.deepEqual(decodeInput(v.buffer), { seq: 7, mx: 1, mz: -1, nut: 0 }); assert.equal(decodeInput(encodeInput({ seq: 1, mx: 0, mz: 0, nut: 1 })).nut, 1);
+});
+
+test('máu giữ nguyên khi sang đợt mới', () => {
+  const g = new Game({ seed: 1 }), p = g.addPlayer(0, 'a'); g.start(); const me = g.players.get(0); me.hp = 37; me.safe = 1e9; g.left = 0.01; g.step(); assert.equal(g.phase, PH.INTER); steps(g, 100); assert.equal(g.wave, 2); assert.equal(me.hp, 37); void p;
+});
+
+test('co-op: gục được đồng đội cứu, cả đội gục mới thua', () => {
+  const g = new Game({ seed: 1, online: true }); g.addPlayer(0, 'a'); g.addPlayer(1, 'b'); g.start(); const [a, b] = [g.players.get(0), g.players.get(1)]; g.acc = -1e9; g.left = 1e9;
+  g.hurtPlayer(a, 999, 0, 0); assert.ok(a.down); b.safe = 1e9; b.x = a.x + 1; b.z = a.z; steps(g, 100); assert.ok(!a.down && a.hp > 0);
+  a.safe = b.safe = 0; g.hurtPlayer(a, 999, 0, 0); g.hurtPlayer(b, 999, 0, 0); g.step(); assert.equal(g.phase, PH.OVER);
+});
+
+test('thẻ lên cấp: mỗi người một bộ, hết giờ thì tự chọn', () => {
+  const g = new Game({ seed: 1, online: true }); g.addPlayer(0, 'a'); g.addPlayer(1, 'b'); g.start(); g.gain(10); g.step(); assert.equal(g.phase, PH.CARDS); g.pick(0, 1); assert.equal(g.players.get(0).cards, null); assert.ok(g.players.get(1).cards); assert.equal(g.pick(1, 9), false); g.wait = 0; g.step(); assert.equal(g.players.get(1).cards, null);
+});
+
+/** Đi hết đoạn giữa hai đợt: mở rương trùm, chọn thánh vật, qua Chợ, bước vào cổng. */
+const sangDot = (g, p, xem = {}) => { const w = g.wave; for (let k = 0; k < 900 && g.wave === w && g.phase !== PH.WIN; k++) { g.pending = 0; g.xp = -1e9; p.safe = 1e9; const r = g.ruong.find((q) => q.dac && !q.mo); if (r) { p.x = r.x; p.z = r.z; xem.ruong = 1; } if (g.phase === PH.CARDS) { xem.the = p.cards.length; g.pick(0, 0); } if (g.phase === PH.CHO) { xem.cho = 1; g.xongCho(0); } if (g.cong) { p.x = g.cong.x; p.z = g.cong.z; xem.cong = 1; } g.step(); } assert.equal(g.wave, w + 1); return xem; };
+const haTrum = (g) => { g.boss.state = ST.MOVE; g.hurtEnemy(g.boss, 1e9, g.players.get(0), 1, 0, 1); g.step(); };
+test('30 đợt: 4 trùm phụ, 4 trùm chính, hạ trùm cuối hai lần mới thắng, sang khu thì đổi sân', () => {
+  const g = new Game({ seed: 1 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0), gap = []; p.safe = 1e9; let khu = 0, san = g.obstacles;
+  for (let i = 0; i < 40 && g.phase !== PH.WIN; i++) {
+    if (g.khu !== khu) { khu = g.khu; assert.notDeepEqual(g.obstacles, san); san = g.obstacles; assert.ok(Math.hypot(p.x, p.z) < 2.5); }
+    if (g.boss) { gap.push([g.wave, g.boss.type]); haTrum(g); if (g.wave === 30) { assert.equal(g.phase, PH.FIGHT); assert.equal(g.boss.type, E.CHUATE2); haTrum(g); assert.equal(g.phase, PH.WIN); break; } } else { g.left = 0; g.enemies = []; g.step(); }
+assert.equal(g.phase, PH.INTER); sangDot(g, p);
+  }
+  assert.equal(khu, 3); assert.equal(g.phase, PH.WIN); assert.deepEqual(gap.map((x) => x[0]), [5, 8, 12, 15, 19, 23, 27, 30]); assert.equal(new Set(gap.map((x) => x[1])).size, 8);
+});
+
+test('mọi chiêu của trùm chạy được ở cả hai giai đoạn và gây được sát thương', async () => {
+  const { BO_CHIEU } = await import('../src/sim/trum.js');
+  for (const [type, bo] of Object.entries(BO_CHIEU)) for (const gd of [0, 1]) {
+    const g = new Game({ seed: 4 + gd }); g.addPlayer(0, 'a'); g.start(); g.wave = 20; g.enemies = []; g.boss = g.spawn(+type, 5, 0); const p = g.players.get(0), da = new Set(); let dau = 0;
+    for (let k = 0; k < 30 * 60; k++) { g.acc = -1e9; g.pending = 0; g.xp = -1e9; if (gd) g.boss.hp = g.boss.maxHp * 0.4; else g.boss.hp = g.boss.maxHp; p.weapons = p.weapons.map(() => 0); p.hp = 1e4; p.maxHp = 1e4; g.step(); if (g.boss.state === ST.WIND) da.add(g.boss.skill); dau += g.events.filter((e) => e[0] === EV.HURT_P).length; decodeSnap(encodeSnap(g, g.events)); g.events = []; }
+    for (const s of bo[gd]) assert.ok(da.has(s), `trùm ${type} giai đoạn ${gd} không ra chiêu ${s}`); assert.ok(dau > 3, `trùm ${type} không đánh trúng ai`);
+  }
+});
+
+test('sáu chiêu đặc biệt: bấm khi đầy mới chạy, gây sát thương, nạp lại từ đầu', async () => {
+  const { HEROES, CHIEU } = await import('../src/sim/data.js');
+  HEROES.forEach((h, i) => {
+    const g = new Game({ seed: 6 }); g.addPlayer(0, h.name, i); g.start(); const p = g.players.get(0); let seq = 0; const bam = () => { g.input(0, { seq: ++seq, mx: 0, mz: 0, nut: 1 }); g.step(); };
+    g.acc = -1e9; g.left = 1e9; bam(); assert.equal(p.chieu, null, 'chưa đầy thì không chạy'); p.nl = 1; for (let k = 0; k < 5; k++) { const e = g.spawn(E.LINH, p.x + Math.sin(k) * 1.6, p.z + Math.cos(k) * 1.6); e.state = ST.MOVE; e.dur = 1; }
+    p.weapons = p.weapons.map(() => 0); const mau = g.enemies.reduce((a, e) => a + e.hp, 0); bam(); assert.ok(p.chieu, CHIEU[i].ten); assert.ok(p.nl < 0.1);
+    for (let k = 0; k < 30 * 6; k++) { p.hp = p.maxHp; g.pending = 0; g.xp = -1e9; if (i === 2) p.vx = 3; g.input(0, { seq: ++seq, mx: i === 2 ? Math.sin(k / 9) : 0, mz: i === 2 ? Math.cos(k / 9) : 0 }); g.step(); }
+    assert.ok(g.enemies.reduce((a, e) => a + e.hp, 0) < mau, `${CHIEU[i].ten} không gây sát thương`); assert.equal(p.chieu, null); assert.ok(p.nl > 0 && p.nl < 1);
+  });
+});
+
+test('Kael thủ thế: đòn bị chặn, không mất máu', () => { const g = new Game({ seed: 2 }); g.addPlayer(0, 'k', 0); g.start(); const p = g.players.get(0); p.nl = 1; g.input(0, { seq: 1, mx: 0, mz: 0, nut: 1 }); g.step(); assert.ok(g.hurtPlayer(p, 50, 1, 1)); assert.equal(p.hp, p.maxHp); });
+
+test('sáu nhân vật: vũ khí khởi đầu gây được sát thương, lính xương đi qua gói tin đúng phe', async () => {
+  const { HEROES } = await import('../src/sim/data.js');
+  HEROES.forEach((h, i) => {
+    const g = new Game({ seed: 9 }), p = g.addPlayer(0, h.name, i); g.start(); const me = g.players.get(0); assert.equal(me.weapons[h.weapon], 1); assert.equal(me.maxHp, h.hp); assert.ok(p); let hit = 0, ally = 0;
+    for (let k = 0; k < 30 * 20; k++) { me.hp = me.maxHp; if (me.cards) g.pick(0, 0); g.step(); hit += g.events.filter((e) => e[0] === EV.HURT_E).length; const s = decodeSnap(encodeSnap(g, g.events)); ally += s.enemies.filter((e) => e.ally).length; assert.equal(s.players[0].hero, i); assert.equal(s.enemies.filter((e) => !e.ally).length, g.enemies.length); g.events = []; }
+    assert.ok(hit > 0, `${h.name} không đánh trúng con nào`); if (h.id === 'morthis') assert.ok(ally > 0);
+  });
+});
+
+test('máy khách yếu gửi lệnh dồn cục: vị trí đoán trước vẫn khớp máy chủ', () => {
+  const g = new Game({ seed: 5, online: true }), me = { ...g.addPlayer(0, 'a') }; let seq = 0;
+  for (let t = 0; t < 600; t++) { if (t % 6 === 0) for (let k = 0; k < 6; k++) { const i = { seq: ++seq, mx: Math.sin(t / 50), mz: Math.cos(t / 37) }; g.input(0, i); stepPlayer(me, i, TICK, g.obstacles); } g.step(); }
+  const p = g.players.get(0); assert.ok(Math.hypot(me.x - p.x, me.z - p.z) < 1e-6);
+});
+
+test('ghép huyền thoại: đủ hai vũ khí bậc V và thuộc tính thì thẻ ghép luôn hiện, hai ô gộp một, thuộc tính giữ nguyên', () => {
+  const g = new Game({ seed: 3 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); p.weapons[0] = p.weapons[5] = 5; g.pending = 1; g.deal(); assert.ok(!p.cards.some((c) => c.ghep), 'thiếu thuộc tính thì chưa ghép được'); g.pick(0, 0);
+  p.weapons[0] = p.weapons[5] = 5; p.stats.dmg = 2; g.pending = 1; g.deal(); assert.ok(p.cards[0].ghep); g.pick(0, 0); assert.equal(p.weapons[8], 1); assert.equal(p.weapons[0] + p.weapons[5], 0); assert.equal(p.stats.dmg, 2);
+  for (let i = 0; i < 300; i++) { g.pending = 1; g.deal(); if (!p.cards) break; assert.ok(!p.cards.some((c) => c.w === 0 || c.w === 5), 'nguyên liệu đã ghép không ra lại'); g.pick(0, 0); assert.ok(p.weapons.filter((v) => v).length <= 6); assert.ok(Object.values(p.stats).filter((v) => v).length <= 6); }
+});
+
+test('mọi vũ khí, kể cả huyền thoại, đều gây sát thương và đi qua gói tin', async () => {
+  const { STATS, WEAPONS } = await import('../src/sim/data.js');
+  WEAPONS.forEach((w, i) => { const g = new Game({ seed: 11 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); p.weapons = WEAPONS.map((_, k) => (k === i ? 5 : 0)); p.stats = { crit: 1, area: 2, gai: 3 }; let hit = 0; for (let k = 0; k < 30 * 15; k++) { p.hp = p.maxHp; g.pending = 0; g.step(); hit += g.events.filter((e) => e[0] === EV.HURT_E).length; g.events = []; } assert.ok(hit > 0, w.name + ' không trúng con nào'); const s = decodeSnap(encodeSnap(g, [])); assert.deepEqual(s.players[0].weapons, p.weapons); assert.deepEqual(s.players[0].stats, STATS.map((x) => p.stats[x.id] || 0)); });
+});
+
+test('rương trùm phải mở mới đi tiếp, trùm chính thì có cổng sang khu mới', () => {
+  const g = new Game({ seed: 8 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); p.safe = 1e9; g.wave = 7; g.nextWave(); haTrum(g); p.x = -15; p.z = -15; g.ruong[0].x = 12; g.ruong[0].z = 12; for (let k = 0; k < 600; k++) { g.pending = 0; g.xp = -1e9; g.step(); } assert.equal(g.wave, 8); assert.equal(g.phase, PH.INTER);
+  const xem = sangDot(g, p); assert.deepEqual(xem, { ruong: 1, the: 3, cong: 1 }); assert.equal(g.khu, 1); assert.equal(p.rel.reduce((a, b) => a + b, 0), 1); assert.equal(g.ruong.length, 0);
+});
+
+test('Chợ: mua trừ hồn, không đủ thì không mua được, đổi hàng tốn hồn, đóng Chợ mới sang đợt', () => {
+  const g = new Game({ seed: 5 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); p.safe = 1e9; g.nextWave(); g.left = 0; g.enemies = []; g.step(); for (let k = 0; k < 200 && g.phase !== PH.CHO; k++) { g.pending = 0; g.xp = -1e9; g.step(); } assert.equal(g.phase, PH.CHO);
+  p.hon = 0; assert.equal(g.mua(0, 0), false); p.hon = 1000; const gia = p.cho.hang[0].gia; assert.ok(g.mua(0, 0)); assert.equal(p.hon, 1000 - gia); assert.equal(g.mua(0, 0), false, 'mua rồi thì thôi'); assert.equal(p.rel.reduce((a, b) => a + b, 0), 1); assert.ok(g.doiCho(0)); assert.ok(p.hon < 1000 - gia); assert.ok(!p.cho.hang[0].mua); g.step(); assert.equal(g.phase, PH.CHO); g.xongCho(0); for (let k = 0; k < 60; k++) g.step(); assert.equal(g.wave, 3);
+});
+
+test('thánh vật và Điện Thờ đổi đúng chỉ số, đi qua gói tin', async () => {
+  const { THANH_VAT, THO, sachTho, dongDo } = await import('../src/sim/thanhvat.js'); assert.equal(THANH_VAT.length, 22); assert.equal(THO.length, 15); assert.deepEqual(sachTho([99, -3, 'x']).slice(0, 3), [10, 0, 0]); THANH_VAT.forEach((_, i) => { for (const [t] of dongDo(i)) assert.ok(!/NaN|undefined/.test(t), t); });
+  const g = new Game({ seed: 5 }), L = THO.map(() => 0); L[0] = 10; L[12] = 2; L[13] = 1; L[14] = 1; g.addPlayer(0, 'a', 0, L); g.start(); const p = g.players.get(0); assert.equal(p.maxHp, Math.round(115 * 1.2)); assert.equal(p.weapons[0], 2); assert.equal(p.doi, 2);
+  g.nhanDo(p, 10); assert.equal(p.maxHp, Math.round(140 * 1.2)); const l0 = g.power(p); g.nhanDo(p, 1); assert.ok(g.power(p) > l0); g.nhanDo(p, 20); p.hp = 5; p.safe = 0; g.hurtPlayer(p, 99, 0, 0); assert.ok(!p.down && p.hp > 50, 'Lông Phượng cứu một lần'); p.safe = 0; p.hp = 5; g.hurtPlayer(p, 99, 0, 0); assert.ok(!p.down, 'Chết Hụt cứu một lần'); p.safe = 0; p.hp = 5; g.hurtPlayer(p, 99, 0, 0); assert.ok(p.down);
+  p.hon = 321; const s = decodeSnap(encodeSnap(g, [])).players[0]; assert.deepEqual(s.rel, p.rel); assert.equal(s.hon, 321); assert.equal(s.doi, 2); g.pending = 1; g.deal(); assert.ok(g.doiThe(0)); assert.equal(p.doi, 1);
+});
+
+test('chọn xong thánh vật thì cổng trồi lên ngay, không chờ hết giờ chọn thẻ', () => {
+  const g = new Game({ seed: 8 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); g.wave = 7; g.nextWave(); g.boss.alive = false; const di = (n, xong) => { for (let k = 0; k < n && !xong(); k++) { p.safe = 1e9; g.pending = 0; g.xp = -1e9; g.step(); } }; di(9, () => g.ruong.length); const r = g.ruong[0]; p.x = r.x; p.z = r.z; di(120, () => g.phase === PH.CARDS); assert.equal(g.phase, PH.CARDS); g.pick(0, 0); di(60, () => g.cong); assert.ok(g.cong, 'cổng phải hiện trong 2 giây');
+});
+
+test('bảy loại quái mới: mỗi con ra đúng chiêu của nó', () => {
+  const san = (type, dx = 0, dz = 3) => { const g = new Game({ seed: 11 }); g.addPlayer(0, 'a', 1); g.start(); g.obstacles = []; g.left = 1e9; const p = g.players.get(0); p.weapons = p.weapons.map(() => 0); p.x = p.z = 0; const e = g.spawn(type, dx, dz); e.state = ST.MOVE; e.cd = 0; e.face = Math.PI; return { g, p, e, di: (s, xong = () => false) => { for (let k = 0; k < s * 30 && !xong(); k++) { g.acc = -1e9; g.step(); } } }; };
+  { const { g, p, e, di } = san(E.CHUOT); const b = g.spawn(E.CHUOT, 1, 4), xa = g.spawn(E.CHUOT, 14, 0); b.state = xa.state = ST.MOVE; g.hurtEnemy(e, 1e6, p, 0, 1, 0); assert.ok(b.dien > g.time && b.skill === 1, 'con cạnh nổi điên'); assert.ok(!xa.dien); b.x = 16; b.cd = 9; di(3.2); assert.equal(b.skill, 0); }
+  { const { g, p, di } = san(E.NHEN, 0, 5); di(4, () => g.hos.some((h) => h.luoi)); assert.ok(g.hos.some((h) => h.luoi), 'nhả lưới'); const h = g.hos[0]; h.cho = 0; p.x = h.x; p.z = h.z; const v = p.speed, hp = p.hp; di(0.2); assert.ok(Math.abs(p.speed - v * 0.6) < 0.01, 'dính lưới đi chậm'); assert.equal(p.hp, hp, 'lưới không gây sát thương'); g.hos = []; di(0.4); assert.ok(Math.abs(p.speed - v) < 0.01); }
+  { const { p, e, di } = san(E.BANTAY, 0, 5); di(3, () => p.giu > 0); assert.ok(p.giu > 0 && Math.hypot(e.x, e.z) < 1.5, 'trồi lên dưới chân và giữ lại'); di(0.1); assert.equal(p.speed, 0); di(0.8); assert.ok(p.speed > 3); }
+  { const { g, p, e, di } = san(E.BO, 0, 4); di(6, () => !e.alive); assert.ok(!e.alive && p.hp < p.maxHp && g.hos.length === 1, 'nổ, gây sát thương, để lại lửa'); }
+  { const { g, p, e } = san(E.SONGSINH); g.hurtEnemy(e, 1e6, p, 0, 1, 0); assert.equal(g.enemies.filter((q) => q.alive && q.type === E.DENLONG).length, 2); }
+  { const { g, p, e } = san(E.GUONG, 0, 4); e.state = ST.REST; e.dur = 99; const hp = e.hp; g.ten(p, 0, 10, 1, 0, 4); for (let k = 0; k < 12; k++) g.stepWeapons(1 / 30); assert.equal(e.hp, hp, 'bắn trước mặt bị dội'); assert.equal(g.shots.length, 1); e.face = 0; g.ten(p, 0, 10, 1, 0, 4); for (let k = 0; k < 12; k++) g.stepWeapons(1 / 30); assert.ok(e.hp < hp, 'bắn sau lưng thì trúng'); }
+});
