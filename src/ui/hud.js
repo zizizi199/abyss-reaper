@@ -2,6 +2,7 @@
 import { CHIEU, ENEMIES, HEROES, O_TT, O_VK, STATS, TRUM_DOT, WAVES, WEAPONS, WEAPON_MAX, ghepVoi } from '../sim/data.js';
 import { HIEM, HIEM_MAU, THANH_VAT, dongDo } from '../sim/thanhvat.js';
 import { SLOT } from '../gfx/view.js';
+import { banTep } from '../ban.js';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
 /** Tạo phần tử: el('div.lop', { thuộc tính }, ...con). */
@@ -10,7 +11,7 @@ export function el(tag, props = {}, ...kids) {
   for (const [k, v] of Object.entries(props)) if (k === 'style') for (const [a, b] of Object.entries(v)) e.style.setProperty(a, b); else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k in e) e[k] = v; else e.setAttribute(k, v);
   e.append(...kids.filter((x) => x !== null && x !== undefined)); return e;
 }
-export const art = (n) => `${import.meta.env.BASE_URL}art/${n}.webp`;
+export const art = (n) => import.meta.env.BASE_URL + banTep(`art/${n}.webp`);
 
 /** Hình trên nút chiêu, mỗi nhân vật một hình vẽ bằng nét. */
 const NET_CHIEU = [

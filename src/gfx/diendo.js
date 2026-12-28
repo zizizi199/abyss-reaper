@@ -26,7 +26,7 @@ const nam = (r, loai) => { r.them.push([X.ngonT, 0, 0, 1, -0.42]); r.them.push([
 
 /** Người chơi. h: ghi chép của khung hình trước; p: trạng thái mới. */
 export function dienNguoi(h, p, loai, dt, T) {
-  const r = h.roi, sp = Math.hypot(p.vx, p.vz), run = sp > 0.5 && !p.down, move = Math.atan2(p.vx, p.vz); r.them.length = 0; const nghi = DANG_NGHI[h.ten] || 'dung', rieng = nghi !== 'dung';
+  const r = h.roi, sp = Math.hypot(p.vx, p.vz), run = sp > 0.5 && !p.down, move = Math.atan2(p.vx, p.vz); r.them.length = 0; const nghi = r.dt.clip[DANG_NGHI[h.ten]] ? DANG_NGHI[h.ten] : 'dung', rieng = nghi !== 'dung';
   const danh = !!r.tren && r.tren.kieu !== 'dau', aim = danh ? h.aim : run ? move : p.face; let legs = run ? move : aim, lui = false;
   if (danh && run) { const d = angDiff(move, aim); if (Math.abs(d) > 1.85) { legs = move + Math.PI; lui = true; } legs += angDiff(legs, aim) * 0.3; }
   h.yaw += angDiff(h.yaw, legs) * near(dt, 17); r.yaw = h.yaw; let tw = angDiff(h.yaw, aim); tw = Math.max(-1.5, Math.min(1.5, tw)); h.xoay = mix(h.xoay || 0, danh ? tw : tw * 0.5, near(dt, 26)); h.nghi = mix(h.nghi ?? 1, danh || p.down ? 0 : 1, near(dt, danh ? 30 : 9)); r.ngam = h.yaw + h.xoay;

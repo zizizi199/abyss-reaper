@@ -1,5 +1,6 @@
 // Vẽ cả đám nhân vật cùng loại trong một lượt: lưới có xương, ma trận xương nằm trong kết cấu, thêm viền mực và bóng đổ.
 import * as THREE from 'three';
+import { banTep } from '../ban.js';
 import { DongTac, KEO, Khung, Roi } from './xuong.js';
 import { LIGHT, PITCH, YAW, time } from './toon.js';
 
@@ -63,7 +64,7 @@ export class Loai {
 export class Kho {
   constructor(base) { this.base = base; this.loai = {}; this.uni = { uL: { value: LIGHT }, uEye: { value: new THREE.Vector3(Math.sin(YAW) * Math.cos(PITCH), Math.sin(PITCH), Math.cos(YAW) * Math.cos(PITCH)) }, uTime: time, uView: { value: new THREE.Vector2(1, 1) }, uInk: { value: 1.6 } }; }
   async tai(list, bao = () => {}) {
-    const get = async (n) => { const r = await fetch(this.base + 'nv/' + n); if (!r.ok) throw new Error('Không tải được ' + n); return r; }; let xong = 0; const buoc = () => bao(++xong / (list.length * 2 + 1)); this.dt ||= new DongTac(await (await get('dong-tac.bin')).arrayBuffer()); buoc();
+    const get = async (n) => { const r = await fetch(this.base + banTep('nv/' + n)); if (!r.ok) throw new Error('Không tải được ' + n); return r; }; let xong = 0; const buoc = () => bao(++xong / (list.length * 2 + 1)); this.dt ||= new DongTac(await (await get('dong-tac.bin')).arrayBuffer()); buoc();
     await Promise.all(list.map(async ([ten, max, sang]) => {
       const [buf, img] = await Promise.all([get(ten + '.bin').then((r) => r.arrayBuffer()).then((b) => (buoc(), b)), get(ten + '.webp').then((r) => r.blob()).then((b) => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then((b) => (buoc(), b))]);
       const map = new THREE.Texture(img); map.flipY = false; map.colorSpace = THREE.NoColorSpace; map.anisotropy = 4; map.generateMipmaps = true; map.minFilter = THREE.LinearMipmapLinearFilter; map.needsUpdate = true;
