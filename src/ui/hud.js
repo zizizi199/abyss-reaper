@@ -32,6 +32,7 @@ export class Hud {
     this.game = el('div', { hidden: true, style: { inset: '0' } }, this.dau, el('div.mau', {}, this.hp.box, el('div.kn', {}, this.xp), this.lv), el('div.giua', {}, this.dot, this.gio), this.trum, el('div.phai', {}, this.pause, this.oHon), this.team, this.kho, this.chieu, this.stick); for (const c of this.game.children) c.style.position = 'absolute';
     root.append(el('div.xa'), this.game, this.bao); this.hurtA = 0;
   }
+  biet() { return true; }
   say(text, color = '') { this.bao.textContent = text; this.bao.style.color = color; this.bao.classList.remove('hien'); void this.bao.offsetWidth; this.bao.classList.add('hien'); }
   hurt() { this.hurtA = 0.85; }
   set(node, key, v, fn) { if (node['_' + key] !== v) { node['_' + key] = v; fn(v); } }
@@ -61,7 +62,7 @@ export class Hud {
 
   /** Dòng gợi ý ghép: món này đi với món nào, đã có hay chưa. */
   goiY(c) {
-    const m = this.me, icon = (k, i, co) => el('img' + (co ? '' : '.thieu'), { src: art(k + i), alt: (k === 'v' ? WEAPONS : STATS)[i].name, title: (k === 'v' ? WEAPONS : STATS)[i].name });
+    const m = this.me, icon = (k, i, co) => k === 'v' && !this.biet(i) ? el('span.la__', { title: 'Chưa từng nhặt' }, '??') : el('img' + (co ? '' : '.thieu'), { src: art(k + i), alt: (k === 'v' ? WEAPONS : STATS)[i].name, title: (k === 'v' ? WEAPONS : STATS)[i].name });
     if (c.ghep) { const w = WEAPONS[c.w], s = STATS.findIndex((x) => x.id === w.can); return el('span.ghep', {}, icon('v', w.a, 1), '+', icon('v', w.b, 1), '+', icon('s', s, 1)); }
     if (c.w !== undefined && !WEAPONS[c.w].leg) { const g = ghepVoi(c.w); return el('span.ghep', {}, 'Ghép:', icon('v', g.ban, m?.weapons[g.ban]), icon('s', g.can, m?.stats[g.can])); }
     if (c.s !== undefined) { const k = WEAPONS.findIndex((w) => w.leg && w.can === STATS[c.s].id); if (k >= 0) return el('span.ghep', {}, 'Cần cho', icon('v', k, 1)); } return null;
@@ -89,8 +90,16 @@ export class Hud {
   doDaCo(rel) { const L = (rel || []).map((n, i) => (n ? el('span', { title: `${THANH_VAT[i].name}: ${dongDo(i).map((x) => x[0]).join(', ')}` }, el('img', { src: art('r' + i), alt: THANH_VAT[i].name }), n > 1 ? el('b', {}, '×' + n) : null) : null)).filter(Boolean); return L.length ? el('div.do', {}, ...L) : null; }
   /** Tấm nhỏ báo thánh vật vừa nhận. */
   nhat(i) { this.nhat_?.remove(); const d = THANH_VAT[i]; this.nhat_ = el('div.nhat', { role: 'status', style: { '--m': HIEM_MAU[d.bac] }, onanimationend: (e) => e.currentTarget.remove() }, el('img', { src: art('r' + i), alt: '' }), el('div', {}, el('b', {}, d.name), dong(i))); this.root.append(this.nhat_); }
+  /** Báo vừa mở khoá nhân vật. */
+  moNv(i) { const h = HEROES[i], e = el('div.nhat.nvmoi', { role: 'status', style: { '--m': h.color, 'margin-top': `${this.root.querySelectorAll('.nvmoi').length * 86}px` }, onanimationend: (k) => k.currentTarget.remove() }, el('img', { src: art('mat-' + h.id), alt: '' }), el('div', {}, el('span', {}, 'Đã mở nhân vật'), el('b', {}, h.name))); this.root.append(e); }
   /** Bảng công thức ghép, hiện khi tạm dừng. */
-  congThuc() { return el('div.ct', {}, ...WEAPONS.map((w, i) => w.leg ? el('div', {}, ...[['v', w.a, WEAPONS], ['v', w.b, WEAPONS], ['s', STATS.findIndex((x) => x.id === w.can), STATS]].flatMap(([k, n, D], q) => { const v = (k === 'v' ? this.me?.weapons : this.me?.stats)?.[n] || 0, du = k === 'v' ? v >= WEAPON_MAX : v > 0; return [q ? '+' : null, el('span' + (du || this.me?.weapons[i] ? '' : '.thieu'), { title: D[n].name }, el('img', { src: art(k + n), alt: D[n].name }))]; }), '→', el('span.leg', { title: w.name }, el('img', { src: art('v' + i), alt: '' })), el('b', { style: { color: w.color } }, w.name)) : null).filter(Boolean), el('p', {}, 'Hai vũ khí lên bậc V và có thuộc tính đi kèm thì ghép được')); }
+  congThuc() {
+    const kin = () => el('span.la__', { title: 'Chưa từng nhặt' }, '??');
+    return el('div.ct', {}, ...WEAPONS.map((w, i) => {
+      if (!w.leg) return null; const o = [['v', w.a, WEAPONS], ['v', w.b, WEAPONS], ['s', STATS.findIndex((x) => x.id === w.can), STATS]].flatMap(([k, n, D], q) => { if (k === 'v' && !this.biet(n)) return [q ? '+' : null, kin()]; const v = (k === 'v' ? this.me?.weapons : this.me?.stats)?.[n] || 0, du = !this.me || (k === 'v' ? v >= WEAPON_MAX : v > 0) || this.me.weapons[i]; return [q ? '+' : null, el('span' + (du ? '' : '.thieu'), { title: D[n].name }, el('img', { src: art(k + n), alt: D[n].name }))]; });
+      return el('div', {}, ...o, '→', ...(this.biet(i) ? [el('span.leg', { title: w.name }, el('img', { src: art('v' + i), alt: '' })), el('b', { style: { color: w.color } }, w.name)] : [kin()]));
+    }).filter(Boolean), el('p', {}, 'Hai vũ khí lên bậc V và có thuộc tính đi kèm thì ghép được'));
+  }
   waiting(on) { if (on && !this.the && !this.hang && !this.cho) { this.cho = el('div.bao', {}, 'Đợi đồng đội chọn'); this.cho.style.opacity = 1; this.cho.style.fontSize = '34px'; this.root.append(this.cho); } else if (!on && this.cho) { this.cho.remove(); this.cho = null; } }
 
   /** Màn che giữa trận: tạm dừng, thua, thắng. */

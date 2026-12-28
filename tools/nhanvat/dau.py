@@ -209,7 +209,9 @@ def ve_mat2(m, S):
     m.lop = (im, np.clip(al, 0, 1))
 def to_da(m, S, P, N, ao):
     """Màu da tại điểm bất kỳ trên khối."""
-    da, bong, muc = [np.array(q, float) for q in (S['da'], S['bong'], S['muc'])]; c = np.tile(da, (len(P), 1)); s = np.maximum(np.maximum(sm((.60-ao)/.07), sm((-.42-N[:, 1])/.08)*(P[:, 1] < .42)), 0*ao); s = np.maximum(s, sm((.015-P[:, 1])/.02)*(N[:, 1] < .2)*(np.abs(P[:, 2]) < .33)*.0); c = c*(1-s[:, None])+bong*s[:, None]
+    da, bong, muc = [np.array(q, float) for q in (S['da'], S['bong'], S['muc'])]; c = np.tile(da, (len(P), 1)); s = np.maximum(np.maximum(sm((.60-ao)/.07), sm((-.42-N[:, 1])/.08)*(P[:, 1] < .42)), 0*ao); s = np.maximum(s, sm((.015-P[:, 1])/.02)*(N[:, 1] < .2)*(np.abs(P[:, 2]) < .33)*.0)
+    if S.get('ma_sach'): w_ = sm((np.abs(P[:, 0])-.05)/.03)*sm((.30-np.abs(P[:, 0]))/.03)*sm((P[:, 1]-.10)/.03)*sm((.44-P[:, 1])/.03)*sm((P[:, 2]-.02)/.05); s = s*(1-w_); ao = ao+(1-ao)*w_ # má sạch, chỉ còn mảng bóng vẽ tay
+    c = c*(1-s[:, None])+bong*s[:, None]
     if 'net' in S: # mặt vẽ mực: bỏ bóng lem trên mặt, chỉ giữ mép tóc, cổ và dưới hàm
         mt = sm((N[:, 2]-.05)/.2)*sm((P[:, 1]-.02)/.05)*sm((.80-P[:, 1])/.06)*(np.abs(P[:, 0]) < .27); c = c*(1-mt[:, None])+da*mt[:, None]; ao = ao*(1-mt)+mt; trg = (np.abs(P[:, 0]) < .13) & (np.abs(P[:, 1]-m.ymoi) < .05) & (P[:, 2] > .15); ao = np.where(trg, 1., ao)
         if 'ham' in S: # bóng dưới hàm là một mảng liền có mép sắc; mặt và cổ còn lại để sạch

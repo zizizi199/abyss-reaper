@@ -19,29 +19,30 @@ const DON = {
   seraphine: [['phep', 0, 1, 0.42]], vesna: [['ban', 0, 1, 0.36]], morthis: [['phep', 0, 1, 0.5]],
 };
 const CAM = { kael: 1, aldric: 1, khongten: 1, vesna: 1, linhcanh: 1, linhxuong: 1, khongdau: 1 }; // cầm vũ khí tay phải
-const NGHI = { kael: [0, 1, 0, -0.8], aldric: [0, 1, 0, -1.05], khongten: [0, 1, 0, 1.2] }; // lúc không đánh: kiếm, búa chúc xuống, hái dựng dọc người
+const NGHI = { kael: [0, 1, 0, -0.72], aldric: [0, 1, 0, -1.05], khongten: [0, 1, 0, 1.2] }; // lúc không đánh: kiếm, búa chúc xuống, hái dựng dọc người
+const DANG_NGHI = { kael: 'dung_kael' }; // ai có dáng nghỉ riêng: nghiêng hông, xoay vai đã nằm sẵn trong động tác (tools/nhanvat/dang_kael.py)
 const AO_DAI = { seraphine: 1, morthis: 1, khongten: 1 }; // áo dài: chạy bước ngắn cho hợp váy
 const nam = (r, loai) => { r.them.push([X.ngonT, 0, 0, 1, -0.42]); r.them.push([X.ngonP, 0, 0, 1, CAM[loai.head.ten] ? 1.75 : 0.42]); };
 
 /** Người chơi. h: ghi chép của khung hình trước; p: trạng thái mới. */
 export function dienNguoi(h, p, loai, dt, T) {
-  const r = h.roi, sp = Math.hypot(p.vx, p.vz), run = sp > 0.5 && !p.down, move = Math.atan2(p.vx, p.vz); r.them.length = 0;
+  const r = h.roi, sp = Math.hypot(p.vx, p.vz), run = sp > 0.5 && !p.down, move = Math.atan2(p.vx, p.vz); r.them.length = 0; const nghi = DANG_NGHI[h.ten] || 'dung', rieng = nghi !== 'dung';
   const danh = !!r.tren && r.tren.kieu !== 'dau', aim = danh ? h.aim : run ? move : p.face; let legs = run ? move : aim, lui = false;
   if (danh && run) { const d = angDiff(move, aim); if (Math.abs(d) > 1.85) { legs = move + Math.PI; lui = true; } legs += angDiff(legs, aim) * 0.3; }
   h.yaw += angDiff(h.yaw, legs) * near(dt, 17); r.yaw = h.yaw; let tw = angDiff(h.yaw, aim); tw = Math.max(-1.5, Math.min(1.5, tw)); h.xoay = mix(h.xoay || 0, danh ? tw : tw * 0.5, near(dt, 26)); h.nghi = mix(h.nghi ?? 1, danh || p.down ? 0 : 1, near(dt, danh ? 30 : 9)); r.ngam = h.yaw + h.xoay;
   // chân: đi, chạy, đứng; nhịp chân bám theo quãng đường thật
   if (p.down) { if (!h.nga) { h.nga = true; r.tren = null; r.doi('chet', 0.12); } r.nen.u = Math.min(1, r.nen.u + dt / 1.5); }
   else {
-    if (h.nga) { h.nga = false; r.doi('dung', 0.45); }
-    const clip = !run ? 'dung' : sp > 3.7 && !AO_DAI[h.ten] ? 'chay_nhanh' : 'chay'; if (clip !== r.nen.c.ten) { const u = r.nen.u; r.doi(clip, clip === 'dung' ? 0.2 : 0.13, r.nen.c.lap && clip !== 'dung' && r.nen.c.ten !== 'dung' ? u : 0.05); }
+    if (h.nga) { h.nga = false; r.doi(nghi, 0.45); }
+    const clip = !run ? nghi : sp > 3.7 && !AO_DAI[h.ten] ? 'chay_nhanh' : 'chay'; if (clip !== r.nen.c.ten) { const u = r.nen.u; r.doi(clip, run ? 0.13 : nghi === 'dung' ? 0.2 : 0.3, r.nen.c.lap && run && r.nen.c.ten !== nghi ? u : 0.05); }
     if (run) r.nen.u += (lui ? -1 : 1) * dt * sp / (sai(loai, clip) * TAM); else r.nen.u += dt / r.nen.c.t;
   }
   r.trenK = run ? 1 : cl((r.trenK ?? 1) - dt * 6) * (run ? 1 : 1);
   // nghiêng người theo gia tốc và đà chạy
   const ax = (p.vx - (h.pvx ?? p.vx)) / Math.max(dt, 0.004), az = (p.vz - (h.pvz ?? p.vz)) / Math.max(dt, 0.004); h.pvx = p.vx; h.pvz = p.vz; const L = p.down ? 0 : 0.012; h.nx = mix(h.nx || 0, p.vx * L + ax * 0.0022, near(dt, 11)); h.nz = mix(h.nz || 0, p.vz * L + az * 0.0022, near(dt, 11)); const nl = Math.hypot(h.nx, h.nz), nk = nl > 0.42 ? 0.42 / nl : 1; r.nghieng[0] = h.nx * nk; r.nghieng[1] = h.nz * nk;
   // thở, ngẩng đầu, đầu nhìn theo hướng ngắm
-  h.met = cl((h.met || 0) + (run ? dt * 0.2 : -dt * 0.25)); h.ph = (h.ph || 0) + dt * mix(1.9, 4.6, h.met); const tho = Math.sin(h.ph), v = p.down ? 0 : 1; r.them.push([X.nguc, 1, 0, 0, tho * 0.022 * (1 + h.met) * v], [X.donT, 0, 0, 1, (0.03 + 0.02 * tho) * v], [X.donP, 0, 0, 1, -(0.03 + 0.02 * tho) * v], [X.co, 1, 0, 0, (run ? -0.2 : -0.13) * v], [X.dau, 1, 0, 0, (run ? -0.2 : -0.16) * v]); nam(r, loai);
-  { const e = h.nghi, k = (run ? 0.05 : 0.13) * e; r.them.push([X.tayT, 0, 0, 1, -k], [X.tayP, 0, 0, 1, k]); const g = NGHI[h.ten]; if (g) r.them.push([X.banP, g[0], g[1], g[2], g[3] * e]); if (!run) r.them.push([X.hong, 0, 0, 1, 0.035 * e], [X.lung, 0, 0, 1, -0.06 * e], [X.nguc, 0, 1, 0, 0.1 * e]); }
+  h.met = cl((h.met || 0) + (run ? dt * 0.2 : -dt * 0.25)); h.ph = (h.ph || 0) + dt * mix(1.9, 4.6, h.met); const tho = Math.sin(h.ph), v = p.down ? 0 : 1; r.them.push([X.nguc, 1, 0, 0, tho * 0.022 * (1 + h.met) * v], [X.donT, 0, 0, 1, (0.03 + 0.02 * tho) * v], [X.donP, 0, 0, 1, -(0.03 + 0.02 * tho) * v], [X.co, 1, 0, 0, (run ? -0.2 : rieng ? 0 : -0.13) * v], [X.dau, 1, 0, 0, (run ? -0.2 : rieng ? -0.03 : -0.16) * v]); nam(r, loai);
+  { const e = h.nghi, k = (run ? 0.05 : rieng ? 0 : 0.13) * e; r.them.push([X.tayT, 0, 0, 1, -k], [X.tayP, 0, 0, 1, k]); const g = NGHI[h.ten]; h.chuc = mix(h.chuc ?? 1, run ? 1.08 : 1, near(dt, 10)); if (g) r.them.push([X.banP, g[0], g[1], g[2], g[3] * e * (rieng ? h.chuc : 1)]); if (!run && !rieng) r.them.push([X.hong, 0, 0, 1, 0.035 * e], [X.lung, 0, 0, 1, -0.06 * e], [X.nguc, 0, 1, 0, 0.1 * e]); }
   if (h.giat > 0) { h.giat = Math.max(0, h.giat - dt * 4.5); const g = Math.sin(h.giat * Math.PI) * 0.35; r.them.push([X.nguc, 1, 0, 0, -g], [X.co, 1, 0, 0, g * 0.6]); }
   r.ep = 1; r.x = p.x; r.y = 0; r.z = p.z; r.co = TAM; r.buoc(dt); r.tinh(dt); void T;
 }

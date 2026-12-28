@@ -93,6 +93,7 @@ def gan_dau(c, name, J, nb_, soft):
         vv = np.clip(t-.5, 0, seg-1); g0 = np.floor(vv).astype(int); fv = vv-g0
         for i in range(seg): W[nb_+i] = np.where(g0 == i, 1-fv, np.where(g0+1 == i, fv, 0))*s_
         soft.append(dict(cha=B['dau'], loai=q.get('loai', 'toc'), diem=(pts*h+at).tolist(), xuong=[nb_+i for i in range(seg)])); nb_ += seg
+    if D.get('ma_muot'): w_ = (k == 0)*sm((np.abs(v[:, 0])-.06)/.05)*sm((v[:, 1]-.06)/.06)*sm((.46-v[:, 1])/.06)*sm((v[:, 2]-.0)/.08)*D['ma_muot']; e = (v-np.array([0, .50, -.04]))/np.array([.30, .56, .43])**2; e /= np.linalg.norm(e, axis=1, keepdims=True); n = n*(1-w_[:, None])+e*w_[:, None]; n /= np.linalg.norm(n, axis=1, keepdims=True) # má ăn sáng thành một mặt phẳng, không lốm đốm
     L = Luoi(P, n, f, o, 7); L.weight(W); c.dau = [(L, uv, im)]; c.zm = mui
     for q in N6[name]().get('phu', []): # phụ kiện: trăng khuyết, giáp vai... gắn vào khớp nào thì đi theo khớp đó
         v, n, o, f, uv, im, k = lam_dau(name, dict(toc=q['toc']), q.get('co', 320)); g0 = (np.array(q['dat'], float) if 'dat' in q else J[q['xuong']]+np.array(q.get('lech', (0, 0, 0)), float)); l = Luoi(v*q.get('cao', 47)+g0, n, f, o, 7); l.weight({q['xuong']: np.ones(len(v))}); c.dau.append((l, uv, im))
@@ -138,6 +139,7 @@ def lam(name, S, tris, size):
     for sd in (1, -1):
         cs = np.nonzero(armM.any(0))[0]; cs = cs[cs > c.cx] if sd > 0 else cs[cs < c.cx]; K.cols(c, armM, cs.min(), cs.max(), row, t.get('z', 0), t.get('day', 24), sd)
     body = K.mesh(tris)
+    if 'nan' in S: S['nan'](c, J, body)
     if 'mat' in S and not dm_: hm = KH.mesh(S['mat'].get('tris', 1500), .7, -.25); hm.kind[:] = 7; body = gop([body, hm])
     if skirt: body = gop([body, vo(c, dn, sz, r0-3, N=skirt.get('N', 96), M=skirt.get('M', 11), seed=len(name), nep=skirt.get('nep', .05), rong=skirt.get('rong', 1.))])
     W = trong_so(c, J, body.v)
@@ -187,9 +189,10 @@ def lam(name, S, tris, size):
         if 'hinh' in cp: m = poly(front.shape, cp['hinh'])
         lab, k = ndi.label(m); m = lab == 1+np.argmax(np.bincount(lab.ravel())[1:]); m = ndi.binary_fill_holes(m); zl = np.array(cp['z'], float); om = cp.get('om', 10); 
         rr = {r: runs(m[r]) for r in range(m.shape[0]) if m[r].any()}; r0, r1 = min(rr), max(rr); cen = np.array([(rr[r][0][0]+rr[r][-1][1])/2 for r in range(r0, r1+1)]); hw = np.array([max(6, (rr[r][-1][1]-rr[r][0][0])/2) for r in range(r0, r1+1)]); hw = np.maximum.accumulate(ndi.gaussian_filter1d(hw, 6)); cen = ndi.gaussian_filter1d(cen, 12)
-        def to3(cx_, ry, zl=zl, om=om, cen=cen, hw=hw, r0=r0, r1=r1, v=v):
-            i = int(np.clip(ry-r0, 0, r1-r0)); k = (cx_-cen[i])/hw[i]; zz = np.interp(ry, zl[:, 0], zl[:, 1])-c.zr; o_ = np.interp(ry, zl[:, 0], zl[:, 2]) if zl.shape[1] > 2 else om; return (c.x(v, cx_), c.foot-ry, zz+o_*min(abs(k), 1.15)**2)
-        lt, A = tam(m, to3, cp.get('buoc', 9)); n, seg = cp.get('chuoi', 3), cp.get('dot', 4); cols = A[:, 0]; I = np.clip(A[:, 1]-r0, 0, r1-r0).astype(int); u = np.clip(((cols-cen[I])/hw[I]+1)/2, 0, 1)*(n-1); vv = np.clip((A[:, 1]-cp.get('ghim', r0))/(r1-cp.get('ghim', r0)), 0, 1)*seg; W = {}; pin = 1-sm(vv*2.2); W[B[cp.get('cha', 'nguc')]] = np.tile(pin, 2)
+        def to3(cx_, ry, zl=zl, om=om, cp=cp, cen=cen, hw=hw, r0=r0, r1=r1, v=v):
+            i = int(np.clip(ry-r0, 0, r1-r0)); k = (cx_-cen[i])/hw[i]; zz = np.interp(ry, zl[:, 0], zl[:, 1])-c.zr+(cp['nep'](k, (ry-r0)/(r1-r0)) if 'nep' in cp else 0); o_ = np.interp(ry, zl[:, 0], zl[:, 2]) if zl.shape[1] > 2 else om; return (c.x(v, cx_), c.foot-ry, zz+o_*min(abs(k), 1.15)**2)
+        lt, A = tam(m, to3, cp.get('buoc', 9), cp.get('day_vai', 1.4)); n, seg = cp.get('chuoi', 3), cp.get('dot', 4); cols = A[:, 0]; I = np.clip(A[:, 1]-r0, 0, r1-r0).astype(int); u = np.clip(((cols-cen[I])/hw[I]+1)/2, 0, 1)*(n-1); vv = np.clip((A[:, 1]-cp.get('ghim', r0))/(r1-cp.get('ghim', r0)), 0, 1)*seg; W = {}; pin = 1-sm(vv*2.2); W[B[cp.get('cha', 'nguc')]] = np.tile(pin, 2)
+        lt.mau = np.tile(np.stack([(cols-cen[I])/hw[I], I/(r1-r0), np.full(len(I), float(cp.get('so', 0)))], 1), (2, 1))
         q0 = np.minimum(np.floor(u).astype(int), n-2); fu = u-q0; w2 = np.clip(vv-.5, 0, seg-1); g0 = np.floor(w2).astype(int); fv = w2-g0
         for q in range(n):
             pts = []
@@ -244,6 +247,12 @@ def kich():
     return ve_ma(490, 120, [([(56.6,470),(63.4,470),(63.4,84),(56.6,84)], (52,62,84)), ([(60.6,470),(62.4,470),(62.4,84),(60.6,84)], (80,96,124)), ([(54,476),(66,476),(65,452),(55,452)], (86,120,150)), ([(53,104),(67,104),(66,82),(54,82)], (86,120,150)), ([(60,12),(74,58),(69,86),(51,86),(46,58)], (120,104,92)), ([(60,12),(74,58),(69,86),(60,86)], (196,182,168)), ([(60,14),(61.5,86),(58.5,86)], (60,50,44)), ([(68,98),(88,78),(84,106),(68,112)], (150,134,120)), ([(52,98),(32,78),(36,106),(52,112)], (104,90,80))])
 def kiem_gi():
     return ve_ma(262, 80, [([(37,250),(43,250),(43,212),(37,212)], (40,56,80)), ([(35,256),(45,256),(45,247),(35,247)], (70,96,120)), ([(24,212),(56,212),(56,203),(24,203)], (60,84,108)), ([(33,204),(47,204),(48,120),(46,60),(40,10),(33,64),(35,90),(32,130)], (98,106,120)), ([(40,204),(47,204),(48,120),(46,60),(40,10)], (150,158,168)), ([(33,170),(41,164),(38,140),(32,150)], (50,82,128)), ([(41,110),(47,104),(46,84),(42,92)], (50,82,128))])
+def kiem_kael():
+    """Kiếm một tay của Kael: chuôi đen, cán bịt vàng, chắn tay hình chuông vàng như tranh gốc; lưỡi thép lạnh hai mặt phẳng sáng tối, vệt sáng sắc dọc cạnh."""
+    t = np.linspace(0, 2*np.pi, 20); dia = lambda x, y, r: [(x+r*np.sin(a), y+r*np.cos(a)) for a in t]; vang, toi, sang, muc = (62, 156, 226), (36, 88, 148), (150, 226, 255), (32, 20, 30)
+    return ve_ma(310, 80, [(dia(40, 292, 6.6), vang), (dia(42, 294, 4.2), toi), (dia(38, 290, 2.2), sang), ([(35.6,286),(44.4,286),(43.8,252),(36.2,252)], muc)]+[([(35.8,y+5),(44.2,y),(44.2,y+2.4),(35.8,y+7.4)], (62,46,66)) for y in (255,264,273)]+[([(35,287),(45,287),(45,283),(35,283)], vang),
+         ([(33.1,42),(40,8),(40,236),(33.1,236)], (232,214,196)), ([(46.9,42),(40,8),(40,236),(46.9,236)], (140,108,84)), ([(33.1,42),(40,8),(35.2,44),(35.2,236),(33.1,236)], (255,252,246)), ([(45.6,44),(46.9,42),(46.9,236),(45.6,236)], (176,146,120)),
+         ([(34,254),(46,254),(48.5,243),(58,230),(22,230),(31.5,243)], vang), ([(41,254),(46,254),(48.5,243),(58,230),(45,230)], toi), ([(34.4,253),(37,253),(35,243),(28,231.5),(25,231.5),(32.4,243)], sang), ([(21,233),(59,233),(59,226),(21,226)], toi), ([(22,231.4),(58,231.4),(58,228.6),(22,228.6)], sang)])
 def luoi_hai():
     """Lưỡi hái vẽ bằng code: cán gỗ xương, lưỡi cong ánh ngọc."""
     H, W = 320, 300; im = np.full((H*4, W*4, 3), 30, np.uint8); m = np.zeros((H*4, W*4), np.uint8); q = lambda pts: [np.round(np.array(pts)*4).astype(np.int32)]
@@ -282,7 +291,7 @@ def vu_khi(c, p, size):
     g.v[:, 1] -= 8+L*p['nam']; return g, uv, im
 
 def xuat(name, S, tris=4200, size=1024, cao=1.8):
-    c, J, L, tex, soft, nb_ = S['lam'](name, S, tris, size) if 'lam' in S else lam(name, S, tris, size); k = cao/c.Y(S.get('dinh', c.top)); V, N, O, UV, F, BI, BW = L.v, L.n, L.o, L.uv.copy(), L.f, L.bi, L.bw; tex[..., 3] = chat_lieu(tex, name); img = tex; H, W = tex.shape[:2]; info = {}
+    c, J, L, tex, soft, nb_ = S['lam'](name, S, tris, size) if 'lam' in S else lam(name, S, tris, size); k = cao/c.Y(S.get('dinh', c.top)); V, N, O, UV, F, BI, BW = L.v, L.n, L.o, L.uv.copy(), L.f, L.bi, L.bw; tex[..., 3] = chat_lieu(tex, name) if getattr(L, 'chat', None) is None else L.chat; img = tex; H, W = tex.shape[:2]; info = {}
     for l2, uv, im in c.dau or []: # ảnh đầu nối xuống dưới ảnh thân
         f_ = min(1., W/im.shape[1]); im = cv2.resize(im.astype(np.float32), (int(im.shape[1]*f_), int(im.shape[0]*f_)), interpolation=cv2.INTER_AREA) if f_ < 1 else im; h, w = im.shape[:2]; strip = np.zeros((h, W, 4), np.uint8); strip[..., 3] = 255; strip[:, :w, :3] = im[..., :3]; strip[:, :w, 3] = im[..., 3] if im.shape[2] > 3 else 255; strip[:, w:, :3] = 24; H0 = img.shape[0]; UV[:, 1] *= H0/(H0+h); img = np.vstack([img, strip]); UV = np.vstack([UV, np.stack([uv[:, 0]*w/W, (H0+uv[:, 1]*h)/(H0+h)], 1)]); F = np.vstack([F, l2.f+len(V)]); V = np.vstack([V, l2.v]); N = np.vstack([N, l2.n]); O = np.vstack([O, l2.o]); BI = np.vstack([BI, l2.bi]); BW = np.vstack([BW, l2.bw])
     for p in S.get('vukhi', []):
@@ -299,7 +308,7 @@ def xuat(name, S, tris=4200, size=1024, cao=1.8):
     vf = np.zeros((0, 3), int)
     if name not in N6: # quái và trùm: nét viền dùng lưới thưa hơn, nhìn không khác mà nhẹ hơn hẳn khi đông
         sv, sf2 = fast_simplification.simplify(V[u].astype(np.float32), fw.astype(np.int32), target_count=int(len(F)*.4), agg=5); vf = u[cKDTree(V[u]).query(sv)[1]][sf2]; vf = vf[(vf[:, 0] != vf[:, 1]) & (vf[:, 1] != vf[:, 2]) & (vf[:, 0] != vf[:, 2])]
-    head = json.dumps(dict(ten=name, dinh=len(V), chiso=F.size, bong=sf.size, vien=vf.size, q=q, cao=cao, xuong=nb_, khop=np.round(J*k, 4).tolist(), mem=[dict(s, diem=np.round(np.array(s['diem'])*k, 4).tolist()) for s in soft], vukhi=info, cat=False, haimat=bool(S.get('vay') or S.get('long_vu') or S.get('haimat')), **({'cha': S['cha']} if 'cha' in S else {})), ensure_ascii=False).encode(); head += b' '*((-len(head)-4) % 4)
+    head = json.dumps(dict(ten=name, dinh=len(V), chiso=F.size, bong=sf.size, vien=vf.size, q=q, cao=cao, xuong=nb_, khop=np.round(J*k, 4).tolist(), mem=[dict(s, diem=np.round(np.array(s['diem'])*k, 4).tolist()) for s in soft], vukhi=info, cat=False, haimat=bool(S.get('vay') or S.get('long_vu') or S.get('haimat')), **({'cha': S['cha']} if 'cha' in S else {}), **({'gio': S['gio']} if 'gio' in S else {})), ensure_ascii=False).encode(); head += b' '*((-len(head)-4) % 4)
     (OUT/f'{name}.bin').write_bytes(len(head).to_bytes(4, 'little')+head+rec.tobytes()+F.astype('<u2').tobytes()+sf.astype('<u2').tobytes()+vf.astype('<u2').tobytes()); cv2.imwrite(str(OUT/f'{name}.webp'), img, [cv2.IMWRITE_WEBP_QUALITY, 90]); print(name, 'đỉnh', len(V), 'tam giác', len(F), 'xương', nb_, 'ảnh', img.shape, (OUT/f'{name}.webp').stat().st_size//1024, 'KB')
 
 if __name__ == '__main__':

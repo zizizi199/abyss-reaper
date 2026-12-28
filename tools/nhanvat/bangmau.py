@@ -5,7 +5,7 @@ MUC = X('#160f20')
 VAI, KIM, DA, TOC = 255, 166, 217, 89 # mã chất liệu trong kênh alpha, khớp với dam.js
 # mỗi họ màu: (sắc từ, sắc đến, đậm tối thiểu, đậm tối đa, sáng tối thiểu, sáng tối đa, màu chuẩn, chất liệu)
 BANG = dict(
-    kael=[(168, 7, 120, 256, 60, 256, '#ba3543', VAI), (8, 17, 60, 170, 70, 215, None, DA), (18, 32, 110, 256, 110, 256, '#ffb95a', KIM), (0, 180, 0, 110, 26, 105, '#43324d', VAI)],
+    kael=[(168, 7, 120, 256, 60, 256, '#ad2f38', VAI), (8, 17, 60, 170, 70, 215, None, DA), (18, 32, 110, 256, 110, 256, '#ffb95a', KIM), (0, 180, 0, 110, 26, 105, '#43324d', VAI)],
     seraphine=[(120, 172, 45, 256, 40, 256, '#7038a8', VAI), (168, 12, 60, 190, 90, 256, None, DA), (14, 30, 110, 256, 120, 256, '#e8b04a', KIM), (0, 180, 0, 50, 150, 256, '#f2e6d4', VAI), (0, 180, 0, 256, 26, 80, '#33224a', VAI)],
     vesna=[(168, 6, 110, 256, 50, 256, '#922541', VAI), (7, 20, 60, 150, 140, 256, None, DA), (15, 32, 60, 200, 170, 256, '#ffe4bc', KIM), (0, 180, 0, 60, 120, 256, '#c9d2d8', KIM), (0, 180, 0, 110, 26, 120, '#2f3a58', VAI)],
     morthis=[(26, 52, 70, 256, 40, 256, '#6c7440', VAI), (8, 25, 25, 90, 150, 256, '#d8c6a0', VAI), (18, 32, 110, 256, 120, 256, '#dba94c', KIM), (0, 180, 0, 60, 130, 256, '#d8c6a0', VAI), (0, 180, 0, 120, 26, 110, '#43353f', VAI)],
@@ -52,3 +52,43 @@ def chat_lieu(tex, name):
         else: h = cv2.cvtColor(tex[..., :3], cv2.COLOR_BGR2HSV).astype(int); H = h[..., 0]; r = [k for k in R if k[6] is None and k[7] == cl][0]; q = ((H >= r[0]) & (H <= r[1]) if r[0] <= r[1] else (H >= r[0]) | (H <= r[1])) & (h[..., 1] >= r[2]) & (h[..., 1] < r[3]) & (h[..., 2] >= r[4])
         out[cv2.medianBlur(q.astype(np.uint8)*255, 5) > 0] = cl
     return out
+
+def _bac(V, moc, mau): return np.stack([np.interp(V, moc, [m[i] for m in mau]) for i in range(3)], 1)
+def son_kael(P, N, K, col, C, U=None):
+    """Tô Kael theo từng món đồ (toạ độ chữ T): mảng phẳng lớn, nét mực góc cạnh, ranh giới sắc. Chỉ mượn nếp quần và vòng cổ từ tranh."""
+    x, r, z = P[:, 0], C.foot-P[:, 1], P[:, 2]; ax = np.abs(x); V = col.max(1); h = cv2.cvtColor(np.clip(col, 0, 255).astype(np.uint8)[None], cv2.COLOR_BGR2HSV)[0].astype(int); vang = (h[:, 0] > 14) & (h[:, 0] < 34) & (h[:, 1] > 100) & (V > 105); do = ((h[:, 0] > 166) | (h[:, 0] < 7)) & (h[:, 1] > 110) & (V > 70)
+    out = col.copy(); cl = np.full(len(P), VAI, np.uint8); hang = C.S['tay']['hang']; mem = lambda d, w=.7: np.clip(d/w+.5, 0, 1)
+    def lop(q, a, c): a = np.clip(np.where(q, a, 0), 0, 1)[:, None]; out[:] = out+(np.array(c, float)-out)*a
+    def vach(q, d, w, c): lop(q, mem(w-np.abs(d)), c)
+    q0 = K == 0; tay = q0 & (r < 124) & (ax > 39.5-.02*(r-90)) & (r > 54); than = q0 & ~tay; T_ = lambda t: 2*np.abs(t-np.floor(t+.5)) # sóng tam giác 0..1
+    # da tay: màu nền, bóng góc cạnh ở mặt dưới, hai nét cắt khối cơ
+    da, da2, da3 = np.array([62, 94, 148.]), np.array([46, 62, 110.]), np.array([36, 40, 74.]); yy, rr = hang-r, np.maximum(np.hypot(hang-r, z), 1e-3); goc = yy/rr
+    lop(tay, 1., da); cl[tay] = DA; lop(tay, mem(-.42+.30*T_(ax/23+.25)-goc, .06), da2)
+    truoc_ = z > 0; vach(tay & (goc < .75) & (goc > -.6) & truoc_, ax-(63+7*goc), 1.5*np.clip(1-np.abs(goc+.05)*1.1, 0, 1), da3); vach(tay & (goc < .55) & (goc > -.75) & ~truoc_, ax-(66-6*goc), 1.4*np.clip(1-np.abs(goc+.1)*1.2, 0, 1), da3); vach(tay & (ax > 70) & (ax < 97), yy+3-.12*(ax-70), 1.1*np.clip(1-np.abs(ax-84)/13, 0, 1), da3)
+    # cẳng tay lệch nhau: tay trái (bên giáp vai) bao da viền vàng, tay kiếm quấn vải
+    e0 = 110.5-1.5*np.cos(z*.10); bao = tay & (ax > e0) & (ax < 158); trai = x > 0; than_ = X('#2a3354')
+    lop(bao & trai, 1., than_); lop(bao & trai, mem(goc-.55, .06), than_*1.55+6); lop(bao & trai, mem(-.35+.3*T_(ax/20)-goc, .06), than_*.62); cl[bao] = VAI
+    vai = X('#9c8878'); lop(bao & ~trai, 1., vai); lop(bao & ~trai, mem(-.30-goc, .06), vai*np.array([.72, .58, .60])); cuon = (ax+yy*.34)/9.2; vach(bao & ~trai, (np.abs(cuon-np.floor(cuon+.5)))*9.2, .75, X('#4a3440'))
+    vg = X('#d9983a'); q = bao & trai; vach(tay & trai, ax-e0-3.2, 2.2, vg); vach(tay & trai, ax-153.2, 1.7, vg); cl[tay & trai & ((np.abs(ax-e0-3.2) < 2.2) | (np.abs(ax-153.2) < 1.7))] = KIM
+    vach(tay, ax-e0, 1.1, MUC); vach(tay, ax-157.6, 1.0, MUC); vach(tay & trai, ax-e0-6.4, .6, MUC); vach(tay & trai, ax-150.4, .5, MUC)
+    # thân: áo tím than, đai da nâu, quần tím khói, ủng chàm
+    ao, dai, quan, ung = than & (r < 151), than & (r >= 151) & (r < 175), than & (r >= 175) & (r < 326), than & (r >= 326); truoc = z > -4
+    cA, cD, cQ, cU = X('#33264c'), X('#70453a'), X('#594b69'), X('#28304f'); toi = lambda c: c*np.array([.74, .60, .62])
+    giu = than & (z > 6) & ((do & (r < 100) & (ax < 30)) | vang & (ax < 18) & (r < 118)); G = out.copy(); cl[giu & vang] = KIM
+    lop(ao, 1., cA); lop(ao & truoc, mem((ax-24-7*T_(r/34))/1., 1.), toi(cA)) # hông áo tối, răng cưa lớn
+    nguc = 116-5.5*np.cos((ax-17)/17*np.pi*.5)**2+.0*ax; lop(ao & truoc & (ax < 35), mem(np.minimum(r-(nguc+.5), nguc+7*np.clip(1-ax/36, .2, 1)-r), 1.), toi(cA)*.62+MUC*.3); vach(ao & truoc & (r > 100) & (r < 151), ax, .9*np.clip((r-98)/22, 0, 1), toi(cA)*.6); vach(ao & truoc & (ax < 21), r-134-.12*ax, .8*np.clip(1-ax/22, 0, 1), toi(cA)*.6)
+    lop(ao & ~truoc, mem(11-ax+5*T_(r/30), 1.), toi(cA)); 
+    lop(dai, 1., cD); lop(dai, mem(r-168+3*T_(x/26), 1.), toi(cD)); vach(dai, r-160-.10*x, .8, toi(cD)*.62)
+    T = np.where(quan & (r < 240) & (ax > 12) & (z > -8), 78, np.where(quan & (h[:, 1] < 25) & (V > 120) | do | vang, 78, V)); T = np.where((r < 240) & (z < 4), np.clip(T, 60, 84), T); T = np.where((ax < 15) & (z > -6) & (r < 306), np.maximum(T, 54), T); lop(quan, 1., cQ); lop(quan, mem(55-T, 7.), toi(cQ)); lop(quan, mem(40-T, 6.), MUC*.7+toi(cQ)*.3)
+    lop(quan & (z > -10) & (r < 306), mem(np.clip((r-206)/80, 0, 1)*5.5+1.5*T_(r/40)*(r > 225)-ax-.6, 1.2), toi(cQ)*.62) # khe tối tách hai chân
+    lop(ung, 1., cU); lop(ung, mem(z-(C.zc_ung if hasattr(C, 'zc_ung') else 0)-9+5*T_(r/44), 1.2)*(r < 412), cU*1.42+6); lop(ung, mem(-np.sign(x)*(x-np.sign(x)*22)-5+3*T_(r/38), 1.2), toi(cU)*.9)
+    vach(than, r-151, 1.0, MUC); vach(than, r-175, 1.2, MUC); chan = than & (r > 300); vach(chan, r-331, 3.0, X('#7b6a86')); vach(chan, r-326, 1.3, MUC); vach(chan, r-335.5, .8, MUC); vach(chan & (r > 380), r-393-.25*z, 1.1, MUC); lop(than, mem(r-425, 1.), MUC*1.3)
+    out[giu] = G[giu]; lop(than & (z > 6) & (ax < 16) & (r < 89) & ~vang, mem((89-1.25*ax*.0)-r, 1.), X('#b32e39'))
+    # khăn quấn vai và phần lưng dưới khăn
+    kd, k2, k3 = X('#b32e39'), X('#7d1c2b'), X('#4e1220'); bk = np.interp(r, [58, 72, 82, 92], [45, 42, 22, 8]); ak = q0*mem(bk-ax, 1.4)*mem(92-r, 1.4)*(z > -14)*~((ax < 15) & (r > 83)); khan = ak > .02; lung = q0 & (r < 101) & (N[:, 2] < .25) & (z < -6) & (x > -38) & (x < 27-.06*(r-66)); ky = (khan | lung) & ~giu
+    al = np.where(lung, mem(26.5-.06*(r-66)-x, 1.2)*mem(x+37.5, 1.2)*mem(100.5-r, 1.2), ak); lop(ky, al, kd); lop(ky, al*mem(r-(76-.42*ax)-6*T_(ax/22), 1.)*(z > -6), k2); cl[ky & (al > .5)] = VAI; vach(q0 & (z > -14) & ~giu & (r < 95) & (ax > 9), (bk+.8-ax)*.8, 1., MUC)
+    vach(q0 & (r < 122) & (r > 62) & ~ky, ax-39.5+.02*(r-90), 1., MUC)
+    if U is not None: # hai đuôi khăn: ba mảng nếp gấp lớn, mép dưới tối, viền mực
+        q = K == 1; k, t, so = U[:, 0], U[:, 1], U[:, 2]; gap = np.cos(k*np.pi*1.25+.5); lop(q, 1., kd); lop(q, mem(gap*(.35+t)-.40-.22*T_(t*3.2+so*.4), .07), k2); lop(q, mem((k-.45)*(.4+t)-.28, .06)*(t > .12), k3); lop(q & (so < .5), mem(.20-t, .05)*mem(-k+.6-2*t, .08), k2); cl[q] = VAI
+    return out, cl
+SON = dict(kael=son_kael)

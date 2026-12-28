@@ -11,20 +11,33 @@ def van_sau(k, lech=0): # vân vuốt từ trán ra sau
     return lambda P: np.abs(np.sin((np.arctan2(P[:, 0], P[:, 1]-.55)+lech)*k))**.7
 E3 = lambda *a: np.array(a, float)
 
-def kael(): # sống sót sau nhiều lần xuống vực: tóc vuốt ngược thành mảng nhọn, sẹo cắt lông mày, một bên giáp vai đồng
-    T = Toc((186, 200, 214), (214, 238, 252), (150, 122, 126), (32, 15, 22)); yl = chan_toc((.80, .87, .80, .66, .60, .50, .36, .32)); v = van_sau(3.5); T.day = da_dau(.026, yl, v, .02); T.soc = lambda P: sm((.16-v(P))/.1)*(P[:, 1] > yl(P)+.05); T.vach = .5; T.vien = .86
-    for x, w, h, z in ((-.17, .10, .06, -.30), (-.05, .125, .17, -.20), (.085, .115, .12, -.28), (.185, .085, .03, -.34)): T.lon([(x*.95, .815+abs(x)*.25, .395-abs(x)*.35), (x*1.0, .96+h*.7, .33-abs(x)*.35), (x*1.05, 1.03+h, .10), (x*1.15+.01, 1.04+h*1.15, z)], [.016, w, w*.95, .004], .5)
-    for x, y, z in ((-.10, 1.10, -.44), (.05, 1.13, -.46), (.15, 1.0, -.5)): T.lon([(x*.9, .98, .05), (x*1.0, 1.05, -.18), (x, y, z)], [.07, .10, .004], .55)
-    for sd in (-1, 1): T.lon([(.235*sd, .74, .22), (.305*sd, .79, .03), (.30*sd, .80, -.2), (.20*sd, .86, -.56)], [.014, .062, .075, .004], .5)
-    T.lon([(0, .72, -.44), (0, .73, -.56)], [.07, .062], .95, mau=(34, 40, 150), n=4)
-    for x, y, z in ((-.11, .50, -.92), (.02, .36, -.98), (.13, .52, -.90)): T.lon([(x*.2, .73, -.54), (x*.9, .77, -.68), (x*1.15, (y+.74)/2, (z-.6)/2-.02), (x, y, z)], [.04, .10, .09, .004], .7)
+def nan_kael(V):
+    """Hàm vuông và gọn hơn, gò má nhô thành cạnh, hốc má lõm, cằm chắc; sọ và mắt giữ nguyên."""
+    V = V.copy(); x, y, z = V.T; ax = np.abs(x); sd = np.sign(x); g = lambda t, w: np.exp(-(t/w)**2)
+    ma = g(ax-.215, .06)*g(y-.40, .055)*sm((z-.05)/.15); hoc = g(ax-.19, .06)*g(y-.255, .06)*sm((z-.05)/.12); ham = g(ax-.235, .07)*g(y-.13, .08)*sm((z+.12)/.12)*sm((.24-z)/.1); cam = g(ax, .085)*g(y-.03, .05)*sm((z-.18)/.1)
+    V[:, 0] += sd*(.018*ma+.0*hoc+.016*ham); V[:, 2] += .012*ma+.004*hoc+.014*cam; return V
+def kael(): # sống sót sau nhiều lần xuống vực: bảy khối tóc trắng vuốt ngược, sẹo cắt lông mày, một bên giáp vai vàng
+    T = Toc((190, 204, 216), (218, 240, 252), (150, 122, 126), (32, 15, 22)); yl = chan_toc((.80, .87, .80, .66, .60, .50, .36, .32)); v = van_sau(2.); T.day = da_dau(.030, yl, v, .016); T.soc = lambda P: 0*P[:, 0]; T.vach = .42; T.vien = .86
+    # ba khối lớn trên đỉnh, khối giữa cao nhất
+    for x, w, h, z in ((-.165, .150, .015, -.36), (.0, .165, .085, -.32), (.165, .145, .0, -.38)): T.lon([(x*.95, .815+abs(x)*.25, .40-abs(x)*.35), (x*1.0, .965+h*.7, .33-abs(x)*.35), (x*1.05, 1.0+h, .04), (x*1.15, .955+h*.9, z)], [.02, w, w*.98, .006], .5, n=12)
+    # hai khối bên ôm thái dương
+    for sd in (-1, 1): T.lon([(.235*sd, .74, .24), (.312*sd, .79, .03), (.31*sd, .79, -.2), (.16*sd, .80, -.50)], [.014, .085, .105, .02], .5, n=12)
+    T.lon([(0, .73, -.36), (0, .75, -.47)], [.095, .082], .95, mau=(40, 44, 158), n=4)
+    # đuôi tóc hai khối dài ngắn khác nhau
+    for x, y, z, w in ((-.07, .22, -.90, .165), (.12, .46, -.82, .125)): T.lon([(x*.2, .745, -.43), (x*.8, .81, -.58), (x*1.1, (y+.76)/2+.02, (z-.5)/2-.08), (x, y, z)], [.05, w*.9, w, .004], .72, n=12)
     R = Toc((62, 48, 58), (96, 78, 92), (42, 30, 40), (32, 15, 22)); R.vach = .4
-    for x, y in ((-.05, -.10), (.0, -.20), (.05, -.10)): R.lon([(x*1.6, .075, .325), (x*1.4, .0, .36), (x*.5, y, .345)], [.03, .055, .004], .65)
-    for sd in (-1, 1): R.lon([(.012*sd, .262, .418), (.07*sd, .245, .392), (.108*sd, .18, .345), (.10*sd, .085, .315)], [.012, .020, .019, .006], .5)
-    dong = lambda P: np.full(len(P), True); G = Toc((44, 116, 186), (52, 130, 202), (36, 52, 108), (32, 15, 22)); G.kl = dong; G.soc = lambda P: np.max([sm((.016-np.abs(P[:, 0]-(.285+.17*i)))/.008)*(P[:, 1] > -.2-.1*i) for i in range(2)]+[sm((.02-np.abs(P[:, 1]+.0+.09*i-.10*np.abs(P[:, 2])))/.01)*(P[:, 0] > -.12+.17*i) for i in range(1)], 0); G.day = lambda P: np.max([np.minimum(np.minimum(bau(P, (.06+.17*i, -.02-.07*i, 0), (.40-.03*i, .40-.03*i, .42-.03*i)), -bau(P, (.06+.17*i, -.06-.07*i, 0), (.37-.03*i, .36-.03*i, .39-.03*i))), np.minimum(P[:, 1]+.02+.10*i-.10*np.abs(P[:, 2]), .30+.17*i-P[:, 0])) for i in range(3)], 0); G.vien = 9
-    return dict(khung=('male', 'young', 'maxmuscle', 'minweight', {'african': .4, 'caucasian': .6}, {'chin/chin-width-incr': .3, 'chin/chin-prominent-incr': .5, 'cheek/*cheek-bones-incr': 1, 'cheek/*cheek-volume-decr': .8, 'nose/nose-hump-incr': .7, 'nose/nose-scale-depth-incr': .4, 'ears/*ear-shape-pointed': 1, 'ears/*ear-scale-incr': .4, 'head/head-square': .3, 'eyes/*eye-corner2-up': .4, 'mouth/mouth-lowerlip-middle-up': .5, **B}),
-        son=dict(da=(56, 84, 134), bong=(48, 44, 84), muc=(32, 15, 22), trong=(214, 244, 255), moi=(48, 52, 92), may=dict(mau=(40, 24, 32), day=.046, trong=.030, dinh=.082, duoi=.05), mat_cao=1.4, mi=.026, hoc=.95, nep=[([(.12, .36), (.165, .30), (.175, .235)], .011, .002)], rau_mau=(52, 50, 72), rau_lun=lambda P, N: .8*sm((.17+.42*np.maximum(0, .30-P[:, 2])-P[:, 1])/.02)*sm((P[:, 2]+.05)/.10)*sm((P[:, 1]+.10)/.10), seo=[([(-.075, .76), (-.115, .62), (-.12, .50), (-.10, .40)], .020, .004, (120, 140, 190)), ([(-.21, .46), (-.13, .37)], .011, .003)]), toc=[(T, 2800, (-.46, .2, -1.1), (.46, 1.34, .52)), (R, 600, (-.2, -.26, .2), (.2, .32, .5))],
-        phu=[dict(xuong=5, lech=(12, 9, 0), cao=62, toc=[(G, 700, (-.45, -.5, -.5), (.75, .48, .5))])])
+    R.lon([(0, .080, .335), (0, .0, .365), (0, -.18, .345)], [.045, .085, .004], .65)
+    for sd in (-1, 1): R.lon([(.012*sd, .262, .418), (.07*sd, .245, .392), (.108*sd, .18, .345), (.10*sd, .085, .315)], [.012, .022, .021, .006], .5)
+    # giáp vai: hai phiến lớn mũi nhọn chúc xuống
+    def phien(P, i): # i: 0 phiến trên, 1 phiến dưới chìa ra; mép dưới xéo xuống phía ngoài, nhọn ở giữa
+        c = np.array((.02+.13*i, -.02-.12*i, 0)); a = np.array((.40+.02*i, .40-.02*i, .47-.03*i)); v_ = np.minimum(bau(P, c, a), -bau(P, c-np.array((.02, .05, 0)), a-.045)); mep = P[:, 1]-(.10-.17*i-.55*P[:, 0]+.50*np.abs(P[:, 2])); return np.minimum(np.minimum(v_, mep*.8), P[:, 0]+.13-.18*i), mep
+    def gia(P): return np.maximum(phien(P, 0)[0], phien(P, 1)[0])
+    def mep_(P): a, b = phien(P, 0), phien(P, 1); return np.where(P[:, 0] < -.105, .5, np.where(b[0] > a[0], b[1], a[1]))
+    G = Toc((48, 140, 212), (120, 206, 255), (34, 78, 140), (32, 15, 22)); G.kl = lambda P: np.full(len(P), True); G.day = gia; G.vien = 9; G.toi_ao = .5; G.kin = .12
+    G.soc = lambda P: sm((.020-np.abs(mep_(P)-.085))/.008)*1.; G.hoa = lambda P, N, ao, q, U, T_, toi: (np.where((ao < .42) | (N[:, 2] < -.35), 1., 0.), (mep_(P) < .065)*1. > 0)
+    return dict(nan=nan_kael, khung=('male', 'young', 'maxmuscle', 'minweight', {'african': .4, 'caucasian': .6}, {'chin/chin-width-incr': .3, 'chin/chin-prominent-incr': .5, 'cheek/*cheek-bones-incr': 1, 'cheek/*cheek-volume-decr': .8, 'nose/nose-hump-incr': .7, 'nose/nose-scale-depth-incr': .4, 'ears/*ear-shape-pointed': 1, 'ears/*ear-scale-incr': .4, 'head/head-square': .3, 'eyes/*eye-corner2-up': .4, 'mouth/mouth-lowerlip-middle-up': .5, **B}),
+        son=dict(da=(62, 94, 148), bong=(48, 46, 88), muc=(32, 15, 22), trong=(222, 240, 250), long=(30, 132, 240), long_r=.036, moi=(48, 52, 96), may=dict(mau=(34, 18, 26), day=.062, trong=.022, dinh=.080, duoi=.062, nhiu=1), mat_cao=1.55, mat_rong=1.2, mi=.032, duoi_mat=.022, hoc=.85, khoe_mieng=-.010, ma_sach=1, nep=[([(.262, .425), (.205, .325), (.150, .235)], .030, .003, (48, 62, 112))], rau_mau=(52, 50, 72), rau_lun=lambda P, N: .8*sm((.17+.42*np.maximum(0, .30-P[:, 2])-P[:, 1])/.02)*sm((P[:, 2]+.05)/.10)*sm((P[:, 1]+.10)/.10), seo=[([(-.075, .76), (-.115, .62), (-.12, .50), (-.10, .40)], .022, .004, (128, 150, 200))]), toc=[(T, 2350, (-.50, .1, -1.05), (.50, 1.34, .52)), (R, 500, (-.2, -.26, .2), (.2, .32, .5))],
+        phu=[dict(xuong=5, lech=(17.5, 5, 0), cao=68, co=320, toc=[(G, 640, (-.40, -.62, -.56), (.75, .66, .56))])])
 
 def seraphine(): # biết trước kết cục mà giấu: tóc lệch một bên dài một bên ngắn, một mắt sáng xanh độc, khuyên trăng khuyết
     T = Toc((190, 206, 218), (215, 242, 255), (165, 133, 137), (40, 18, 34)); T.vach = .62; T.vien = .90; T.kin = .16; T.toi_ao = .46; yl = chan_toc((.84, .86, .80, .64, .52, .42, .32, .28)); T.day = da_dau(.036, yl, lambda P: 0*P[:, 0], 0); p = E3(-.06, .985, .05)

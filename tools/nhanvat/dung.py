@@ -4,6 +4,7 @@ from scipy import ndimage as ndi
 from scipy.spatial import cKDTree, Delaunay
 from skimage.measure import marching_cubes
 from tranh import views, X2
+from bangmau import SON
 VIEWS = ('truoc', 'phai', 'sau', 'trai')
 BONES = ['hong','lung','nguc','co','dau','donT','tayT','cangT','banT','ngonT','donP','tayP','cangP','banP','ngonP','duiT','ongT','chanT','muiT','duiP','ongP','chanP','muiP']
 B = {n: i for i, n in enumerate(BONES)}
@@ -252,7 +253,10 @@ def to_mau(C, L, size, imgs, power=5):
         k1 = K == 1; d, i = cKDTree(P[k1]).query(P[K == 2]); col[K == 2] = col[k1][i]*.5+np.array(C.S.get('lot', (20, 12, 18)))*.5; al[K == 2] = 1; tot[K == 2] = 1
     for r0, r1, bgr, rad, rmax in C.S.get('nap', []): q = (K == 0) & (N[:, 1] > .5) & (P[:, 1] < C.foot-r0) & (P[:, 1] > C.foot-r1) & (np.hypot(P[:, 0], P[:, 2]-C.nz) > rad) & (np.abs(P[:, 0]) < rmax); k = np.clip((N[q, 1]-.55)*5, 0, 1)[:, None]; col[q] = col[q]*(1-k)+np.array(bgr)*k
     if 'chan_mau' in C.S: col[K == 3] = np.array(C.S['chan_mau'], float)
+    CL = None
+    if C.name in SON: col, CL = SON[C.name](P, N, K, col, C, MM)
     q = K == 6; col[q] = MM[q]; good = good | q; al[q] = tot[q] = 1; col = col*.94+np.array([15., 8., 10.])*.9 # nâng nhẹ màu đen cho hợp nền
     A = np.where(good, al/np.maximum(tot, 1e-6), 1); A = np.where((K == 0) & (P[:, 1] < C.hem), A, 1)
-    img = np.zeros((H, W, 4), np.float32); img[ys, xs, :3] = col; img[ys, xs, 3] = A*255; have = np.zeros((H, W), bool); have[ys, xs] = True; i = ndi.distance_transform_edt(~have, return_distances=False, return_indices=True); img = img[i[0], i[1]]
-    L2 = Luoi(v, n, f, L.o[vm]); L2.kind = kind; L2.bi = L.bi[vm]; L2.bw = L.bw[vm]; L2.uv = uv; L2.mau = L.mau[vm]; return L2, np.clip(img, 0, 255).astype(np.uint8)
+    img = np.zeros((H, W, 4), np.float32); img[ys, xs, :3] = col; img[ys, xs, 3] = A*255; have = np.zeros((H, W), bool); have[ys, xs] = True; i = ndi.distance_transform_edt(~have, return_distances=False, return_indices=True); img = img[i[0], i[1]]; chat = None
+    if CL is not None: chat = np.zeros((H, W), np.uint8); chat[ys, xs] = CL; chat = chat[i[0], i[1]]
+    L2 = Luoi(v, n, f, L.o[vm]); L2.kind = kind; L2.bi = L.bi[vm]; L2.bw = L.bw[vm]; L2.uv = uv; L2.mau = L.mau[vm]; L2.chat = chat; return L2, np.clip(img, 0, 255).astype(np.uint8)

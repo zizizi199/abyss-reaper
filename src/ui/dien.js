@@ -1,7 +1,9 @@
 // Hai màn ngoài trận: Điện Thờ (nâng vĩnh viễn bằng Xu Cổ) và Sổ tay (những gì đã gặp).
 import { CHIEU, ENEMIES, HEROES, KHU, STATS, TRUM_DOT, WAVES, WEAPONS, khuCua } from '../sim/data.js';
 import { HIEM, HIEM_MAU, THANH_VAT, THO } from '../sim/thanhvat.js';
+import { daMo } from '../mokhoa.js';
 import { art, dong, el } from './hud.js';
+import { vachMo } from './menu.js';
 
 const xu = (n) => el('span.xu', { title: 'Xu Cổ' }, el('i'), String(n));
 function man(ten, phai, than, dong_) {
@@ -32,18 +34,18 @@ const KE = [
   'Trăng đỏ mọc khi bà ta mỉm cười. Lúc nguyệt thực, chỉ vòng sáng là an toàn.', 'Mỗi phím đàn là một mạng người. Dãy phím sáng lên là sắp có cột âm.', 'Chủ nhân của vực. Đánh gục nó mới chỉ là một nửa.', 'Hình hài thật, sinh ra từ xác của chính mình.',
   'Đi thành bầy. Giết một con là cả bầy nổi điên, chạy nhanh hẳn lên.', 'Nhả lưới xuống sàn, giẫm vào là đi chậm. Lại gần thì nó đâm bằng tám mũi kim.', 'Lặn xuống đất rồi trồi lên ngay dưới chân. Thấy vòng đỏ thì bước ra, bị chộp là đứng chôn chân.', 'Mặt kính dội tên và cầu bay ngược lại. Vòng ra sau lưng, hoặc chém thẳng vào nó.', 'Chạy tới sát người rồi nổ tung. Hạ sớm từ xa.', 'Ngọn lửa còn nhớ mình từng là ai. Lơ lửng tới gần rồi bổ xuống.', 'Hai chị em chung một tấm vải liệm. Gục xuống thì tách thành hai ngọn đèn.',
 ];
-const LA = '???', dotCua = (i) => Object.keys(TRUM_DOT).find((w) => TRUM_DOT[w] === i) || (i === 19 ? WAVES : 0);
+const LA = '??', dotCua = (i) => Object.keys(TRUM_DOT).find((w) => TRUM_DOT[w] === i) || (i === 19 ? WAVES : 0);
 
 export function soTay(root, luu, sound, xong) {
   const trum = ENEMIES.map((_, i) => i).filter((i) => ENEMIES[i].boss).sort((a, b) => dotCua(a) - dotCua(b) || a - b), quai = ENEMIES.map((_, i) => i).filter((i) => !ENEMIES[i].boss);
   const vk = (leg) => WEAPONS.map((_, i) => i).filter((i) => !!WEAPONS[i].leg === leg), q = (i) => ({ hinh: 'q' + i, ten: ENEMIES[i].name, thay: luu.quai.has(i), mau: ENEMIES[i].boss ? '#ff8a5a' : '#8f7fb0', chu: () => [el('p', {}, KE[i]), dotCua(i) ? el('em', {}, `Đợt ${dotCua(i)} · ${KHU[khuCua(+dotCua(i))].ten}`) : null] });
   const v = (i) => { const w = WEAPONS[i]; return { hinh: 'v' + i, ten: w.name, thay: luu.vk.has(i), mau: w.color, chu: () => [el('p', {}, w.desc), w.leg ? el('span.ghep', {}, el('img', { src: art('v' + w.a), alt: WEAPONS[w.a].name }), '+', el('img', { src: art('v' + w.b), alt: WEAPONS[w.b].name }), '+', el('img', { src: art('s' + STATS.findIndex((x) => x.id === w.can)), alt: '' })) : null] }; };
-  const TAB = [['Quái', quai.map(q)], ['Trùm', trum.map(q)], ['Vũ khí', vk(false).map(v)], ['Huyền thoại', vk(true).map(v)], ['Thánh vật', THANH_VAT.map((d, i) => ({ hinh: 'r' + i, ten: d.name, thay: luu.do.has(i), mau: HIEM_MAU[d.bac], chu: () => [dong(i), el('em', { style: { color: HIEM_MAU[d.bac] } }, HIEM[d.bac])] }))], ['Nhân vật', HEROES.map((h, i) => ({ hinh: 'mat-' + h.id, ten: h.name, thay: true, mau: h.color, chu: () => [el('p', {}, h.truyen), el('p', {}, el('b', {}, CHIEU[i].ten + ': '), CHIEU[i].mo + '.')] }))]];
+  const TAB = [['Quái', quai.map(q)], ['Trùm', trum.map(q)], ['Vũ khí', vk(false).map(v)], ['Huyền thoại', vk(true).map(v)], ['Thánh vật', THANH_VAT.map((d, i) => ({ hinh: 'r' + i, ten: d.name, thay: luu.do.has(i), mau: HIEM_MAU[d.bac], chu: () => [dong(i), el('em', { style: { color: HIEM_MAU[d.bac] } }, HIEM[d.bac])] }))], ['Nhân vật', HEROES.map((h, i) => ({ hinh: 'mat-' + h.id, ten: h.name, thay: daMo(luu, i), khoa: () => vachMo(luu, i), mau: h.color, chu: () => [el('p', {}, h.truyen), el('p', {}, el('b', {}, CHIEU[i].ten + ': '), CHIEU[i].mo + '.')] }))]];
   const the = el('div.tab', { role: 'tablist' }), luoi = el('div.luoi_'), xem = el('div.xem_'), dem = el('span.dem'), dong_ = () => { sound.play('click'); e.remove(); xong(); };
-  const chon = (m, b) => { luoi.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); xem.style.setProperty('--m', m.thay ? m.mau : '#6b5690'); xem.replaceChildren(m.thay ? el('img' + (/^[qm]/.test(m.hinh) ? '' : '.nho_'), { src: art(m.hinh), alt: '' }) : el('div.la_', {}, '?'), el('div', {}, el('h3', {}, m.thay ? m.ten : LA), ...(m.thay ? m.chu().filter(Boolean) : [el('p', {}, 'Chưa gặp.')]))); };
+  const chon = (m, b) => { luoi.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); xem.style.setProperty('--m', m.thay ? m.mau : '#6b5690'); xem.replaceChildren(m.thay ? el('img' + (/^[qm]/.test(m.hinh) ? '' : '.nho_'), { src: art(m.hinh), alt: '' }) : el('div.la_', {}, '??'), el('div', {}, el('h3', {}, m.thay ? m.ten : LA), ...(m.thay ? m.chu().filter(Boolean) : [m.khoa ? m.khoa() : el('p', {}, 'Chưa gặp.')]))); };
   const mo = (k) => {
     const [, L] = TAB[k]; [...the.children].forEach((b, j) => b.setAttribute('aria-selected', j === k)); dem.textContent = `${L.filter((m) => m.thay).length} / ${L.length}`;
-    const B = L.map((m) => { const b = el('button.muc' + (m.thay ? '' : '.kin'), { style: { '--m': m.mau }, 'aria-label': m.thay ? m.ten : 'Chưa gặp', onclick: () => { sound.play('click'); chon(m, b); } }, m.thay ? el('img' + (m.hinh[0] === 'q' ? '.nua' : m.hinh[0] === 'm' ? '.day_' : ''), { src: art(m.hinh), alt: '', loading: 'lazy' }) : '?'); return b; }); luoi.replaceChildren(...B); const d = Math.max(0, L.findIndex((m) => m.thay)); chon(L[d], B[d]);
+    const B = L.map((m) => { const b = el('button.muc' + (m.thay ? '' : '.kin'), { style: { '--m': m.mau }, 'aria-label': m.thay ? m.ten : 'Chưa mở', onclick: () => { sound.play('click'); chon(m, b); } }, m.thay ? el('img' + (m.hinh[0] === 'q' ? '.nua' : m.hinh[0] === 'm' ? '.day_' : ''), { src: art(m.hinh), alt: '', loading: 'lazy' }) : '??'); return b; }); luoi.replaceChildren(...B); const d = Math.max(0, L.findIndex((m) => m.thay)); chon(L[d], B[d]);
   };
   TAB.forEach(([t], k) => the.append(el('button', { role: 'tab', onclick: () => { sound.play('click'); mo(k); } }, t)));
   const e = man('Sổ Tay', dem, el('div.than', {}, the, xem, luoi, el('p.mo_', {}, luu.van ? `${luu.van} lần xuống vực · xa nhất đợt ${luu.xa} · thắng ${luu.thang} · hạ ${luu.ha} quái` : 'Trang nào chưa gặp thì còn để trống.')), dong_); mo(0); root.append(e); e.querySelector('.vuong').focus({ preventScroll: true }); return e;

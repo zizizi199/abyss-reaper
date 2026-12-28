@@ -31,6 +31,7 @@ Tay cầm: cần trái để đi, nút A ra chiêu.
 - **Hồn** nhặt từ quái, tiêu ở **Chợ** sau đợt 2, 4, 7, 11, 14, 18, 22, 26, 29: thánh vật, bình máu, mài vũ khí, đổi hàng.
 - **Rương thường** rơi giữa đợt 3, 6, 10, 13, 17, 21, 25, 28. **Rương trùm** phải mở mới đi tiếp, chọn 1 trong 3 thánh vật.
 - **Cổng** trồi lên sau trùm cuối mỗi khu (đợt 8, 15, 23). Bước vào là sang khu mới.
+- **Màn đầu** có Bắt đầu, Chơi cùng bạn, Điện Thờ, Sổ tay, Cách chơi, Cài đặt. Lúc đầu chỉ có Kael; năm người còn lại tự mở theo thành tích (`src/mokhoa.js`): Seraphine sống qua đợt 5, Vesna hạ 3.000 quái, Morthis sống qua đợt 15, Aldric nhặt đủ 15 loại thánh vật, Không Tên phá đảo một lần. Thứ chưa mở hoặc chưa nhặt hiện `??`. Ván mở bằng `?dot=` để thử thì không tính thành tích.
 - **Xu Cổ** giữ lại sau ván, dâng ở **Điện Thờ** ngoài màn đầu. Xu, cấp Điện Thờ và Sổ tay cất trong trình duyệt; bản có nối API thì đồng bộ thêm lên máy chủ và chuyển được sang máy khác bằng nút "Chuyển máy".
 
 Số liệu nằm cả ở `src/sim/thanhvat.js`: 22 thánh vật, 15 món Điện Thờ, giá, đợt mở Chợ, đợt rơi rương.
@@ -41,6 +42,8 @@ Số liệu nằm cả ở `src/sim/thanhvat.js`: 22 thánh vật, 15 món Đi�
 | `src/sim/` | Luật chơi và vật lý, JavaScript thuần. Máy chủ và trang web dùng chung đúng mã này |
 | `src/net/` | Gói tin nhị phân, phiên chơi một mình và online |
 | `src/gfx/` | Phần hình Three.js: `arena.js` dựng sân; `xuong.js` khung xương, trộn động tác, vật lý vải; `dam.js` vẽ cả đám trong một lượt; `diendo.js` diễn xuất từng nhân vật và quái; `dienvat.js` động tác của quái không mang dáng người; `vet.js` vệt vũ khí; `fx.js` hiệu ứng; `view.js` ghép cảnh |
+| `src/ui/menu.js`, `src/mokhoa.js` | Màn đầu, màn chọn nhân vật; điều kiện mở khoá |
+| `public/art/nen-*.webp`, `logo-*.webp` | Cảnh nền và logo của màn đầu, tách từ hai tranh splash ngang và dọc |
 | `src/luu.js`, `src/mayluu.js` | Bản lưu giữa các ván: Xu Cổ, Điện Thờ, Sổ tay; và phần đồng bộ với API |
 | `src/audio/` | Nhạc và tiếng động tổng hợp bằng WebAudio |
 | `src/ui/` | Giao diện, điều khiển |
@@ -49,6 +52,7 @@ Số liệu nằm cả ở `src/sim/thanhvat.js`: 22 thánh vật, 15 món Đi�
 | `public/nv/` | Nhân vật 3D đã dựng (lưới, xương, màu) và kho động tác. Sinh bằng `tools/nhanvat/` |
 | `public/art/` | Biểu tượng (`v` vũ khí, `s` thuộc tính, `r` thánh vật, `t` Điện Thờ, `q` quái và trùm), khuôn mặt, logo |
 | `tools/nguon/` | Tranh gốc và hai bộ động tác, đầu vào của `tools/nhanvat/` |
+| `tools/nhanvat/dang_kael.py` | Dáng nghỉ riêng của Kael. Chạy sau `dongtac.py` hoặc sau khi dựng lại Kael bằng `nhanvat.py`, nếu không clip `dung_kael` sẽ thiếu hoặc lệch khớp |
 | `tools/nguon/net/` | Tranh gốc đã làm nét gấp đôi (Real-ESRGAN), dùng để tô màu nhân vật. Thiếu thư mục này thì công cụ tự dùng tranh gốc |
 | `xem.html` | Trang xem riêng từng nhân vật khi chạy `npm run dev`, ví dụ `/xem.html?nv=kael` |
 

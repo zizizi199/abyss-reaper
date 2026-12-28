@@ -2,6 +2,7 @@
 // nên mất mạng vẫn chơi bình thường. Mọi thay đổi đều ghi thành thao tác để gửi lại được mà không cộng trùng.
 import { ENEMIES, WEAPONS } from './sim/data.js';
 import { THANH_VAT, THO, giaTho, sachTho } from './sim/thanhvat.js';
+import { cacNvMo } from './mokhoa.js';
 
 const maMoi = () => crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (+c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> +c / 4).toString(16)); // http trong mạng nhà không có randomUUID
 const KHOA = 'abyss-luu', DOI = 'abyss-doi', so = (v) => Math.max(0, Math.min(9999999, Math.floor(+v) || 0)), ds = (L, n) => new Set((Array.isArray(L) ? L : []).filter((i) => Number.isInteger(i) && i >= 0 && i < n));
@@ -34,14 +35,22 @@ export class Luu {
   them(n) { this.xu += n; this.viec('gop', { xu: n }); this.ghi(); }
 }
 
-/** Theo dõi một phiên chơi: xu vừa kiếm được cất ngay, nên tắt trang giữa chừng cũng không mất. Vào lại phòng cũ thì không cộng trùng. */
+/** Theo dõi một phiên chơi: xu, số quái hạ và đợt xa nhất được cất dần trong lúc chơi, nên tắt trang giữa chừng cũng không mất. Vào lại phòng cũ thì không cộng trùng. */
 export class SoVan {
-  constructor(luu, S, tam) { this.luu = luu; this.S = S; this.tam = tam; this.khoa = S.code ? 'gop-' + S.code : ''; this.gop = this.khoa ? so(tam.get(this.khoa)) : 0; this.kiem = 0; this.vk = ''; this.rel = ''; this.het = false; }
+  /** onMo(i): vừa mở khoá nhân vật thứ i. */
+  constructor(luu, S, tam, onMo = () => {}) { this.luu = luu; this.S = S; this.tam = tam; this.onMo = onMo; this.khoa = S.code ? 'gop-' + S.code : ''; this.gop = this.khoa ? so(tam.get(this.khoa)) : 0; this.haCu = this.khoa ? so(tam.get(this.khoa + '-ha')) : 0; this.kiem = 0; this.vk = ''; this.rel = ''; this.dot = 0; this.het = false; this.co = cacNvMo(luu); this.moi_ = []; }
   /** Gọi khi ván bắt đầu lại từ đợt 1. */
-  moi() { this.gop = 0; this.kiem = 0; this.het = false; if (this.khoa) this.tam.set(this.khoa, '0'); }
-  xem(me) {
-    if (!me) return; if (me.xu < this.gop) this.moi(); if (me.xu > this.gop) { const n = me.xu - this.gop; this.gop = me.xu; this.kiem += n; if (this.khoa) this.tam.set(this.khoa, String(me.xu)); this.luu.them(n); }
-    const v = me.weapons.join(); if (v !== this.vk) { this.vk = v; me.weapons.forEach((n, i) => n && this.luu.gap('vk', i)); } const r = me.rel.join(); if (r !== this.rel) { this.rel = r; me.rel.forEach((n, i) => n && this.luu.gap('do', i)); }
+  moi() { this.gop = 0; this.haCu = 0; this.kiem = 0; this.dot = 0; this.het = false; this.moi_ = []; if (this.khoa) { this.tam.set(this.khoa, '0'); this.tam.set(this.khoa + '-ha', '0'); } }
+  xem(me, s) {
+    if (!me) return; if (me.xu < this.gop || (s && s.kills < this.haCu)) this.moi(); if (me.xu > this.gop) { const n = me.xu - this.gop; this.gop = me.xu; this.kiem += n; if (this.khoa) this.tam.set(this.khoa, String(me.xu)); this.luu.them(n); }
+    const v = me.weapons.join(); if (v !== this.vk) { this.vk = v; me.weapons.forEach((n, i) => n && this.luu.gap('vk', i)); } const r = me.rel.join(); if (r !== this.rel) { this.rel = r; me.rel.forEach((n, i) => n && this.luu.gap('do', i)); this.xetMo(); }
+    if (s && s.phase !== 0 && s.wave !== this.dot) { this.dot = s.wave; this.chot(s); }
   }
-  ket(s) { if (this.het) return; this.het = true; const l = this.luu; l.van++; l.ha += s.kills; if (s.wave > l.xa) l.xa = s.wave; if (s.phase === 5) l.thang++; l.viec('gop', { van: 1, ha: s.kills, xa: s.wave, thang: s.phase === 5 ? 1 : 0 }); l.ghi(); }
+  /** Cất số quái hạ và đợt xa nhất tính tới lúc này. */
+  chot(s) {
+    if (!s || this.het || s.phase === 0) return; const l = this.luu, n = Math.max(0, s.kills - this.haCu), o = {}; if (n) { this.haCu = s.kills; if (this.khoa) this.tam.set(this.khoa + '-ha', String(s.kills)); l.ha += n; o.ha = n; } if (s.wave > l.xa) { l.xa = s.wave; o.xa = s.wave; }
+    if (n || o.xa) { l.viec('gop', o); l.ghi(); this.xetMo(); }
+  }
+  xetMo() { const L = cacNvMo(this.luu); for (const i of L) if (!this.co.includes(i)) { this.moi_.push(i); this.onMo(i); } this.co = L; }
+  ket(s) { if (this.het) return; this.chot(s); this.het = true; const l = this.luu, thang = s.phase === 5 ? 1 : 0; l.van++; l.thang += thang; l.viec('gop', { van: 1, thang }); l.ghi(); this.xetMo(); }
 }

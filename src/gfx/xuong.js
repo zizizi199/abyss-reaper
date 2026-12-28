@@ -86,6 +86,7 @@ export class Roi {
   /** Vải mềm: hạt nối dây, bị kéo về dáng gốc, đẩy ra khỏi chân và lưng. Tính theo nhịp 1/60 giây cố định. */
   vai(dt) {
     const { k, pos, f, w } = this; if (!k.mem.length) return; const dX = this.x - (this.lx ?? this.x), dZ = this.z - (this.lz ?? this.z), moi = this.moi || Math.hypot(this.lx - this.x, this.lz - this.z) > 3; this.lx = this.x; this.lz = this.z; this.cho = Math.min(0.05, this.cho + dt); let n = moi ? 1 : 0; while (this.cho >= 1 / 60) { this.cho -= 1 / 60; n++; } const h = 1 / 60, G = -13 * h * h * this.co, J = k.J, c = this.co; this.gio += dt; const wx = Math.sin(this.gio * 1.7) * 0.00035, wz = Math.cos(this.gio * 1.3) * 0.00035;
+    const gio = k.head.gio || 0; // khăn choàng: sóng gió chạy dọc theo đuôi khăn
     const caps = this.caps ||= new Float32Array(4 * 7), R = k.head.banchan || 0.075; [[15, 16], [16, 17], [19, 20], [20, 21]].forEach(([a, b], i) => { const o = i * 7; for (let t = 0; t < 3; t++) { caps[o + t] = pos[a * 3 + t]; caps[o + 3 + t] = pos[b * 3 + t]; } caps[o + 6] = (i & 1 ? R * 0.85 : R * 1.15) * c; });
     rot(V3, 0, w, 0, 0, 0, 1); let hx = V3[0], hz = V3[2]; { const l = Math.hypot(hx, hz) || 1; hx /= l; hz /= l; } // hướng trước mặt: áo choàng không được lật qua phía này
     k.mem.forEach((m, mi) => {
@@ -101,9 +102,9 @@ export class Roi {
       for (let s = 1; s <= n; s++) {
         const t = s / n; p[0] = px + (sx - px) * t; p[1] = py + (sy - py) * t; p[2] = pz + (sz - pz) * t;
         for (let i = 1; i < m.n; i++) {
-          const o = i * 3, a = o - 3; let x = p[o] + v[o] * dam + wx * i, y = p[o + 1] + v[o + 1] * dam + G, z = p[o + 2] + v[o + 2] * dam + wz * i; goal(i); const kk = ks * (vay ? 1 : 1 / i); x += (V3[0] - x) * kk; y += (V3[1] - y) * kk; z += (V3[2] - z) * kk;
+          const o = i * 3, a = o - 3; const g_ = gio && m.loai === 'choang' ? gio * Math.sin(this.gio * 1.9 - i * 0.95 + mi) * 0.00035 : 0; let x = p[o] + v[o] * dam + wx * i + g_ * hz * i, y = p[o + 1] + v[o + 1] * dam + G, z = p[o + 2] + v[o + 2] * dam + wz * i - g_ * hx * i; goal(i); const kk = ks * (vay ? 1 : 1 / i); x += (V3[0] - x) * kk; y += (V3[1] - y) * kk; z += (V3[2] - z) * kk;
           if (!toc) for (let u = 0; u < 28; u += 7) { const ax = caps[u], ay = caps[u + 1], az = caps[u + 2], dx = caps[u + 3] - ax, dy = caps[u + 4] - ay, dz = caps[u + 5] - az, to = vay ? 1.25 + 1.15 * Math.sqrt((dx * dx + dz * dz) / (dx * dx + dy * dy + dz * dz + 1e-6)) : 1.1, /* chân giơ càng ngang, vạt váy càng phải phủ rộng */ g = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / (dx * dx + dy * dy + dz * dz + 1e-6))), ex = x - ax - dx * g, ey = y - ay - dy * g, ez = z - az - dz * g, r2 = ex * ex + ey * ey + ez * ez, r = caps[u + 6] * to; if (r2 < r * r && r2 > 1e-8) { const e = r / Math.sqrt(r2) - 1; x += ex * e; y += ey * e; z += ez * e; } }
-          if (m.loai === 'choang') { const q = (x - pos[6]) * hx + (z - pos[8]) * hz - (m.r[o + 2] - J[8]) * c - 0.05; if (q > 0) { x -= hx * q; z -= hz * q; } const top = p[a + 1] + m.len[i - 1] * c * 0.35; if (y > top) y = top; }
+          if (m.loai === 'choang') { const q = (x - pos[6]) * hx + (z - pos[8]) * hz - (m.r[o + 2] - J[8]) * c - 0.05; if (q > 0) { x -= hx * q; z -= hz * q; } const top = p[a + 1] + m.len[i - 1] * c * (gio ? -0.12 : 0.35); if (y > top) y = top; }
           let dx = x - p[a], dy = y - p[a + 1], dz = z - p[a + 2]; const l = m.len[i - 1] * c / (Math.sqrt(dx * dx + dy * dy + dz * dz) || 1); x = p[a] + dx * l; y = Math.max(0.03, p[a + 1] + dy * l); z = p[a + 2] + dz * l; v[o] = x - p[o]; v[o + 1] = y - p[o + 1]; v[o + 2] = z - p[o + 2]; p[o] = x; p[o + 1] = y; p[o + 2] = z;
         }
       }

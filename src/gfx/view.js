@@ -26,6 +26,8 @@ const MAU_DAN = [COL.magenta, COL.lava, COL.soul, COL.blood, COL.gold, COL.ice],
 /** Hỏi tên card hình bằng một khung vẽ tí hon, trước khi mở khung vẽ chính. */
 function tenCard() { try { const g = document.createElement('canvas').getContext('webgl2'), d = g.getExtension('WEBGL_debug_renderer_info'), t = String(d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : ''); g.getExtension('WEBGL_lose_context')?.loseContext(); return t; } catch { return ''; } }
 
+/** Nhân vật còn khoá: chỉ hiện bóng đen có viền. */
+const KIN = { r: 0.045, g: 0.025, b: 0.075, chop: 0.985, vien: 0x7a62a3 };
 export class View {
   constructor(canvas, sound, nho = null) {
     this.sound = sound; this.nho = nho; const cu = nho?.get('net') || '', tich = /Intel|UHD|Iris|Vega \d+ Graphics|Radeon\(TM\) Graphics|SwiftShader|llvmpipe/i.test(tenCard()), khu = !tich && !/^[23]$/.test(cu); // card tích hợp: khử răng cưa ngốn gần nửa thời gian vẽ, nên bỏ; máy khác lần trước đuối thì cũng bỏ, đổi lấy nhiều điểm ảnh hơn
@@ -150,8 +152,8 @@ export class View {
   trinhDien(dt, T) {
     this.simTime = T; const ten = HEROES[this.chon || 0].id, l = this.loai[ten]; let h = this.mau; if (!h || h.ten !== ten) h = this.mau = { slot: 0, ten, roi: l.tao(), yaw: YAW + 0.35, cho: 1.6, side: 0, den: new Float32Array(5) };
     h.cho -= dt; if (h.cho < 0) { h.cho = 3.4; h.aim = YAW + 0.35; h.side ^= 1; raDon(h, ten, ten === 'aldric' ? 2 : ten === 'khongten' ? 3 : ten === 'kael' ? h.side : 10); h.vetT = 0.42; }
-    dienNguoi(h, { x: 0, z: 0, vx: 0, vz: 0, face: YAW + 0.35, down: false }, l, dt, T); l.dat(h.roi, { sang: 1.1, den: this.soi(0, 0, h.den) }); this.luoi(h, l, dt); this.low.put(F.AURA, 0, 0.04, 0, 0.62, SLOTC[0], 0.8, { flat: 1, op: 0.3 });
-    const ngang = innerWidth > innerHeight; this.xaMuon = ngang ? 0.27 : 0.4; const w = this.span * innerWidth / innerHeight; this.look.set(0, 0, 0).addScaledVector(RIGHT, ngang ? w * 0.22 : 0).addScaledVector(TOWARD, ngang ? this.span * 0.12 : this.span * 0.5); this.eye.lerp(this.look, 1 - Math.exp(-dt * 6));
+    dienNguoi(h, { x: 0, z: 0, vx: 0, vz: 0, face: YAW + 0.35, down: false }, l, dt, T); l.dat(h.roi, this.kin ? KIN : { sang: 1.1, den: this.soi(0, 0, h.den) }); if (!this.kin) this.luoi(h, l, dt); this.low.put(F.AURA, 0, 0.04, 0, 0.62, SLOTC[0], 0.8, { flat: 1, op: 0.3 });
+    const ngang = innerWidth > innerHeight; this.xaMuon = ngang ? (this.giua ? 0.33 : 0.27) : 0.4; const w = this.span * innerWidth / innerHeight; this.look.set(0, 0, 0).addScaledVector(RIGHT, ngang && !this.giua ? w * 0.22 : 0).addScaledVector(TOWARD, ngang ? this.span * (this.giua ? 0.62 : 0.12) : this.span * 0.5); this.eye.lerp(this.look, 1 - Math.exp(-dt * 6));
   }
   /** Vệt sáng bám đúng đường đi của lưỡi vũ khí. */
   luoi(h, l, dt) { h.vetT = Math.max(0, (h.vetT || 0) - dt); const v = l.head.vukhi.vukhi; if (!v || !VET[h.ten]) return; const a = h.roi.diem(v.xuong, ...v.mui), b = h.roi.diem(v.xuong, ...v.nam.map((n, i) => n + (v.mui[i] - n) * 0.45)); this.vet.them(h.slot, a, b, VET[h.ten], h.vetT > 0 && h.roi.tren ? 1 : 0); }
