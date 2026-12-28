@@ -6,7 +6,7 @@ export class Sound {
 
   /** Trình duyệt chỉ cho phát tiếng sau khi người chơi chạm màn hình. */
   wake() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const c = this.ctx = new AC(), n = c.sampleRate;
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 5; lim.connect(c.destination);

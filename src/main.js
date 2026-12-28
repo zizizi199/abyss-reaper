@@ -8,6 +8,7 @@ import { Luu, SoVan } from './luu.js';
 import { MayLuu } from './mayluu.js';
 import { daMo } from './mokhoa.js';
 import { chuyenMay, dienTho, soTay } from './ui/dien.js';
+import { chanCuChi } from './ui/cham.js';
 import { Controls } from './ui/controls.js';
 import { Hud, art, el } from './ui/hud.js';
 import { canhNen, chonNhanVat, logo, menuChinh } from './ui/menu.js';
@@ -16,11 +17,11 @@ const root = document.getElementById('ui'), canvas = document.getElementById('sa
 const store = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* chế độ riêng tư */ } } };
 const tam = { get: (k) => { try { return sessionStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* chế độ riêng tư */ } } };
 const luu = new Luu(store), sound = new Sound(), hud = new Hud(root, sound), controls = new Controls(canvas, hud);
-const toi = el('div.toi'), chuyen = el('div.chuyen'); let toiCu = false; root.prepend(toi); root.append(chuyen); // màn tối của nguyệt thực, màn đen khi sang khu
+chanCuChi(canvas); const toi = el('div.toi'), chuyen = el('div.chuyen'); let toiCu = false; root.prepend(toi); root.append(chuyen); // màn tối của nguyệt thực, màn đen khi sang khu
 let view = null, S = null, over = false, menu = null, van = null, thuDot = false; // thuDot: ván mở bằng ?dot= để thử, không tính vào thành tích
 hud.biet = (i) => luu.vk.has(i); // vũ khí chưa từng nhặt thì chỗ nào cũng hiện ??
 const may = MayLuu.mo(luu, store); // đồng bộ với máy chủ, hoặc null nếu bản này không nối máy chủ
-for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => sound.wake());
+for (const e of ['pointerdown', 'touchend', 'keydown']) addEventListener(e, () => sound.wake()); // iPhone chỉ cho bật lại tiếng ở lúc nhấc ngón tay
 
 const press = (fn) => () => { sound.play('click'); fn(); }, nvCu = () => { const i = +store.get('nv') || 0; return HEROES[i] && daMo(luu, i) ? i : 0; };
 
