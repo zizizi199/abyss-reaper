@@ -17,6 +17,9 @@ CREATE TABLE IF NOT EXISTS nguoi_choi (
   sua_luc     timestamptz NOT NULL DEFAULT now()
 );
 
+-- 29/12/2026: bậc Lời Nguyền cao nhất đã mở. Thêm vào bảng có sẵn, người chơi cũ bắt đầu từ 0.
+ALTER TABLE nguoi_choi ADD COLUMN IF NOT EXISTS bac_loi integer NOT NULL DEFAULT 0;
+
 -- Mỗi trình duyệt là một thiết bị, giữ một mã bí mật; máy chủ chỉ lưu bản băm.
 CREATE TABLE IF NOT EXISTS thiet_bi (
   ma_bam      bytea PRIMARY KEY,

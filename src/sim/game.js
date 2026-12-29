@@ -558,7 +558,7 @@ export class Game {
         if (p.scyIn > 0) { p.scyIn -= dt; if (p.scyIn <= 0) { this.dapNen(p.x, p.z, R); this.vong(p, p.x, p.z, R, (14 + scy * 5.5) * yeu(scy), { day: -5, gat: 0.1 + scy * 0.02 }); } }
         else if (p.cd[7] <= 0) { const t = near(R * 0.92); if (t) { p.cd[7] = 1.15 - scy * 0.06; p.scyIn = 0.2; this.ev(EV.SWING, p.slot, p.x, p.z, Math.atan2(t.x - p.x, t.z - p.z), 3, R); } }
       }
-      if (kiem) { // Đại Kiếm Phán Quyết: chém tròn, cứ hai nhát thì gọi thánh kiếm giáng xuống chỗ đông nhất
+      if (kiem) { // Bản Án Cuối: chém tròn, cứ hai nhát thì gọi thánh kiếm giáng xuống chỗ đông nhất
         const R = (3 + kiem * 0.14) * A;
         if (p.kiemIn > 0) { p.kiemIn -= dt; if (p.kiemIn <= 0) { this.dapNen(p.x, p.z, R); this.vong(p, p.x, p.z, R, 44 + kiem * 12, { day: 9 }); if ((p.kiemN = (p.kiemN || 0) + 1) % 2 === 0) { const t = this.dong(p, 7.5); if (t) this.spike(p, t.x, t.z, (2.5 + kiem * 0.12) * A, 80 + kiem * 26, 0.55, 3); } } }
         else if (p.cd[8] <= 0) { const t = near(Math.max(R, 5)); if (t) { p.cd[8] = 1.15 - kiem * 0.05; p.kiemIn = 0.2; this.ev(EV.SWING, p.slot, p.x, p.z, Math.atan2(t.x - p.x, t.z - p.z), 4, R); } }

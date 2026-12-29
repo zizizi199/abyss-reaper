@@ -1,8 +1,8 @@
 // Kiểm và áp dụng thao tác của người chơi. Giá và cấp tối đa lấy thẳng từ luật chơi, nên không lệch với game.
-import { ENEMIES, WAVES, WEAPONS } from '../src/sim/data.js';
+import { ENEMIES, LOI, WAVES, WEAPONS } from '../src/sim/data.js';
 import { THANH_VAT, THO, giaTho, sachTho } from '../src/sim/thanhvat.js';
 
-export const HAN_DAU = 3000, HAN_TOI_DA = 20_000, HAN_MOI_GIAY = 1.5; // ván thắng trọn cho khoảng 1.650 xu trong nửa giờ, tức chừng 0,9 xu mỗi giây
+export const HAN_DAU = 3000, HAN_TOI_DA = 20_000, HAN_MOI_GIAY = 3; // ván thắng trọn cho khoảng 1.650 xu trong nửa giờ; có Bàn Tay Vàng và Lời Nguyền V thì gần 4.800, tức chừng 2,7 xu mỗi giây
 export const TOI_DA_THAO_TAC = 60;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const so = (v, max) => Math.max(0, Math.min(max, Math.floor(+v) || 0)), ds = (L, n) => [...new Set((Array.isArray(L) ? L.slice(0, 64) : []).filter((i) => Number.isInteger(i) && i >= 0 && i < n))];
@@ -15,7 +15,7 @@ export function docThaoTac(L) {
   if (!Array.isArray(L) || L.length > TOI_DA_THAO_TAC) return null; const kq = [];
   for (const o of L) {
     if (!o || typeof o !== 'object' || !UUID.test(o.id)) return null;
-    if (o.loai === 'gop') kq.push({ id: o.id, loai: 'gop', xu: so(o.xu, HAN_TOI_DA), quai: ds(o.quai, ENEMIES.length), vk: ds(o.vk, WEAPONS.length), do: ds(o.do, THANH_VAT.length), van: so(o.van, 50), thang: so(o.thang, 50), xa: so(o.xa, WAVES), ha: so(o.ha, 200_000) });
+    if (o.loai === 'gop') kq.push({ id: o.id, loai: 'gop', xu: so(o.xu, HAN_TOI_DA), quai: ds(o.quai, ENEMIES.length), vk: ds(o.vk, WEAPONS.length), do: ds(o.do, THANH_VAT.length), van: so(o.van, 50), thang: so(o.thang, 50), xa: so(o.xa, WAVES), ha: so(o.ha, 200_000), loi: so(o.loi, LOI.length - 1) });
     else if (o.loai === 'mua' && Number.isInteger(o.i) && o.i >= 0 && o.i < THO.length) kq.push({ id: o.id, loai: 'mua', i: o.i });
     else if (o.loai === 'rut') kq.push({ id: o.id, loai: 'rut' });
     else return null;
@@ -26,7 +26,7 @@ export function docThaoTac(L) {
 export function apDung(n, o, gio = Date.now()) {
   if (o.loai === 'gop') {
     n.han_muc = Math.min(HAN_TOI_DA, n.han_muc + Math.max(0, gio - n.han_luc) / 1000 * HAN_MOI_GIAY); n.han_luc = gio; const x = Math.min(o.xu, Math.floor(n.han_muc)); n.han_muc -= x; n.xu = Math.min(9_999_999, n.xu + x);
-    n.quai = gop(n.quai, o.quai, ENEMIES.length); n.vk = gop(n.vk, o.vk, WEAPONS.length); n.thanh_vat = gop(n.thanh_vat, o.do, THANH_VAT.length); n.so_van += o.van; n.so_thang += Math.min(o.thang, o.van); n.so_ha += o.ha; n.xa_nhat = Math.max(n.xa_nhat, o.xa);
+    n.quai = gop(n.quai, o.quai, ENEMIES.length); n.vk = gop(n.vk, o.vk, WEAPONS.length); n.thanh_vat = gop(n.thanh_vat, o.do, THANH_VAT.length); n.so_van += o.van; n.so_thang += Math.min(o.thang, o.van); n.so_ha += o.ha; n.xa_nhat = Math.max(n.xa_nhat, o.xa); n.bac_loi = Math.max(n.bac_loi, Math.min(o.loi, n.so_thang)); // mỗi bậc phải đổi bằng một lần phá đảo
   } else if (o.loai === 'mua') { const c = n.cap[o.i], g = c < THO[o.i].max ? giaTho(o.i, c) : Infinity; if (g <= n.xu) { n.xu -= g; n.cap[o.i]++; } }
   else if (o.loai === 'rut') { n.xu += daTieu(n.cap); n.cap = n.cap.map(() => 0); }
 }
@@ -34,11 +34,11 @@ export function apDung(n, o, gio = Date.now()) {
 /** Tiến trình có sẵn trên máy trước khi có máy chủ: nhận vào một lần, có trần. */
 export function banDau(L) {
   const cap = sachTho(L?.cap); let xu = so(L?.xu, HAN_TOI_DA); if (daTieu(cap) + xu > HAN_TOI_DA) { cap.fill(0); xu = Math.min(xu, 5000); }
-  return { cap, xu, quai: ds(L?.quai, ENEMIES.length), vk: ds(L?.vk, WEAPONS.length), thanh_vat: ds(L?.do, THANH_VAT.length), so_van: so(L?.van, 9999), xa_nhat: so(L?.xa, WAVES), so_thang: so(L?.thang, 9999), so_ha: so(L?.ha, 5_000_000) };
+  return { cap, xu, quai: ds(L?.quai, ENEMIES.length), vk: ds(L?.vk, WEAPONS.length), thanh_vat: ds(L?.do, THANH_VAT.length), so_van: so(L?.van, 9999), xa_nhat: so(L?.xa, WAVES), so_thang: so(L?.thang, 9999), so_ha: so(L?.ha, 5_000_000), bac_loi: Math.min(so(L?.loi, LOI.length - 1), so(L?.thang, 9999)) };
 }
 /** Gộp người chơi b vào a khi nối hai máy: xu và xu đã dâng của b về túi a. */
 export function nhap(a, b) {
-  a.xu = Math.min(9_999_999, a.xu + b.xu + daTieu(b.cap)); a.quai = gop(a.quai, b.quai, ENEMIES.length); a.vk = gop(a.vk, b.vk, WEAPONS.length); a.thanh_vat = gop(a.thanh_vat, b.thanh_vat, THANH_VAT.length); a.so_van += b.so_van; a.so_thang += b.so_thang; a.so_ha += b.so_ha; a.xa_nhat = Math.max(a.xa_nhat, b.xa_nhat);
+  a.xu = Math.min(9_999_999, a.xu + b.xu + daTieu(b.cap)); a.quai = gop(a.quai, b.quai, ENEMIES.length); a.vk = gop(a.vk, b.vk, WEAPONS.length); a.thanh_vat = gop(a.thanh_vat, b.thanh_vat, THANH_VAT.length); a.so_van += b.so_van; a.so_thang += b.so_thang; a.so_ha += b.so_ha; a.xa_nhat = Math.max(a.xa_nhat, b.xa_nhat); a.bac_loi = Math.max(a.bac_loi, b.bac_loi);
 }
 export const doc = (r) => ({ ...r, cap: sachTho(r.cap), so_ha: Number(r.so_ha), han_muc: Number(r.han_muc), han_luc: new Date(r.han_luc).getTime() });
-export const xem = (n) => ({ ten: n.ten, xu: n.xu, cap: n.cap, quai: n.quai, vk: n.vk, do: n.thanh_vat, van: n.so_van, xa: n.xa_nhat, thang: n.so_thang, ha: n.so_ha });
+export const xem = (n) => ({ ten: n.ten, xu: n.xu, cap: n.cap, quai: n.quai, vk: n.vk, do: n.thanh_vat, van: n.so_van, xa: n.xa_nhat, thang: n.so_thang, ha: n.so_ha, loi: n.bac_loi });

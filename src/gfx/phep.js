@@ -130,7 +130,7 @@ export class Phep {
     this.them(roi + 0.3, (u, t) => { const k = cl(t / roi), y = (1 - vao(k)) * 6.5; this.dung(K.BUA, x, y, z, r * 0.52, 1.75, M.thanh, 1, { op: 1, q: cl((t - roi - 0.08) / 0.22), rot: (1 - k) * 0.35, seed: x }); if (k < 1) this.dung(K.COT, x, y + 0.8, z, r * 0.45, 3, M.thanh, 0.7, { op: 0 }); }, cho - roi);
     this.them(0.4, (u) => this.dung(K.COT, x, 0, z, r * 0.62 * (1 - 0.4 * u), 2.4, M.thanh, 0.85, { q: u, op: 0 }), cho, () => { this.cham(x, z, r, M.thanh); this.rung?.(0.34); });
   }
-  /** Thánh kiếm khổng lồ của Đại Kiếm Phán Quyết. */
+  /** Thánh kiếm khổng lồ của Bản Án Cuối. */
   thanhKiem(x, z, r, cho) {
     const roi = 0.13, S = r * 0.40, L = 3.3; this.them(cho + 1.1, (u, t) => this.dat(K.AN, x, z, r * 1.12, M.thanh, 1, { q: t < cho ? t / cho * 0.5 : 0.5 + (t - cho) / 1.1 * 0.5, w: 3, seed: 1.1 }));
     this.them(0.3, (u) => { const k = Math.sin(u * Math.PI); this.cao.put(K.SONG, x, 7.4, z, 0.9 * k, M.trang, 0.0001 + k, { q: 0.1, w: 0.9, op: 0 }); this.cao.put(K.COT, x, 5.8, z, 0.5 * k, M.thanh, k, { len: 5, op: 0 }); }, Math.max(0, cho - 0.34));
@@ -144,7 +144,7 @@ export class Phep {
   /** Khối băng ôm lấy con quái, hết giờ thì vỡ. theo(): trả về con quái hoặc null. */
   dong(theo, s) { let x = 0, z = 0, co = 1; this.them(s + 0.22, (u, t) => { const f = theo(); if (f) { x = f.x; z = f.z; co = f.beo || 1; } else if (!x && !z) return; const k = ra(t * 8), v = cl((t - s) / 0.22); for (const [dx, h, g] of [[-0.3, 0.8, 0.4], [0.28, 0.95, 1.7], [0, 1.25, 2.9]]) this.dung(K.TINH, x + dx * co * 0.7, -0.05, z - dx * co * 0.7 + (g > 2 ? 0.1 : 0.25), 0.42 * co * k, 1.55 * h, M.bang, 0.8, { q: v, seed: g, op: 0.55 }); if (v > 0 && t - s < 0.03) this.tan(8, { kind: F.SHARD, x, y: 0.8, z, col: M.bang, size: 0.12, life: 0.5, g: 12, op: 0.8, spin: 8 }, 3.2, 3.5); }); }
   chay(theo, s) { this.them(s, (u, t) => { const f = theo(); if (!f) return; for (let i = 0; i < 2; i++) this.dung(K.LUA, f.x + (i ? 0.18 : -0.16), 0.1, f.z + (i ? -0.1 : 0.16), 0.34, 1.9, M.lua, 0.95, { q: Math.max(0, u - 0.75) * 3, seed: i * 2.2 + f.id * 0.3 }); void t; }); }
-  /** Nổ băng cả vùng của Bão Từ Băng Giá. */
+  /** Nổ băng cả vùng của Sấm Mùa Đông. */
   bangNo(h, x, z, r) {
     this.them(0.55, (u) => { this.dat(K.SONG, x, z, r * (0.3 + 0.95 * ra(u)), M.bang, 1, { q: u, w: 0.5, seed: 3 }); this.cao.put(K.SONG, x, 0.7, z, r * (0.25 + 0.85 * ra(u)), M.trang, 0.6 * (1 - u), { flat: 1, q: u, w: 0.2, op: 0, seed: 4 }); }); this.them(1.6, (u) => this.dat(K.NUT, x, z, r, M.bang, 0.9, { q: 0.1 + u * 0.9, seed: 2.2, op: 0.5 }));
     for (let i = 0; i < 20; i++) { const b = i / 20 * TAU + (i % 3) * 0.12, d = r * (0.45 + 0.5 * ((i * 0.618) % 1)), co = 0.32 + 0.22 * ((i * 0.37) % 1), X = x + Math.sin(b) * d, Z = z + Math.cos(b) * d; this.them(0.75, (u) => this.dung(K.TINH, X, -0.1, Z, co, 1.9 * ra(u * 5), M.bang, 0.92, { q: cl((u - 0.62) / 0.38), rot: -Math.sin(b - Math.PI / 4) * 0.45, seed: i * 0.7, op: 0.6 }), d / r * 0.16); }

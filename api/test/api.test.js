@@ -42,4 +42,12 @@ test('từ chối thứ sai: thiếu mã, mã lạ, khuôn hỏng, trang lạ, t
 });
 
 test('xoá dữ liệu: người chơi, thiết bị, thao tác đều mất', async () => { const { khoa } = await moi(); await dongBo(khoa, [gop({ xu: 5 })]); const truoc = (await kho.hoi('SELECT count(*)::int n FROM nguoi_choi')).rows[0].n; assert.equal((await goi('DELETE', '/api/nguoi-choi', { khoa })).ma, 204); assert.equal((await dongBo(khoa, [])).ma, 401); assert.equal((await kho.hoi('SELECT count(*)::int n FROM nguoi_choi')).rows[0].n, truoc - 1); });
+test('Lời Nguyền: giữ bậc cao nhất, không vượt số lần phá đảo, gộp hai máy lấy bậc cao hơn', async () => {
+  const { khoa, luu } = await moi(); assert.equal(luu.loi, 0); let r = await dongBo(khoa, [gop({ van: 1, thang: 1, loi: 1 })]); assert.equal(r.than.luu.loi, 1); r = await dongBo(khoa, [gop({ van: 1, thang: 0, loi: 5 })]); assert.equal(r.than.luu.loi, 1, 'khai khống bậc bị chặn');
+  r = await dongBo(khoa, [gop({ van: 1, thang: 1, loi: 2 }), gop({ van: 1 })]); assert.equal(r.than.luu.loi, 2); r = await dongBo(khoa, []); assert.equal(r.than.luu.loi, 2);
+  const b = await moi({ thang: 4, van: 6, loi: 4 }); assert.equal(b.luu.loi, 4); assert.equal((await moi({ thang: 1, van: 1, loi: 99 })).luu.loi, 1); const { ma } = (await goi('POST', '/api/ma-chuyen', { khoa, than: {} })).than; r = await goi('POST', '/api/nhan-ma', { khoa: b.khoa, than: { ma } }); assert.equal(r.than.luu.loi, 4);
+});
+test('nâng bảng cũ: thêm cột bac_loi mà không mất dữ liệu, chạy lại nhiều lần không sao', async () => {
+  const { khoa } = await moi({ xu: 77, cap: [3], thang: 2, van: 5 }); await kho.hoi('ALTER TABLE nguoi_choi DROP COLUMN bac_loi'); await kho.dungBang(); await kho.dungBang(); const r = await dongBo(khoa, []); assert.equal(r.than.luu.xu, 77); assert.equal(r.than.luu.cap[0], 3); assert.equal(r.than.luu.thang, 2); assert.equal(r.than.luu.loi, 0);
+});
 test('tạo người chơi hàng loạt từ một nơi thì bị chặn', async () => { let r; for (let k = 0; k < 25; k++) r = await goi('POST', '/api/nguoi-choi', { than: {} }); assert.equal(r.ma, 429); });

@@ -174,6 +174,15 @@ test('ghép huyền thoại: đủ hai vũ khí bậc V và thuộc tính thì t
   for (let i = 0; i < 300; i++) { g.pending = 1; g.deal(); if (!p.cards) break; assert.ok(!p.cards.some((c) => c.w === 0 || c.w === 5), 'nguyên liệu đã ghép không ra lại'); g.pick(0, 0); assert.ok(p.weapons.filter((v) => v).length <= 6); assert.ok(Object.values(p.stats).filter((v) => v).length <= 6); }
 });
 
+test('tên hiển thị: đúng danh sách người dùng chốt, vũ khí, thuộc tính, thánh vật, món rơi không trùng nhau, công thức ghép giữ nguyên', async () => {
+  const { MON, STATS, WEAPONS } = await import('../src/sim/data.js'), { THANH_VAT, THO } = await import('../src/sim/thanhvat.js');
+  assert.deepEqual(WEAPONS.map((w) => w.name), ['Kiếm Tro', 'Băng Luân', 'Cầu Hư Không', 'Trượng Dẫn Sét', 'Nỏ Máu', 'Búa Hành Lễ', 'Kinh Gọi Hồn', 'Lưỡi Hái Linh Hồn', 'Bản Án Cuối', 'Sấm Mùa Đông', 'Đoàn Đưa Tang', 'Mắt Vực Thẳm', 'Bình Hỏa Ngục', 'Cung Sương Giá', 'Lông Quạ Gọi Sét', 'Gai Máu', 'Thiên Thạch Băng Hỏa', 'Bầy Quạ Đỏ']);
+  assert.deepEqual(STATS.map((s) => [s.id, s.name]), [['dmg', 'Lưỡi Tế'], ['rate', 'Nhịp Trống Trận'], ['hp', 'Tim Đá'], ['speed', 'Gót Quạ'], ['armor', 'Da Sắt'], ['reach', 'Tay Dài'], ['crit', 'Ấn Sát Thủ'], ['area', 'Nhẫn Khổng Lồ'], ['xp', 'Hũ Linh Hồn'], ['gai', 'Tim Gai Sắt'], ['trum', 'Sừng Diệt Chúa'], ['day', 'Mặt Nạ Điên']]);
+  assert.deepEqual(WEAPONS.map((w, i) => w.leg && [i, w.a, w.b, w.can]).filter(Boolean), [[8, 0, 5, 'dmg'], [9, 1, 3, 'rate'], [10, 7, 6, 'hp'], [11, 4, 2, 'crit'], [16, 12, 13, 'area'], [17, 14, 15, 'speed']]);
+  assert.deepEqual(THO.slice(0, 8).map((t) => t.name), ['Tim Đá', 'Lưỡi Tế', 'Nhịp Trống Trận', 'Da Sắt', 'Máu Đặc', 'Gót Quạ', 'Mắt Tử Thần', 'Tay Dài'], 'Điện Thờ giữ tên cũ');
+  const L = [...WEAPONS, ...STATS, ...THANH_VAT, ...MON.filter(Boolean)].map((x) => x.name || x.ten); assert.equal(new Set(L).size, L.length, 'tên trùng: ' + L.filter((x, i) => L.indexOf(x) !== i));
+});
+
 test('huyền thoại khó ra: lần đầu đủ điều kiện chỉ khoảng một phần tư, trượt thì dễ dần, có món rồi thì khó hơn', () => {
   const g = new Game({ seed: 3 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); const lay = (truot, them) => { let n = 0; for (let k = 0; k < 2000; k++) { p.weapons = p.weapons.map(() => 0); p.weapons[0] = p.weapons[5] = 5; if (them) p.weapons[11] = 1; p.stats = { dmg: 1 }; p.truot = truot; n += g.boThe(p).some((c) => c.ghep); } return n / 2000; };
   const a = lay(0), b = lay(4), c = lay(0, 1); assert.ok(a > 0.2 && a < 0.3, `lần đầu ${a}`); assert.ok(b > 0.5, `trượt bốn lần ${b}`); assert.ok(c < a - 0.02, `đã có một món ${c}`);

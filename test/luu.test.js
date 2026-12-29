@@ -21,3 +21,8 @@ test('mở khoá: lúc đầu chỉ có Kael, đạt điều kiện thì mở v�
   assert.deepEqual(cacNvMo(new Luu(kho)), [0, 1, 2, 3, 4, 5], 'mở lại trang vẫn còn');
 });
 test('rời phòng giữa ván rồi vào lại: số quái hạ không cộng trùng', () => { const l = new Luu(khoTam()), t = khoTam(), S = { code: 'ABCDE' }, me = { xu: 3, weapons: [], rel: [] }, a = new SoVan(l, S, t); a.xem(me, { wave: 4, kills: 200, phase: 1 }); a.chot({ wave: 4, kills: 230, phase: 1 }); const b = new SoVan(l, S, t); b.xem(me, { wave: 5, kills: 300, phase: 1 }); assert.equal(l.ha, 300); assert.equal(l.xu, 3); });
+test('Lời Nguyền: máy chủ chưa biết thì không mất, biết rồi thì gửi bù một lần, bản lưu cũ vẫn đọc được', () => {
+  const kho = khoTam({ 'abyss-luu': JSON.stringify({ xu: 5, cap: [1, 2], vk: [2, 10], thang: 3 }) }), l = new Luu(kho); assert.equal(l.bacLoi, 1); assert.deepEqual([...l.vk], [2, 10]); assert.equal(l.thangLoi(1), 2); assert.equal(l.bacLoi, 2);
+  const cu = { xu: 5, cap: [1, 2], quai: [], vk: [2, 10], do: [], van: 0, xa: 0, thang: 3, ha: 0 }; l.nhan(cu); assert.equal(l.bacLoi, 2, 'API cũ không trả về loi'); assert.equal(l.doi.length, 0);
+  l.nhan({ ...cu, loi: 0 }); assert.equal(l.bacLoi, 2); assert.deepEqual(l.doi.map((o) => o.loi), [2]); l.nhan({ ...cu, loi: 0 }); assert.equal(l.doi.length, 1); l.doi = []; l.nhan({ ...cu, loi: 2 }); assert.equal(l.doi.length, 0); l.nhan({ ...cu, loi: 4 }); assert.equal(l.bacLoi, 4, 'nhận bậc từ máy khác');
+});

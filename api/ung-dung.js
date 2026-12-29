@@ -4,7 +4,7 @@ import express from 'express';
 import { HAN_DAU, apDung, banDau, doc, docThaoTac, nhap, sachTen, xem } from './luat.js';
 
 const bam = (s) => createHash('sha256').update(s).digest(), ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', PHUT = 60_000;
-const COT = 'id, ten, xu, cap, quai, vk, thanh_vat, so_van, xa_nhat, so_thang, so_ha, han_muc, han_luc';
+const COT = 'id, ten, xu, cap, quai, vk, thanh_vat, so_van, xa_nhat, so_thang, so_ha, han_muc, han_luc, bac_loi';
 class Loi extends Error { constructor(ma, chu) { super(chu); this.ma = ma; } }
 
 /** Đếm số lần gọi trong một khoảng, theo khoá (địa chỉ mạng hoặc thiết bị). */
@@ -28,8 +28,8 @@ export function taoUngDung(kho, { nguon = process.env.GAME_ORIGIN || '' } = {}) 
     const id = (await hoi(`UPDATE thiet_bi SET dung_luc = now() WHERE ma_bam = $1 RETURNING nguoi_choi`, [ma])).rows[0]?.nguoi_choi; if (!id) throw new Loi(401, 'Không nhận ra thiết bị này');
     return { n: doc((await hoi(`SELECT ${COT} FROM nguoi_choi WHERE id = $1 FOR UPDATE`, [id])).rows[0]), ma };
   };
-  const ghi = (hoi, n) => hoi(`UPDATE nguoi_choi SET ten = $2, xu = $3, cap = $4, quai = $5, vk = $6, thanh_vat = $7, so_van = $8, xa_nhat = $9, so_thang = $10, so_ha = $11, han_muc = $12, han_luc = $13, sua_luc = now() WHERE id = $1`,
-    [n.id, n.ten, n.xu, n.cap, n.quai, n.vk, n.thanh_vat, n.so_van, n.xa_nhat, n.so_thang, n.so_ha, n.han_muc, new Date(n.han_luc)]);
+  const ghi = (hoi, n) => hoi(`UPDATE nguoi_choi SET ten = $2, xu = $3, cap = $4, quai = $5, vk = $6, thanh_vat = $7, so_van = $8, xa_nhat = $9, so_thang = $10, so_ha = $11, han_muc = $12, han_luc = $13, bac_loi = $14, sua_luc = now() WHERE id = $1`,
+    [n.id, n.ten, n.xu, n.cap, n.quai, n.vk, n.thanh_vat, n.so_van, n.xa_nhat, n.so_thang, n.so_ha, n.han_muc, new Date(n.han_luc), n.bac_loi]);
 
   // người chơi mới, kèm tiến trình đang có trên máy
   app.post('/api/nguoi-choi', async (req, res) => {
