@@ -54,7 +54,7 @@ test('đầu trận: máu quanh 50, vũ khí bậc I yếu hơn bậc II', () =>
   for (let i = 0; i < 6; i++) { const g = new Game({ seed: 1 }), p = g.addPlayer(0, 'a', i); assert.ok(p.maxHp >= 42 && p.maxHp <= 58, `${p.H.name} ${p.maxHp}`); }
   const g = new Game({ seed: 1 }), p = g.addPlayer(0, 'a'); g.level = 24; g.gain(0); g.xp = 1e3; g.gain(0); assert.ok(g.level > 25); assert.equal(p.maxHp, 50 + Math.floor((g.level - 25) * 0.8), 'máu thêm theo cấp từ cấp 25');
   const danh = (bac) => { const g = new Game({ seed: 4 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); g.crit = () => 0; g.R = () => 0.5; p.weapons[0] = bac; const e = g.spawn(E.LINH, p.x, p.z + 1.5); e.state = ST.STUN; e.dur = 99; const hp = e.hp; for (let k = 0; k < 20 && e.hp === hp; k++) g.stepWeapons(TICK); return hp - e.hp; };
-  assert.equal(danh(1), 20); assert.equal(danh(2), 34);
+  assert.equal(danh(1), 17); assert.equal(danh(2), 29);
 });
 
 test('số sát thương lớn đi qua gói tin không bị cắt', () => {
@@ -72,7 +72,26 @@ test('bốn món hiếm: hút hồn, chuông trong màn hình, ngưng thời gia
   { const { g, p, di } = san(); for (let k = 0; k < 5; k++) g.drop(0, 12, k); g.drop(1, 12, 9); g.dungMon(p, 2); di(60); assert.deepEqual([...g.drops.values()].map((d) => d.kind), [1], 'hút hết hồn, tim để lại'); }
   { const { g, p } = san(); g.datKhung(0, 6, 8); const R = Math.SQRT1_2, trong = [g.spawn(E.YEUTINH, 5 * R, -5 * R), g.spawn(E.SONGSINH, 7 * R, 7 * R), g.spawn(E.CHUOT, 0, 0)], ngoai = [g.spawn(E.YEUTINH, 7 * R, -7 * R), g.spawn(E.YEUTINH, -9 * R, -9 * R)], b = g.spawn(E.CHUONG, 0, 3); b.state = ST.MOVE; const n = g.enemies.length; g.dungMon(p, 3); assert.ok(trong.every((e) => !e.alive), 'trong màn hình chết hết'); assert.ok(ngoai.every((e) => e.alive && e.hp === e.maxHp), 'ngoài màn hình vẫn sống'); assert.equal(g.enemies.length, n, 'không tách thêm con'); assert.equal(b.hp, b.maxHp * 0.95); }
   { const { g, p, di } = san(), e = g.spawn(E.YEUTINH, 4, 0); e.state = ST.MOVE; g.dungMon(p, 4); di(110); assert.equal(e.x, 4); di(40); assert.ok(e.x < 3.9, 'hết giờ lại đi'); }
-  { const { g, p, di } = san(); p.face = 0; const a = g.spawn(E.LINH, 0, 3), s = g.spawn(E.LINH, 0, -3); a.state = s.state = ST.STUN; a.dur = s.dur = 99; g.dungMon(p, 5); di(30); assert.ok(a.hp < a.maxHp, 'trước mặt cháy'); assert.equal(s.hp, s.maxHp, 'sau lưng không sao'); assert.ok(p.lua > 4 && p.lua < 6); }
+  { const { g, p, di } = san(); p.face = 0; const a = g.spawn(E.LINH, 0, 8), s = g.spawn(E.LINH, 0, -3); a.state = s.state = ST.STUN; a.dur = s.dur = 99; g.dungMon(p, 5); di(30); assert.ok(a.hp < a.maxHp, 'trước mặt cháy'); assert.equal(s.hp, s.maxHp, 'sau lưng không sao'); assert.ok(p.lua > 4 && p.lua < 6); }
+});
+
+test('triệu hồi: bậc I một con sống ngắn, không bao giờ quá ba con', () => {
+  const chay = (bac, giay, rel = 0, leg = 0) => { const g = new Game({ seed: 4 }); g.addPlayer(0, 'a', 3); g.start(); const p = g.players.get(0); p.weapons = p.weapons.map(() => 0); if (leg) p.weapons[10] = bac; else p.weapons[6] = bac; if (rel) { p.rel[16] = rel; g.tinhDo(p); } g.obstacles = []; g.nen.clear(); g.left = 1e9; p.safe = 1e9; let nhieu = 0, song = 0; const lan = new Map(); for (let k = 0; k < giay * 30; k++) { g.acc = -1e9; g.enemies = []; g.step(); const L = g.allies.filter((a) => !a.than); nhieu = Math.max(nhieu, L.length); for (const a of L) { lan.set(a.id, (lan.get(a.id) || 0) + 1 / 30); song = Math.max(song, lan.get(a.id)); } } return { nhieu, song, than: g.allies.filter((a) => a.than).length }; };
+  const a = chay(1, 25); assert.equal(a.nhieu, 1); assert.ok(a.song < 6.2, `sống ${a.song}`); const b = chay(5, 40); assert.equal(b.nhieu, 3); assert.ok(b.song > 9 && b.song < 10.5); assert.equal(chay(5, 40, 3).nhieu, 3, 'Sáo Xương cũng không vượt ba'); const c = chay(5, 40, 0, 1); assert.equal(c.nhieu, 3); assert.equal(c.than, 1, 'huyền thoại có một Tử Thần');
+});
+
+test('mỗi vũ khí có tác dụng riêng', () => {
+  const san = (vk, bac = 3) => { const g = new Game({ seed: 6 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); p.safe = 1e9; p.x = p.z = 0; g.obstacles = []; g.nen.clear(); g.enemies = []; g.left = 1e9; g.crit = () => 0; p.weapons = p.weapons.map((_, i) => (i === vk ? bac : 0)); const quai = (x, z, t = E.LINH, hp = 1e6) => { const e = g.spawn(t, x, z); e.state = ST.MOVE; e.hp = e.maxHp = hp; e.def = { ...e.def, speed: 0, range: 0 }; return e; }; return { g, p, quai, di: (s, xong = () => false) => { for (let k = 0; k < s * 30 && !xong(); k++) { g.acc = -1e9; g.pending = 0; p.x = p.z = 0; g.step(); } } }; };
+  { const { g, quai, di } = san(0), e = quai(0, 1.6); di(3, () => e.chayDen > g.time); assert.ok(e.chayDen > g.time, 'kiếm: nhát ba gây cháy'); }
+  { const { quai, di, g } = san(1), e = quai(0, 2.3); di(6, () => e.state === ST.STUN); assert.equal(e.state, ST.STUN, 'băng luân: đóng băng'); void g; }
+  { const { quai, di } = san(4), gan = quai(0, 3.6, E.YEUTINH, 100), xa = quai(6, 0); di(1.6); assert.ok(xa.hp < 1e6 && gan.hp === 100, 'nỏ: nhắm con khoẻ nhất'); }
+  { const { quai, di } = san(5), e = quai(4, 0); di(3, () => e.hp < 1e6); assert.ok(e.hp < 1e6 && e.state === ST.STUN, 'búa: rơi từ xa, choáng'); }
+  { const { quai, di } = san(7), e = quai(0, 2.6, E.YEUTINH); di(1.2); assert.ok(Math.hypot(e.x, e.z) < 2.45, 'hái: kéo lại gần'); }
+  { const { quai, di } = san(13), a = quai(0, 3), b = quai(0.8, 4.6), c = quai(-0.8, 4.6); di(1.6); assert.ok(a.hp < 1e6 && b.hp < 1e6 && c.hp < 1e6, 'cung: nổ mảnh ra sau'); }
+  { const { quai, di, g } = san(14), e = quai(0, 2.5); let n = 0; const h = g.hurtEnemy.bind(g); g.hurtEnemy = (...a) => { n++; return h(...a); }; di(0.4); const luc = n; di(1); assert.ok(luc >= 1 && n > luc, 'lông quạ: trúng cả lượt về'); void e; }
+  { const { quai, di } = san(15), L = [1.8, 3.2, 4.6].map((z) => quai(0, z)); di(1.4); assert.ok(L.every((e) => e.hp < 1e6), 'gai: trúng cả hàng'); }
+  { const { quai, di, g } = san(11), e = quai(0, 7), f = quai(0, 3); di(2); assert.ok(e.hp < 1e6 && f.hp < 1e6, 'mắt: tia xuyên cả hàng'); void g; }
+  { const { quai, di, g } = san(17), e = quai(7, 0); di(3); assert.ok(e.hp < 1e6, 'bầy quạ: tự đuổi tới'); void g; }
 });
 
 test('co-op: gục được đồng đội cứu, cả đội gục mới thua', () => {

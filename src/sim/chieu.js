@@ -16,7 +16,7 @@ const BAT = [
   (g, p, c) => { c.chan = 0; },
   (g, p, c) => { const t = g.dong(p, 9); c.x = t ? t.x : p.x + Math.sin(p.face) * 3.5; c.z = t ? t.z : p.z + Math.cos(p.face) * 3.5; },
   (g, p, c) => { c.n = 0; },
-  (g, p, c) => { const co = g.allies.filter((a) => a.p === p).length; for (let i = co; i < 3; i++) g.goiXuong(p); c.x = p.x; c.z = p.z; },
+  (g, p, c) => { const co = g.allies.filter((a) => a.p === p && !a.than).length; for (let i = co; i < 3; i++) g.goiXuong(p, 7); c.x = p.x; c.z = p.z; },
   (g, p, c) => { c.x = p.x; c.z = p.z; c.nh = 0; for (const e of quanh(g, p.x, p.z, c.r)) { danh(g, p, e, 20, e.x - p.x, e.z - p.z, 13); if (!e.def.boss && e.alive) g.go(e, ST.STUN, 0.45); } no(g, p, p.x, p.z, c.r); },
   (g, p, c) => { for (const e of quanh(g, p.x, p.z, c.r)) { if (!e.def.boss && e.hp < e.maxHp * 0.3) { p.dangChieu = true; g.hurtEnemy(e, e.hp + 1, p, e.x - p.x, e.z - p.z, 6); p.dangChieu = false; continue; } danh(g, p, e, 18, e.x - p.x, e.z - p.z, 7); if (!e.def.boss && e.alive) { e.so = g.time + 2; e.soTu = p; if (e.state === ST.WIND) g.go(e, ST.MOVE, 1); } } no(g, p, p.x, p.z, c.r); },
 ];
@@ -24,7 +24,7 @@ const NHIP = [
   null,
   (g, p, c, dt) => { for (const e of quanh(g, c.x, c.z, c.r)) if (!e.def.boss) { const dx = c.x - e.x, dz = c.z - e.z, d = Math.hypot(dx, dz) || 1, v = Math.min(d, (4.6 - d * 0.5) * dt); e.x += dx / d * v; e.z += dz / d * v; e.cham = g.time + 0.2; } },
   (g, p, c) => { while (c.n < 6 && c.t >= c.n * 0.33) { c.n++; g.bay.push({ id: g.nextId = (g.nextId % 65000) + 1, p, x: p.x - Math.sin(p.face) * 0.5, z: p.z - Math.cos(p.face) * 0.5, life: 9 }); const b = g.bay.at(-1); g.ev(EV.BAY, b.id, b.x, b.z, 0.8); } },
-  (g, p, c) => { const L = g.allies.filter((a) => a.p === p); if (!L.length) return; for (const e of g.enemies) if (!e.def.boss && Math.hypot(e.x - p.x, e.z - p.z) < c.r) { let b = null, bd = 99; for (const a of L) { const d = Math.hypot(a.x - e.x, a.z - e.z); if (d < bd) { bd = d; b = a; } } e.du = b; e.duDen = g.time + 0.2; } },
+  (g, p, c) => { const L = g.allies.filter((a) => a.p === p && !a.than); if (!L.length) return; for (const e of g.enemies) if (!e.def.boss && Math.hypot(e.x - p.x, e.z - p.z) < c.r) { let b = null, bd = 99; for (const a of L) { const d = Math.hypot(a.x - e.x, a.z - e.z); if (d < bd) { bd = d; b = a; } } e.du = b; e.duDen = g.time + 0.2; } },
   (g, p, c, dt) => { // vòng thánh: đẩy quái ra mép, đạn vào là tắt
     c.nh -= dt; const dau = c.nh <= 0; if (dau) c.nh = 0.5;
     for (const e of g.enemies) { if (!e.alive || e.state === ST.RISE) continue; const dx = e.x - c.x, dz = e.z - c.z, d = Math.hypot(dx, dz) || 1e-3, R = c.r + e.r; if (d > R + 0.35) continue; if (!e.def.boss && d < R) { e.x = c.x + dx / d * R; e.z = c.z + dz / d * R; } if (dau) danh(g, p, e, 4, dx, dz, 3); }
@@ -36,7 +36,7 @@ const XONG = [
   (g, p, c) => { const d = Math.min(95, 50 + 15 * c.chan); for (const e of quanh(g, p.x, p.z, c.r)) danh(g, p, e, d, e.x - p.x, e.z - p.z, 12); p.safe = Math.max(p.safe, 0.4); no(g, p, p.x, p.z, c.r); },
   (g, p, c) => { for (const e of quanh(g, c.x, c.z, 2)) danh(g, p, e, 28, e.x - c.x, e.z - c.z, 5); no(g, p, c.x, c.z, 2.2); },
   null,
-  (g, p) => { const dem = new Map(); for (const a of g.allies.filter((q) => q.p === p)) { for (const e of quanh(g, a.x, a.z, 1.7)) { const n = dem.get(e.id) || 0; if (n > 1) continue; dem.set(e.id, n + 1); danh(g, p, e, 32, e.x - a.x, e.z - a.z, 8); } a.life = 0; no(g, p, a.x, a.z, 1.7); } },
+  (g, p) => { const dem = new Map(); for (const a of g.allies.filter((q) => q.p === p && !q.than)) { for (const e of quanh(g, a.x, a.z, 1.7)) { const n = dem.get(e.id) || 0; if (n > 1) continue; dem.set(e.id, n + 1); danh(g, p, e, 32, e.x - a.x, e.z - a.z, 8); } a.life = 0; no(g, p, a.x, a.z, 1.7); } },
   null, null,
 ];
 
@@ -60,7 +60,7 @@ export function stepChieu(g, dt) {
 export function che(g, p) {
   let k = 1; if (p.chieu && p.hero === 0) { p.chieu.chan++; g.ev(EV.BLOCK, p.slot, p.x, p.z); return 0; }
   for (const q of g.players.values()) if (q.chieu && q.hero === 4 && Math.hypot(p.x - q.chieu.x, p.z - q.chieu.z) < q.chieu.r) k = 0.5;
-  if (p.hero === 3 && g.allies.filter((a) => a.p === p).length > 1) k *= 0.78; // lính xương đỡ bớt cho Morthis
+  if (p.hero === 3 && g.allies.filter((a) => a.p === p && !a.than).length) k *= 0.78; // lính xương đỡ bớt cho Morthis
   return k;
 }
 export const napThem = (p) => { if (!p.dangChieu && !p.chieu) p.nl = Math.min(1, p.nl + 0.3 / CHIEU[p.hero].nap); };

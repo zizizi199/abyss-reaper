@@ -11,6 +11,7 @@ import { chuyenMay, dienTho, soTay } from './ui/dien.js';
 import { chanCuChi } from './ui/cham.js';
 import { Controls } from './ui/controls.js';
 import { Hud, art, el, taiHinh } from './ui/hud.js';
+import { HieuNang } from './ui/hieunang.js';
 import { canhNen, chonNhanVat, logo, menuChinh } from './ui/menu.js';
 
 const root = document.getElementById('ui'), canvas = document.getElementById('san'), base = import.meta.env.BASE_URL, ask = new URLSearchParams(location.search);
@@ -19,6 +20,7 @@ const tam = { get: (k) => { try { return sessionStorage.getItem(k) || ''; } catc
 const luu = new Luu(store), sound = new Sound(), hud = new Hud(root, sound), controls = new Controls(canvas, hud);
 chanCuChi(canvas); const toi = el('div.toi'), chuyen = el('div.chuyen'); let toiCu = false; root.prepend(toi); root.append(chuyen); // màn tối của nguyệt thực, màn đen khi sang khu
 let view = null, S = null, over = false, menu = null, van = null, thuDot = false; // thuDot: ván mở bằng ?dot= để thử, không tính vào thành tích
+const hn = new HieuNang(root, store); hud.hn = hn;
 const may = MayLuu.mo(luu, store); // đồng bộ với máy chủ, hoặc null nếu bản này không nối máy chủ
 for (const e of ['pointerdown', 'touchend', 'keydown']) addEventListener(e, () => sound.wake()); // iPhone chỉ cho bật lại tiếng ở lúc nhấc ngón tay
 
@@ -27,7 +29,7 @@ const press = (fn) => () => { sound.play('click'); fn(); }, nvCu = () => { const
 const fill = el('i'), boot = el('div.mo.mo1', {}, el('div.khung', {}, logo(), el('div.tai', { role: 'progressbar', 'aria-label': 'Đang tải' }, fill))); canhNen(true); root.append(boot); let cheNen = true; // cảnh nền che kín sân: khỏi vẽ 3D phía sau
 try {
   await Promise.all([document.fonts.load('700 40px "Grenze Gotisch"', '0123 Đợt'), document.fonts.load('600 18px Grenze', 'Đợt')]);
-  const v = new View(canvas, sound, store); hud.net = { doc: () => 3 - v.muc, ghi: (k) => v.dat(3 - k) }; await v.tai(base, (k) => { fill.style.width = `${k * 88}%`; }); v.arena(sanCho(), 20261227); v.taiMon((i) => art('mon' + i)); fill.style.width = '94%'; await v.lamNong(); view = v; boot.remove(); if (__ONLINE__ && ask.get('phong')) chonCungBan(); else home(); v.taiSau(); taiHinh();
+  const v = new View(canvas, sound, store); hud.net = { doc: () => 3 - v.muc, ghi: (k) => v.dat(3 - k) }; await v.tai(base, (k) => { fill.style.width = `${k * 88}%`; }); v.arena(sanCho(), 20261227); v.taiMon(art); fill.style.width = '94%'; await v.lamNong(); view = v; boot.remove(); if (__ONLINE__ && ask.get('phong')) chonCungBan(); else home(); v.taiSau(); taiHinh();
 } catch (e) { boot.firstChild.append(el('p.loi', {}, `${e.message}. Tải lại trang để thử lại.`)); throw e; }
 
 function sanCho() { return buildMap(20261227).filter((o) => Math.hypot(o.x, o.z) > 9); } // màn chọn: quanh nhân vật để trống, không có cột che
@@ -45,7 +47,7 @@ function home() {
     ['Bắt đầu', press(chonMotMinh), null, true], __ONLINE__ ? ['Chơi cùng bạn', press(() => chonCungBan())] : null,
     ['Điện Thờ', press(() => dienTho(root, luu, sound, lai)), el('span.xu', {}, el('i'), xuMenu)], ['Sổ tay', press(() => soTay(root, luu, sound, () => {}))],
     ['Cách chơi', press(() => tam_('Cách chơi', el('div.cach', {}, el('p', {}, el('b', {}, 'Đi: '), 'W A S D, phím mũi tên, hoặc kéo ngón tay trên màn hình. Vũ khí tự đánh.'), el('p', {}, el('b', {}, 'Chiêu: '), 'Space, chuột phải, hoặc nút tròn khi vòng đã đầy.'), el('p', {}, el('b', {}, 'Nến xanh: '), 'chạm vào hoặc đánh vỡ để lấy đồ.'), el('div.mon_', {}, ...MON.map((m, i) => m && el('div', { style: { '--m': m.mau } }, el('img', { src: art('mon' + i), alt: '' }), el('b', {}, m.ten), el('span', {}, m.mo)))), hud.congThuc())))],
-    ['Cài đặt', press(() => tam_('Cài đặt', hud.volumes(), [['Đo độ mượt', doMuot], ...(may ? [['Chuyển máy', () => chuyenMay(root, may, sound, lai)]] : [])]))],
+    ['Cài đặt', press(() => tam_('Cài đặt', hud.volumes(), [['Đo hiệu năng', doMuot], ...(may ? [['Chuyển máy', () => chuyenMay(root, may, sound, lai)]] : [])]))],
   ]);
 }
 /** Chọn nhân vật rồi vào thẳng ván một mình. */
@@ -92,35 +94,43 @@ function pause() {
 }
 hud.onChieu = () => controls.bam(); hud.onPause = controls.onPause = pause; controls.onDigit = (i) => hud.the?.querySelectorAll('.la')[i]?.click();
 
-/** Đo độ mượt: 12 giây cảnh nặng nhất (64 quái, nhiều vũ khí), rồi báo số khung hình thật của máy này. */
+/** Đo hiệu năng: hai cảnh nặng nhất, một người (64 quái) rồi bốn người (112 quái, đủ sáu huyền thoại), mỗi cảnh 7 giây. */
 let phepDo = null;
+const CANH = [[1, 64, 'Một người'], [4, 112, 'Bốn người']];
 function doMuot() {
-  const s = new LocalSession('Đo', { wave: 26, hero: 0, seed: 7 }), g = s.game, p = g.players.get(0); thuDot = true; play(s); hud.say('Đang đo', '#ffc85a'); g.left = 1e9; p.weapons = p.weapons.map((_, i) => ([8, 9, 11, 16, 17].includes(i) ? 1 : 0)); p.H = { ...p.H, power: 0.02 };
-  phepDo = { s, t: -2, d: [], net0: view.muc };
+  const s = new LocalSession('Đo', { wave: 26, hero: 0, seed: 7 }); thuDot = true; play(s); hud.say('Đang đo', '#ffc85a'); phepDo = { s, c: -1, t: 99, kq: [] };
 }
-function buocDo(raw) {
-  const q = phepDo, g = q.s.game, p = g.players.get(0); if (S !== q.s) { phepDo = null; return; } q.t += raw; p.hp = p.maxHp; g.xp = -1e9; g.pending = 0; q.s.input = { mx: Math.sin(q.t * 0.7), mz: Math.cos(q.t * 0.7) }; while (g.enemies.length < 64) g.pack(4); if (p.nl >= 1) q.s.input.nut = 1;
-  if (q.t > 0) q.d.push(raw); if (q.t < 12) return; phepDo = null; const L = [...q.d].sort((a, b) => a - b), at = (k) => L[Math.min(L.length - 1, (L.length * k) | 0)], tong = L.reduce((a, b) => a + b, 0), gl = view.r.getDrawingBufferSize(view.size.value.clone());
-  const kq = [['Trung bình', `${Math.round(L.length / tong)} khung/giây`], ['Lúc nặng nhất (1%)', `${Math.round(1 / at(0.99))} khung/giây`], ['Khung lâu nhất', `${Math.round(at(1) * 1000)} ms`], ['Khung trễ trên 33 ms', `${(L.filter((x) => x > 0.0334).length / L.length * 100).toFixed(1)}%`], ['Độ nét', `${gl.x}×${gl.y}, nấc ${4 - view.muc}/4`], ['Card hình', (view.gpu.match(/^ANGLE \([^,]+, (?:ANGLE Metal Renderer: )?([^,(]+)/)?.[1] || view.gpu).trim().slice(0, 46) || 'không rõ']]; window.ketQuaDo = kq;
-  q.s.paused = true; over = true; const chep = el('button.nut', { onclick: async () => { try { await navigator.clipboard.writeText(kq.map((x) => x.join(': ')).join('\n')); chep.textContent = 'Đã chép'; } catch { chep.textContent = 'Chụp màn hình giúp nhé'; } } }, 'Chép kết quả');
-  hud.sheet('Độ mượt', '#ffc85a', [], [['Về màn đầu', leave, true]], el('div.do_', {}, el('dl', {}, ...kq.flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, b)])), chep));
+function vaoCanh(q) {
+  q.c++; q.t = -1.8; q.d = []; q.js = []; const g = q.s.game, [n] = CANH[q.c]; g.left = 1e9; for (let i = 1; i < n; i++) g.addPlayer(i, 'Bạn ' + i, [0, 1, 4, 5][i]); const L = [[8, 9, 11, 16, 17], [9, 10, 3], [8, 16, 5], [10, 17, 7]];
+  for (const p of g.players.values()) { p.weapons = p.weapons.map((_, i) => (L[p.slot].includes(i) ? (i > 7 && i < 12) || i > 15 ? 2 : 3 : 0)); p.H = { ...p.H, power: 0.02, reap: false }; g.tinhDo(p); }
+}
+function buocDo(raw, js) {
+  const q = phepDo, g = q.s.game; if (S !== q.s) { phepDo = null; return; } if (q.t > 7) { if (q.c >= 0) q.kq.push([q.d, q.js, view.tamGiac, view.luotVe]); if (q.c + 1 < CANH.length) vaoCanh(q); else { ketDo(q); return; } }
+  q.t += raw; g.xp = -1e9; g.pending = 0; for (const p of g.players.values()) { p.hp = p.maxHp; if (p.nl >= 1 && p.slot === 0) q.s.input.nut = 1; if (p.slot) p.last = { mx: Math.sin(q.t * 0.7 + p.slot), mz: Math.cos(q.t * 0.7 + p.slot) }; } q.s.input = { ...q.s.input, mx: Math.sin(q.t * 0.7), mz: Math.cos(q.t * 0.7) }; while (g.enemies.length < CANH[q.c][1]) g.pack(4); if (q.t > 0) { q.d.push(raw); q.js.push(js); }
+}
+function ketDo(q) {
+  phepDo = null; const gl = view.r.getDrawingBufferSize(view.size.value.clone()), dong = (ten, f) => [ten, ...q.kq.map(f)], gia = (d, k) => [...d].sort((a, b) => a - b)[Math.min(d.length - 1, (d.length * k) | 0)], tong = (d) => d.reduce((a, b) => a + b, 0);
+  const B = [['', ...CANH.map((c) => c[2])], dong('Trung bình', ([d]) => `${Math.round(d.length / tong(d))} FPS`), dong('Lúc nặng nhất', ([d]) => `${Math.round(1 / gia(d, 0.99))} FPS`), dong('Khung lâu nhất', ([d]) => `${Math.round(gia(d, 1) * 1000)} ms`), dong('Xử lý mỗi khung', ([, j]) => `${(tong(j) / j.length).toFixed(1)} ms`), dong('Tam giác', ([, , t]) => `${Math.round(t / 1000)} nghìn`), dong('Lượt vẽ', ([, , , l]) => String(l))];
+  const may_ = `Độ nét ${gl.x}×${gl.y}, nấc ${4 - view.muc}/4 · ${(view.gpu.match(/^ANGLE \([^,]+, (?:ANGLE Metal Renderer: )?([^,(]+)/)?.[1] || view.gpu).trim().slice(0, 46) || 'không rõ card'}`; window.ketQuaDo = { B, may_ };
+  q.s.paused = true; over = true; const chep = el('button.nut', { onclick: async () => { try { await navigator.clipboard.writeText([...B.map((x) => x.join('\t')), may_].join('\n')); chep.textContent = 'Đã chép'; } catch { chep.textContent = 'Chụp màn hình giúp nhé'; } } }, 'Chép kết quả');
+  hud.sheet('Hiệu năng', '#ffc85a', [], [['Về màn đầu', leave, true]], el('div.do_', {}, el('table', {}, ...B.map((h, i) => el('tr', {}, ...h.map((x) => el(i ? 'td' : 'th', {}, x))))), el('p', {}, may_), chep));
 }
 
 function ending() {
   const s = S.last, win = s.phase === 5, can = S.kind === 'local' || S.host === S.slot; hud.sheet(win ? 'Chiến thắng' : 'Gục ngã', win ? '#ffd27a' : '#ff6a5a', [`Đợt ${s.wave} · Cấp ${s.level} · Hạ ${s.kills} quái`, ...(van ? [`Xu Cổ +${van.kiem}`] : []), ...(can ? [] : ['Đợi chủ phòng chơi lại'])], [...(can ? [['Chơi lại', () => { hud.closeSheet(); over = false; view.reset(); S.start(); }, true]] : []), [S.kind === 'online' ? 'Rời phòng' : 'Về màn đầu', leave]], van?.moi_.length ? el('div.moi_', {}, ...van.moi_.map((i) => el('div', { style: { '--m': HEROES[i].color } }, el('img', { src: art('mat-' + HEROES[i].id), alt: '' }), el('span', {}, 'Đã mở'), el('b', {}, HEROES[i].name)))) : null);
 }
 
-let then = performance.now(), deu = 1 / 60, no = 0;
+let jsCu = 0, then = performance.now(), deu = 1 / 60, no = 0;
 function frame(now) {
-  requestAnimationFrame(frame); const that = Math.max(0, (now - then) / 1000), raw = Math.min(0.1, that); then = now;
+  requestAnimationFrame(frame); const now_ = performance.now(), that = Math.max(0, (now - then) / 1000), raw = Math.min(0.1, that); then = now;
   // màn hình vẽ đều nhưng mốc giờ trình duyệt báo hay lệch vài mili giây: dùng nhịp đều, phần lệch trả dần
   let dt = raw; if (raw < 0.05) { deu += (raw - deu) * 0.08; no += raw - deu; const tra = Math.max(-deu * 0.12, Math.min(deu * 0.12, no)); no -= tra; dt = deu + tra; } else no = 0;
   if (S) {
-    if (phepDo) buocDo(that); else if (S.paused || hud.the || hud.hang) S.input = { mx: 0, mz: 0 }; else controls.read(S.input); if (!S) return; S.update(dt); if (!S) return;
+    if (phepDo) buocDo(that, jsCu); else if (S.paused || hud.the || hud.hang) S.input = { mx: 0, mz: 0 }; else controls.read(S.input); if (!S) return; S.update(dt); if (!S) return;
     hud.update(dt, S); van?.xem(minhLa(), S.last); if (S.last?.phase !== 6) hud.waiting(S.kind === 'online' && S.last?.phase === 2 && !hud.the);
     const ph = S.last?.phase; if (hud.phong && dangDanh(ph)) hud.lobby(); if ((ph === 4 || ph === 5) && !over) { over = true; const mine = S; hud.cards(null); hud.choHang(null); van?.ket(S.last); may?.gui(); sound.mood = 'menu'; if (ph === 5) sound.play('win'); setTimeout(() => { if (S === mine && over) ending(); }, ph === 5 ? 2600 : 1300); }
   }
-  if (!cheNen) view?.draw(dt, S); const t = !!(S && view?.toi > 0); if (t !== toiCu) { toiCu = t; toi.classList.toggle('hien', t); }
+  if (!cheNen) view?.draw(dt, S); jsCu = performance.now() - now_; hn.dem(that, jsCu, S, view || {}); const t = !!(S && view?.toi > 0); if (t !== toiCu) { toiCu = t; toi.classList.toggle('hien', t); }
 }
 requestAnimationFrame(frame);
 // Mất bàn phím (bấm ra ngoài khung, cửa sổ khác giành lấy): dừng và nói rõ, bấm vào sân là chơi tiếp

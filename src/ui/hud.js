@@ -1,5 +1,5 @@
 // Giao diện bằng HTML đặt trên sân: ít chữ, chỉ hiện thứ cần nhìn.
-import { CHIEU, ENEMIES, HEROES, MON, O_TT, O_VK, STATS, TRUM_DOT, WAVES, WEAPONS, WEAPON_MAX, ghepVoi } from '../sim/data.js';
+import { CHIEU, ENEMIES, HEROES, MON, TT, O_TT, O_VK, STATS, TRUM_DOT, WAVES, WEAPONS, WEAPON_MAX, ghepVoi } from '../sim/data.js';
 import { HIEM, HIEM_MAU, THANH_VAT, dongDo } from '../sim/thanhvat.js';
 import { SLOT } from '../gfx/view.js';
 import { banTep } from '../ban.js';
@@ -14,7 +14,7 @@ export function el(tag, props = {}, ...kids) {
 export const art = (n) => import.meta.env.BASE_URL + banTep(`art/${n}.webp`);
 /** Tải sẵn mọi hình nhỏ dùng trong trận và giữ trong bộ nhớ, để thẻ hiện ra là có hình ngay. */
 const giu = [];
-export function taiHinh() { const L = ['binhmau', ...MON.map((m, i) => m && 'mon' + i), ...WEAPONS.map((_, i) => 'v' + i), ...STATS.map((_, i) => 's' + i), ...THANH_VAT.map((_, i) => 'r' + i)].filter(Boolean); for (const n of L) { const g = new Image(); g.src = art(n); giu.push(g); } }
+export function taiHinh() { const L = ['binhmau', ...TT.map((t) => t.hinh), ...MON.map((m, i) => m && 'mon' + i), ...WEAPONS.map((_, i) => 'v' + i), ...STATS.map((_, i) => 's' + i), ...THANH_VAT.map((_, i) => 'r' + i)].filter(Boolean); for (const n of L) { const g = new Image(); g.src = art(n); giu.push(g); } }
 // mạng chập chờn: hình nào hỏng thì tải lại, tối đa năm lần, mỗi lần đợi lâu hơn
 addEventListener('error', (e) => { const g = e.target; if (!(g instanceof HTMLImageElement) || !g.src.includes('/art/')) return; const n = (g._lai || 0) + 1; if (n > 5) return; g._lai = n; const goc = g._goc ||= g.src; setTimeout(() => { g.src = `${goc}${goc.includes('?') ? '&' : '?'}lai=${n}`; }, 400 * n); }, true);
 
@@ -32,10 +32,10 @@ export const dong = (i) => el('span.dong', {}, ...dongDo(i).map(([t, tot]) => el
 export class Hud {
   constructor(root, sound) {
     this.root = root; this.sound = sound; const bar = () => { const u = el('u'), i = el('i'), b = el('b'); return { box: el('div.thanh', {}, u, i, b), u, i, b }; };
-    this.hp = bar(); this.boss = bar(); this.xp = el('i'); this.lv = el('div.cap'); this.dot = el('div.dot'); this.gio = el('div.gio'); this.team = el('div.doi'); this.kho = el('div.kho'); this.bao = el('div.bao', { role: 'status' }); this.dau = el('div.dau'); this.bossName = el('b');
+    this.hp = bar(); this.boss = bar(); this.xp = el('i'); this.lv = el('div.cap'); this.dot = el('div.dot'); this.gio = el('div.gio'); this.team = el('div.doi'); this.kho = el('div.kho'); this.tthai = el('div.tthai'); this.ttO = TT.map((t) => { const o = el('div.tt_' + (t.xau ? '.xau' : ''), { hidden: true, style: { '--m': t.mau } }, el('span.anh', {}, el('img', { src: art(t.hinh), alt: '' })), el('b', {}, t.ten)); this.tthai.append(o); return o; }); this.bao = el('div.bao', { role: 'status' }); this.dau = el('div.dau'); this.bossName = el('b');
     this.trum = el('div.trum', { hidden: true }, this.bossName, this.boss.box); this.hon = el('b'); this.oHon = el('div.hon', { title: 'Hồn, tiêu ở Chợ' }, el('i'), this.hon); this.pause = el('button.vuong', { title: 'Tạm dừng', 'aria-label': 'Tạm dừng', onclick: () => this.onPause?.() }, 'II');
     this.stick = el('div.can', { hidden: true }, el('i')); this.hinhChieu = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); this.hinhChieu.setAttribute('viewBox', '0 0 48 48'); this.hinhChieu.append(document.createElementNS('http://www.w3.org/2000/svg', 'path')); this.chieu = el('button.chieu', { 'aria-label': 'Chiêu đặc biệt', onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); this.onChieu?.(); } }, this.hinhChieu, el('kbd', {}, 'Space'));
-    this.game = el('div', { hidden: true, style: { inset: '0' } }, this.dau, el('div.mau', {}, this.hp.box, el('div.kn', {}, this.xp), this.lv), el('div.giua', {}, this.dot, this.gio), this.trum, el('div.phai', {}, this.pause, this.oHon), this.team, this.kho, this.chieu, this.stick); for (const c of this.game.children) c.style.position = 'absolute';
+    this.game = el('div', { hidden: true, style: { inset: '0' } }, this.dau, el('div.mau', {}, this.hp.box, el('div.kn', {}, this.xp), this.lv), el('div.giua', {}, this.dot, this.gio), this.trum, el('div.phai', {}, this.pause, this.oHon), this.team, this.kho, this.tthai, this.chieu, this.stick); for (const c of this.game.children) c.style.position = 'absolute';
     root.append(el('div.xa'), this.game, this.bao); this.hurtA = 0;
   }
   say(text, color = '') { this.bao.textContent = text; this.bao.style.color = color; this.bao.classList.remove('hien'); void this.bao.offsetWidth; this.bao.classList.add('hien'); }
@@ -48,6 +48,7 @@ export class Hud {
     this.set(this.hp.b, 't', `${me.hp} / ${me.maxHp}`, (v) => { this.hp.b.textContent = v; const k = `scaleX(${me.hp / me.maxHp})`; this.hp.i.style.transform = k; this.hp.u.style.transform = k; });
     this.set(this.xp, 'k', s.xp.toFixed(3), (v) => { this.xp.style.transform = `scaleX(${v})`; }); this.set(this.lv, 'v', s.level, (v) => { this.lv.textContent = `Cấp ${v}`; });
     this.set(this.dot, 'w', s.phase === 0 ? '' : `Đợt ${s.wave} / ${WAVES}`, (v) => { this.dot.textContent = v; }); this.set(this.gio, 't', s.phase === 0 || s.phase > 2 || TRUM_DOT[s.wave] !== undefined ? '' : s.phase === 1 ? String(Math.ceil(s.left)) : this.gio._t ?? '', (v) => { this.gio.textContent = v; });
+    this.ttO.forEach((o, i) => { const co = me.tt >> i & 1; this.set(o, 'co', co, (v) => { o.hidden = !v; o.con = TT[i].dai; }); if (co && TT[i].dai) { if (s.phase === 1) o.con = Math.max(0, o.con - dt); this.set(o, 'k', Math.round(o.con / TT[i].dai * 50), (v) => o.style.setProperty('--k', v * 2 + '%')); } });
     this.set(this.hon, 't', me.hon, (v) => { this.hon.textContent = v; });
     const b = s.enemies.find((e) => ENEMIES[e.type].boss); this.trum.hidden = !b; if (b) this.set(this.bossName, 't', ENEMIES[b.type].name, (v) => { this.bossName.textContent = v; }); if (b) this.set(this.boss.i, 'k', b.hp, (v) => { const k = `scaleX(${v})`; this.boss.i.style.transform = k; this.boss.u.style.transform = k; });
     this.set(this.kho, 'w', me.weapons.join() + '|' + me.stats.join(), () => this.oTrang(me));
@@ -111,7 +112,7 @@ export class Hud {
   /** Màn che giữa trận: tạm dừng, thua, thắng. */
   sheet(title, color, lines, buttons, extra = null) { this.tam?.remove(); this.tam = el('div.tam', { role: 'dialog', 'aria-label': title }, el('h2', { style: { color } }, title), ...lines.map((t) => el('p', {}, t)), extra, ...buttons.map(([t, fn, main]) => el('button.nut' + (main ? '.chinh' : ''), { onclick: () => { this.sound.play('click'); fn(); } }, t))); this.tam.style.pointerEvents = 'auto'; this.root.append(this.tam); }
   closeSheet() { this.tam?.remove(); this.tam = null; }
-  volumes() { return el('div', {}, ...[['Nhạc', 'music'], ['Hiệu ứng', 'sfx']].map(([t, k]) => el('label', {}, el('span', {}, t), el('input', { type: 'range', min: 0, max: 1, step: 0.05, value: this.sound.vol[k], oninput: (e) => this.sound.volume(k, +e.target.value) }))), el('label', {}, el('span', {}, 'Độ nét'), el('input', { type: 'range', min: 0, max: 3, step: 1, value: this.net?.doc() ?? 3, onchange: (e) => this.net?.ghi(+e.target.value) }))); }
+  volumes() { return el('div', {}, ...[['Nhạc', 'music'], ['Hiệu ứng', 'sfx']].map(([t, k]) => el('label', {}, el('span', {}, t), el('input', { type: 'range', min: 0, max: 1, step: 0.05, value: this.sound.vol[k], oninput: (e) => this.sound.volume(k, +e.target.value) }))), el('label', {}, el('span', {}, 'Độ nét'), el('input', { type: 'range', min: 0, max: 3, step: 1, value: this.net?.doc() ?? 3, onchange: (e) => this.net?.ghi(+e.target.value) })), this.hn?.nut()); }
   /** Chiêu của nhân vật đang chơi, hiện khi tạm dừng. */
   moTaChieu(nv) { return el('p.mota', { style: { '--m': HEROES[nv].color } }, el('b', {}, CHIEU[nv].ten), ` · ${CHIEU[nv].mo}`); }
 

@@ -1,7 +1,7 @@
 // Luật chơi. Chạy trong Durable Object khi chơi online, chạy ngay trong trang khi chơi một mình.
 import { Grid, PLAYER, angDiff, collideStatic, separate, stepPlayer, ARENA } from './physics.js';
 import { buildMap, rng } from './map.js';
-import { E, ENEMIES, EV, HEROES, KHE, BAC_1, HUONG_MAY, mauCap, MON, NEN, TIM_ROI, ST, STATS, TICK, TRUM_DOT, WAVES, WEAPONS, WEAPON_MAX, O_TT, O_VK, dan, ghepVoi, dmgScale, hpScale, khuCua, maxAlive, spawnRate, waveTime, xpNeed, xpScale } from './data.js';
+import { E, ENEMIES, EV, HEROES, KHE, BAC_1, HUONG_MAY, LUA_XA, mauCap, MON, NEN, TIM_ROI, V_TEN, VONG_VE, XUONG, ST, STATS, TICK, TRUM_DOT, WAVES, WEAPONS, WEAPON_MAX, O_TT, O_VK, dan, ghepVoi, dmgScale, hpScale, khuCua, maxAlive, spawnRate, waveTime, xpNeed, xpScale } from './data.js';
 import { nghiTrum } from './trum.js';
 import { bamChieu, che, napThem, stepChieu } from './chieu.js';
 import { DOT_CHO, DOT_RUONG, THANH_VAT, bocDo, giaCho, sachTho, tho, tongDo } from './thanhvat.js';
@@ -25,7 +25,7 @@ export class Game {
   }
 
   reset() {
-    this.enemies = []; this.allies = []; this.shots = []; this.bolts = []; this.drops = new Map(); this.rings = []; this.slams = []; this.zones = []; this.hen = []; this.bay = []; this.viec = []; this.hos = []; this.lo = null; this.nen = new Set(); this.ngung = 0; this.ruong = []; this.cong = null; this.qua = 0; this.daCho = false; this.choRuong = false;
+    this.enemies = []; this.allies = []; this.shots = []; this.bolts = []; this.drops = new Map(); this.rings = []; this.slams = []; this.zones = []; this.hen = []; this.bay = []; this.quas = []; this.viec = []; this.hos = []; this.lo = null; this.nen = new Set(); this.ngung = 0; this.ruong = []; this.cong = null; this.qua = 0; this.daCho = false; this.choRuong = false;
     if (this.khu) { this.khu = 0; this.obstacles = buildMap(this.seed); }
     this.wave = 0; this.left = 0; this.level = 1; this.xp = 0; this.pending = 0; this.kills = 0; this.boss = null; this.acc = 0; this.wait = 0;
   }
@@ -93,7 +93,7 @@ export class Game {
   }
 
   spawn(type, x, z) {
-    const d = ENEMIES[type], n = this.players.size, hp = Math.round(d.hp * (d.boss ? 1 + (n - 1) * 0.75 : hpScale(this.wave, n)));
+    const d = ENEMIES[type], n = this.players.size, hp = Math.round(d.hp * (d.boss ? 1 + (n - 1) * 1.05 : hpScale(this.wave, n)));
     const e = { id: this.nextId = (this.nextId % 65000) + 1, type, def: d, x, z, vx: 0, vz: 0, kx: 0, kz: 0, r: d.r, mass: d.mass, fly: !!d.fly, hp, maxHp: hp, face: this.R() * TAU,
       state: ST.RISE, t: 0, dur: d.boss ? 1.6 : 0.7, cd: this.R() * 1.2, dir: 0, done: false, skill: 0, bias: this.R() < 0.5 ? -1 : 1, wob: this.R() * 9, orb: 0, step: 0, luot: 0, alive: true };
     this.enemies.push(e);
@@ -200,6 +200,10 @@ export class Game {
     if (q < NEN.hiem) { let k = this.R() * MON.reduce((a, m) => a + (m?.ti || 0), 0), m = 2; while (m < MON.length - 1 && k >= MON[m].ti) k -= MON[m++].ti; this.drop(m, o.x, o.z); }
     else if (q < NEN.hiem + NEN.tim) this.drop(1, o.x, o.z); else for (let j = 0; j < 3; j++) this.drop(0, o.x + (this.R() - 0.5) * 1.6, o.z + (this.R() - 0.5) * 1.6, xpScale(this.wave));
   }
+  /** Các trạng thái đang mang, theo thứ tự TT trong data.js. */
+  trangThai(p) { const T = this.time; return p.down ? 0 : (p.vuong > T ? 1 : 0) | (p.giu > T ? 2 : 0) | (p.chayDen > T ? 4 : 0) | (p.safe > 0.42 ? 8 : 0) | (p.lua > 0 ? 16 : 0) | (this.ngung > T ? 32 : 0); }
+  /** Trạng thái của quái: 1 chậm, 2 cháy, 4 choáng. */
+  ttQuai(e) { return (e.cham > this.time ? 1 : 0) | (e.chayDen > this.time ? 2 : 0) | (e.state === ST.STUN ? 4 : 0); }
   /** Phần sân người chơi đang nhìn thấy: nửa bề ngang và nửa bề sâu, do máy người chơi báo. */
   datKhung(slot, a, b) { const p = this.players.get(slot); if (p && a > 0 && b > 0) p.khung = [Math.min(24, a), Math.min(24, b)]; }
   dungMon(p, k) {
@@ -261,16 +265,16 @@ export class Game {
   sau(t, fn, chu = null) { this.viec.push({ t, fn, chu }); }
   stepViec(dt) {
     const L = this.viec; this.viec = []; for (const v of L) { if (v.chu && !v.chu.alive) continue; v.t -= dt; if (v.t <= 1e-6) v.fn(); else this.viec.push(v); }
-    for (const h of this.hos) { h.life -= dt; h.cho -= dt; h.nh -= dt; if (h.cho > 0 || h.nh > 0) continue; if (h.luoi) { for (const q of this.players.values()) if (Math.hypot(q.x - h.x, q.z - h.z) < h.r) q.vuong = this.time + 0.2; continue; } for (const q of this.players.values()) if (Math.hypot(q.x - h.x, q.z - h.z) < h.r && this.hurtPlayer(q, h.dmg, h.x, h.z)) h.nh = 0.6; }
+    for (const h of this.hos) { h.life -= dt; h.cho -= dt; h.nh -= dt; if (h.cho > 0 || h.nh > 0) continue; if (h.luoi) { for (const q of this.players.values()) if (Math.hypot(q.x - h.x, q.z - h.z) < h.r) q.vuong = this.time + 0.2; continue; } for (const q of this.players.values()) if (Math.hypot(q.x - h.x, q.z - h.z) < h.r && this.hurtPlayer(q, h.dmg, h.x, h.z)) { h.nh = 0.6; q.chayDen = this.time + 0.9; } }
     this.hos = this.hos.filter((h) => h.life > 0);
-    const o = this.lo; if (o) { o.life -= dt; o.cho -= dt; o.nh -= dt; if (o.cho <= 0 && o.nh <= 0) { o.nh = 0.55; for (const q of this.players.values()) if (Math.hypot(q.x - o.x, q.z - o.z) > o.r) this.hurtPlayer(q, o.dmg, o.x, o.z); } if (o.life <= 0) this.lo = null; }
+    const o = this.lo; if (o) { o.life -= dt; o.cho -= dt; o.nh -= dt; if (o.cho <= 0 && o.nh <= 0) { o.nh = 0.55; for (const q of this.players.values()) if (Math.hypot(q.x - o.x, q.z - o.z) > o.r && this.hurtPlayer(q, o.dmg, o.x, o.z)) q.chayDen = this.time + 0.9; } if (o.life <= 0) this.lo = null; }
   }
   /** Vùng nguy hiểm của quái nằm lại trên sân. kieu: 1 sáp nến, 2 than hồng, 3 huyệt, 4 lưới nhện (chỉ làm chậm). */
   ho(x, z, r, cho, life, dmg, kieu) { if (this.hos.length > 24) return; this.hos.push({ x, z, r, cho, life: life + cho, dmg, nh: 0, luoi: kieu === 4 }); this.ev(EV.HO, kieu, x, z, r, life + cho, cho); }
 
   clear() {
     for (const e of this.enemies) if (e.alive) { e.alive = false; this.ev(EV.KILL, e.id, e.x, e.z, e.kx, e.kz, e.type); }
-    this.enemies = []; this.allies = []; this.shots = []; this.rings = []; this.slams = []; this.bolts = []; this.zones = []; this.hen = []; this.bay = []; this.viec = []; this.hos = []; this.lo = null; for (const p of this.players.values()) if (p.chieu) { p.chieu = null; this.tinhToc(p); }
+    this.enemies = []; this.allies = []; this.shots = []; this.rings = []; this.slams = []; this.bolts = []; this.zones = []; this.hen = []; this.bay = []; this.quas = []; this.viec = []; this.hos = []; this.lo = null; for (const p of this.players.values()) if (p.chieu) { p.chieu = null; this.tinhToc(p); }
   }
 
   pack(size) {
@@ -437,20 +441,46 @@ export class Game {
     }
   }
   /** Cầu tự tìm quái. vo: số mảnh khi vỡ; bo: con không nhắm tới. */
-  bolt(p, x, z, a, dmg, life, vo = 0, bo = 0, quaDen = 0) { const b = { quaDen, id: this.nextId = (this.nextId % 65000) + 1, x, z, a, v: 10, life, p, dmg, vo, bo, k2: 1 }; this.bolts.push(b); this.ev(EV.BOLT, b.id, x, z, a, p.slot, quaDen ? 6 : vo ? 2 : 3); }
-  /** Mũi tên bay thẳng. k: 4 tên băng (làm chậm), 5 lông quạ. */
-  ten(p, a, dmg, life, pierce, k) { const b = { id: this.nextId = (this.nextId % 65000) + 1, kind: k, hit: new Set(), pierce, x: p.x + Math.sin(a) * 0.5, z: p.z + Math.cos(a) * 0.5, a, v: 17, life, p, dmg }; this.bolts.push(b); this.ev(EV.BOLT, b.id, b.x, b.z, a, p.slot, k); }
+  bolt(p, x, z, a, dmg, life, vo = 0, bo = 0) { const b = { id: this.nextId = (this.nextId % 65000) + 1, x, z, a, v: 10, life, p, dmg, vo, bo, k2: 1 }; this.bolts.push(b); this.ev(EV.BOLT, b.id, x, z, a, p.slot, 0); }
+  /** Mũi tên bay thẳng. k: 1 tên nỏ, 4 tên băng (trúng thì nổ mảnh), 5 lông quạ (bay đi rồi quay về), 7 mảnh băng. tu: bắn ra từ đâu. */
+  ten(p, a, dmg, life, pierce, k, tu = null) { const b = { id: this.nextId = (this.nextId % 65000) + 1, kind: k, hit: new Set(), pierce, x: (tu || p).x + Math.sin(a) * 0.5, z: (tu || p).z + Math.cos(a) * 0.5, a, v: V_TEN[k], life, p, dmg, t: 0 }; this.bolts.push(b); this.ev(EV.BOLT, b.id, b.x, b.z, a, p.slot, k); return b; }
   /** Các con gần nhất, và con đứng giữa chỗ đông nhất. */
   gan(p, r, n) { return this.enemies.filter((e) => e.alive && e.state !== ST.RISE && Math.hypot(e.x - p.x, e.z - p.z) < r).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, n); }
   dong(p, r) { let t = null, bn = 0; for (const e of this.gan(p, r, 14)) { let n = 0; for (const q of this.enemies) if (Math.hypot(q.x - e.x, q.z - e.z) < 1.6) n++; if (n > bn) { bn = n; t = e; } } return t; }
-  /** Vùng trên đất: kind 0 vũng lửa, 1 vũng băng hoả (cháy và làm chậm). */
+  /** Vùng trên đất: kind 0 vũng lửa, 1 vũng băng hoả (cháy và làm chậm), 2 đất thánh. */
   zone(p, x, z, r, life, dmg, kind) { life *= 1 + p.m.dur; this.zones.push({ p, x, z, r, life, dmg, kind, nh: 0 }); this.ev(EV.ZONE, p.slot, x, z, r, life, kind); }
-  /** Đòn trồi lên hoặc rơi xuống sau một nhịp chờ. */
-  spike(p, x, z, r, dmg, cho = 0.35, thach = 0) { this.hen.push({ p, x, z, r, dmg, cho, thach }); this.ev(thach ? EV.METEOR : EV.SPIKE, p.slot, x, z, r, cho); }
+  /** Đòn trồi lên hoặc rơi xuống sau một nhịp chờ. loai: 0 gai, 1 thiên thạch, 2 búa thánh, 3 thánh kiếm. nho: các con đã trúng, dùng chung cho cả hàng gai. */
+  spike(p, x, z, r, dmg, cho = 0.35, loai = 0, nho = null) { this.hen.push({ p, x, z, r, dmg, cho, loai, nho }); if (loai >= 2) this.ev(EV.ROI, loai, x, z, r, cho, p.slot); else this.ev(loai ? EV.METEOR : EV.SPIKE, p.slot, x, z, r, cho); }
+  /** Làm choáng hoặc đóng băng. Hết choáng thì miễn một lúc, để không khoá chết ai mãi. */
+  choang(e, s, bang = false) {
+    if (!e.alive || e.def.boss || e.state === ST.RISE || (e.def.kieu === 'dao' && e.state === ST.WIND) || e.khang > this.time) return false; this.go(e, ST.STUN, s); e.khang = this.time + s + 1.4; if (bang) this.ev(EV.DONG, e.id, e.x, e.z, s); return true;
+  }
+  /** Bén lửa: mất máu dần. */
+  thieu(e, p, dmg, s) { if (!(e.chayDen > this.time)) this.ev(EV.CHAY, e.id, e.x, e.z, s); e.chayDen = this.time + s; e.chayDmg = dmg; e.chayP = p; e.chayN ||= 0.4; }
+  /** Đánh mọi con trong vòng tròn. o: day đẩy, cham giây làm chậm, choang giây choáng, bang đóng băng, gat gặt con còn dưới chừng ấy máu. */
+  vong(p, x, z, r, dmg, o = {}) {
+    for (const e of [...this.enemies]) {
+      const dx = e.x - x, dz = e.z - z; if (!e.alive || e.state === ST.RISE || Math.hypot(dx, dz) - e.r > r || o.nho?.has(e.id)) continue; o.nho?.add(e.id); if (o.cham) e.cham = Math.max(e.cham || 0, this.time + o.cham);
+      const cr = this.R() < this.crit(p) ? this.cx(p) : 1; this.hurtEnemy(e, dmg * this.power(p) * (0.9 + this.R() * 0.2) * cr, p, dx, dz, o.day || 0, cr > 1);
+      if (e.alive && o.gat && !e.def.boss && e.hp < e.maxHp * o.gat) this.hurtEnemy(e, e.hp + 1, p, dx, dz, 2, true); if (o.choang) this.choang(e, o.choang, o.bang);
+    }
+  }
   stepZones(dt) {
-    const danh = (p, x, z, r, dmg, day, cham) => { for (const e of this.enemies) { const dx = e.x - x, dz = e.z - z; if (!e.alive || e.state === ST.RISE || Math.hypot(dx, dz) - e.r > r) continue; if (cham) e.cham = this.time + cham; const cr = this.R() < this.crit(p) ? this.cx(p) : 1; this.hurtEnemy(e, dmg * this.power(p) * (0.9 + this.R() * 0.2) * cr, p, dx, dz, day, cr > 1); } };
-    for (const h of this.hen) { h.cho -= dt; if (h.cho <= 0) { danh(h.p, h.x, h.z, h.r, h.dmg, h.thach ? 8 : 3, h.thach ? 1.5 : 0); if (h.thach) this.zone(h.p, h.x, h.z, h.r * 0.8, 2.4, h.dmg * 0.13, 1); } } this.hen = this.hen.filter((h) => h.cho > 0);
-    for (const o of this.zones) { o.life -= dt; o.nh -= dt; if (o.nh <= 0) { o.nh = 0.4; danh(o.p, o.x, o.z, o.r, o.dmg, 0, o.kind ? 0.8 : 0); } } this.zones = this.zones.filter((o) => o.life > 0);
+    for (const h of this.hen) {
+      h.cho -= dt; if (h.cho > 0) continue; const L = h.loai; if (L) this.dapNen(h.x, h.z, h.r); this.vong(h.p, h.x, h.z, h.r, h.dmg, L === 0 ? { day: 1, choang: h.nho ? 0.55 : 0, nho: h.nho } : L === 1 ? { day: 8, cham: 1.5 } : { day: L === 2 ? 9 : 7, choang: L === 2 ? 0.8 : 0.7 });
+      if (L === 1) this.zone(h.p, h.x, h.z, h.r * 0.8, 2.4, h.dmg * 0.13, 1); else if (L === 3) this.zone(h.p, h.x, h.z, h.r * 0.75, 1.6, h.dmg * 0.1, 2);
+    }
+    this.hen = this.hen.filter((h) => h.cho > 0);
+    for (const o of this.zones) { o.life -= dt; o.nh -= dt; if (o.nh <= 0) { o.nh = 0.4; this.vong(o.p, o.x, o.z, o.r, o.dmg, { cham: o.kind === 1 ? 0.8 : 0 }); } } this.zones = this.zones.filter((o) => o.life > 0);
+    for (const e of this.enemies) if (e.chayDen > this.time && e.alive) { e.chayN -= dt; if (e.chayN <= 0) { e.chayN = 0.5; this.hurtEnemy(e, e.chayDmg * this.power(e.chayP), e.chayP, 0, 1, 0); } }
+    // bầy quạ: cơn lốc đuổi theo chỗ có quái, vừa mổ vừa giật sét
+    for (const q of this.quas) {
+      q.life -= dt; q.nh -= dt; q.bao -= dt; let t = null, bd = 12; for (const e of this.enemies) { const d = Math.hypot(e.x - q.x, e.z - q.z) + (q.tranh === e.id ? 3 : 0); if (e.alive && e.state !== ST.RISE && d < bd) { bd = d; t = e; } }
+      if (t) { const dx = t.x - q.x, dz = t.z - q.z, d = Math.hypot(dx, dz) || 1, v = Math.min(5.6, d * 5) * dt; q.x += dx / d * v; q.z += dz / d * v; if (d < 0.6) q.tranh = t.id; }
+      if (q.nh <= 0) { q.nh = 0.3; this.vong(q.p, q.x, q.z, q.r, q.dmg, { day: -1.5 }); if (t && this.R() < 0.45) this.set_(q.p, { x: q.x, z: q.z }, 2, q.dmg * 1.3, (b) => [b * this.power(q.p), false]); }
+      if (q.bao <= 0) { q.bao = 0.13; this.ev(EV.BAYQUA, q.id, q.x, q.z, q.r, q.life); }
+    }
+    this.quas = this.quas.filter((q) => q.life > 0);
   }
 
   stepWeapons(dt) {
@@ -464,24 +494,23 @@ export class Game {
       const roll = (base) => { const crit = this.R() < this.crit(p); return [base * this.power(p) * (0.9 + this.R() * 0.2) * (crit ? this.cx(p) : 1), crit]; };
       for (let i = 0; i < p.cd.length; i++) p.cd[i] -= dt * this.haste(p);
       const [k, v, h, s, bow, ham, tome, scy, kiem, bao, quan, mat, binh, cung, qua, gai, thach, bay] = p.weapons, A = 1 + (p.stats.area || 0) * 0.06 + p.m.area, dan_ = p.m.proj;
-      if (p.lua > 0) { p.lua -= dt; p.luaN -= dt; if (p.luaN <= 0) { p.luaN = 0.2; this.dapNen(p.x + Math.sin(p.face) * 2, p.z + Math.cos(p.face) * 2, 1.4); for (const e of this.enemies) { const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz); if (!e.alive || d - e.r > 5 || (d > 0.8 && Math.abs(angDiff(p.face, Math.atan2(dx, dz))) > 0.55 + e.r / d)) continue; const [g, c] = roll(6.6 * hpScale(this.wave, this.players.size)); this.hurtEnemy(e, g, p, dx, dz, 2, c); } } }
+      if (p.lua > 0) { p.lua -= dt; p.luaN -= dt; if (p.luaN <= 0) { p.luaN = 0.2; for (const d of [2, 5, 8]) this.dapNen(p.x + Math.sin(p.face) * d, p.z + Math.cos(p.face) * d, 1.2 + d * 0.12); for (const e of this.enemies) { const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz); if (!e.alive || d - e.r > LUA_XA || (d > 0.8 && Math.abs(angDiff(p.face, Math.atan2(dx, dz))) > 0.4 + e.r / d)) continue; const [g, c] = roll(6.6 * hpScale(this.wave, this.players.size)); this.hurtEnemy(e, g, p, dx, dz, 2, c); } } }
       // nhát chém có hai nhịp: vung (nhìn thấy) rồi mới trúng
       if (p.hitIn > 0) {
         p.hitIn -= dt;
         if (p.hitIn <= 0) {
-          this.dapNen(p.x, p.z, 1.9 * A);
-          const reach = (2.35 + k * 0.17) * A, half = 1.15 + k * 0.06;
+          const lua = p.nhat === 2, reach = (2.35 + k * 0.17) * A * (lua ? 1.3 : 1), half = (1.15 + k * 0.06) * (lua ? 1.7 : 1); this.dapNen(p.x, p.z, 1.9 * A);
           for (const e of this.enemies) {
             const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz);
             if (d - e.r > reach || (d > 0.9 && Math.abs(angDiff(p.aim, Math.atan2(dx, dz))) > half + e.r / d)) continue;
-            const [g, c] = roll((16 + k * 9) * yeu(k));
-            this.hurtEnemy(e, g, p, dx, dz, 8.5, c);
+            const [g, c] = roll((16 + k * 9) * yeu(k) * (lua ? 1.35 : 0.85));
+            this.hurtEnemy(e, g, p, dx, dz, lua ? 11 : 7, c); if (lua) this.thieu(e, p, (3 + k * 2) * yeu(k), 2);
           }
         }
       }
       if (k && p.cd[0] <= 0) {
         const t = near((2.5 + k * 0.17) * A);
-        if (t) { p.cd[0] = 0.66 - k * 0.04; p.aim = Math.atan2(t.x - p.x, t.z - p.z); p.swing ^= 1; p.hitIn = 0.1; this.ev(EV.SWING, p.slot, p.x, p.z, p.aim, p.swing, (2.35 + k * 0.17) * A); }
+        if (t) { p.nhat = ((p.nhat ?? 2) + 1) % 3; p.cd[0] = (0.66 - k * 0.04) * (p.nhat === 2 ? 1.25 : 0.92); p.aim = Math.atan2(t.x - p.x, t.z - p.z); p.swing ^= 1; p.hitIn = 0.1; this.ev(EV.SWING, p.slot, p.x, p.z, p.aim, p.nhat === 2 ? 5 : p.swing, (2.35 + k * 0.17) * A * (p.nhat === 2 ? 1.3 : 1)); }
       }
       if (v || bao) { // Băng Luân, hoặc bản huyền thoại: nhiều bánh hơn, chạm thì sét nảy
         const n = bao ? 6 + bao : 1 + v, R = (bao ? 2.7 + bao * 0.1 : 2.05 + v * 0.08) * A, a0 = this.time * (bao ? 3.3 : 2.7);
@@ -491,18 +520,19 @@ export class Game {
             if (!e.alive || Math.hypot(e.x - ox, e.z - oz) > e.r + (bao ? 0.42 : 0.34) || (p.orbHit.get(e.id) || 0) > this.time) continue;
             p.orbHit.set(e.id, this.time + (bao ? 0.4 : 0.5));
             const [g, c] = roll(bao ? 22 + bao * 7 : (6 + v * 3) * yeu(v));
-            this.hurtEnemy(e, g, p, e.x - p.x, e.z - p.z, 4.5, c);
+            this.hurtEnemy(e, g, p, e.x - p.x, e.z - p.z, 4.5, c); e.cham = Math.max(e.cham || 0, this.time + 0.7); e.lanh = (e.lanh || 0) + 1; if (e.lanh >= 3) { e.lanh = 0; this.choang(e, bao ? 1.3 : 1, true); }
             if (bao && this.R() < 0.35) this.set_(p, e, 2 + (bao >> 1), 18 + bao * 6, roll);
           }
         }
         if (p.orbHit.size > 200) p.orbHit.clear();
+        if (bao && p.cd[9] <= 0 && near(4)) { p.cd[9] = 4.6 - bao * 0.2; this.ev(EV.BANG, p.slot, p.x, p.z, 4.4 * A); this.vong(p, p.x, p.z, 4.4 * A, 34 + bao * 13, { day: 5, cham: 2.5, choang: 1.2, bang: true }); }
       }
       if (h && p.cd[2] <= 0) {
         const t = near(10);
         if (t) {
           p.cd[2] = 1.35 - h * 0.08; this.ev(EV.CAST, p.slot, p.x, p.z, Math.atan2(t.x - p.x, t.z - p.z), 2);
           for (let i = 0; i < 1 + (h >> 1) + (p.H.orb || 0) + dan_; i++) { // Seraphine bắn thêm cầu
-            const a = Math.atan2(t.x - p.x, t.z - p.z) + (i % 2 ? 1 : -1) * (0.5 + i * 0.25), b = { id: this.nextId = (this.nextId % 65000) + 1, x: p.x, z: p.z, a, v: 9, life: 2.2, p, dmg: (9 + h * 4) * yeu(h) };
+            const a = Math.atan2(t.x - p.x, t.z - p.z) + (i % 2 ? 1 : -1) * (0.5 + i * 0.25), b = { id: this.nextId = (this.nextId % 65000) + 1, x: p.x, z: p.z, a, v: 9, life: 2.2, p, dmg: (10 + h * 4.2) * yeu(h), nay: (h > 1) + (h > 3) };
             this.bolts.push(b); this.ev(EV.BOLT, b.id, b.x, b.z, a, p.slot);
           }
         }
@@ -514,43 +544,47 @@ export class Game {
           this.set_(p, null, 2 + s, (11 + s * 5) * yeu(s), roll, t);
         }
       }
-      if (bow && p.cd[4] <= 0) {
-        const t = near(9.5);
-        if (t) {
-          p.cd[4] = 0.8 - bow * 0.045; const n = 1 + (bow >> 1) + dan_, a0 = Math.atan2(t.x - p.x, t.z - p.z); this.ev(EV.CAST, p.slot, p.x, p.z, a0, 4);
-          for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * 0.13, b = { id: this.nextId = (this.nextId % 65000) + 1, kind: 1, hit: new Set(), pierce: 1 + (bow >> 1), x: p.x + Math.sin(a) * 0.5, z: p.z + Math.cos(a) * 0.5, a, v: 17, life: 0.75, p, dmg: (10 + bow * 5) * yeu(bow) }; this.bolts.push(b); this.ev(EV.BOLT, b.id, b.x, b.z, a, p.slot, 1); }
-        }
+      if (bow && p.cd[4] <= 0) { // có con áp sát thì bắn nó, không thì nhắm con còn nhiều máu nhất; bắn liên tiếp cùng một hướng
+        let t = near(2.4), m = 0; if (!t) for (const e of this.enemies) if (e.alive && e.state !== ST.RISE && e.hp > m && Math.hypot(e.x - p.x, e.z - p.z) < 10.5) { m = e.hp; t = e; }
+        if (t) { p.cd[4] = 1.18 - bow * 0.05; p.noA = Math.atan2(t.x - p.x, t.z - p.z); p.noN = 1 + (bow > 2) + (bow > 4) + dan_; p.noT = 0; this.ev(EV.CAST, p.slot, p.x, p.z, p.noA, 4); }
       }
-      // đòn quanh người: búa nện, lưỡi hái quét. Vung trước, trúng sau.
-      const round = (i, key, wait, R, dmg, push, side) => {
-        if (p[key] > 0) { p[key] -= dt; if (p[key] <= 0) { this.dapNen(p.x, p.z, R); if (i === 5) this.ev(EV.NOVA, p.slot, p.x, p.z, R); for (const e of this.enemies) { const dx = e.x - p.x, dz = e.z - p.z; if (Math.hypot(dx, dz) - e.r < R) { const [g, c] = roll(dmg); this.hurtEnemy(e, g, p, dx, dz, push, c); } } } } else if (p.cd[i] <= 0) { const t = near(R * 0.9); if (t) { p.cd[i] = i === 5 ? 1.75 - ham * 0.1 : 1.15 - scy * 0.06; p[key] = wait; this.ev(EV.SWING, p.slot, p.x, p.z, Math.atan2(t.x - p.x, t.z - p.z), side, R); } }
-      };
-      if (ham) round(5, 'hamIn', 0.3, (2.45 + ham * 0.2) * A, (27 + ham * 11) * yeu(ham), 11, 2);
-      if (scy) round(7, 'scyIn', 0.2, (2.45 + scy * 0.15) * A, (14 + scy * 5.5) * yeu(scy), 6, 3);
-      if (kiem) { // Đại Kiếm Phán Quyết: chém tròn rồi sóng thánh quang lan ra xa
-        const R = (3.2 + kiem * 0.15) * A;
-        if (p.kiemIn > 0) { p.kiemIn -= dt; if (p.kiemIn <= 0) { this.dapNen(p.x, p.z, R); this.ev(EV.NOVA, p.slot, p.x, p.z, R * 1.5); for (const e of this.enemies) { const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz) - e.r; if (e.alive && d < R * 1.5) { const [g, c] = roll((72 + kiem * 20) * (d < R ? 1 : 0.5)); this.hurtEnemy(e, g, p, dx, dz, 10, c); } } } }
-        else if (p.cd[8] <= 0) { const t = near(R); if (t) { p.cd[8] = 1.15 - kiem * 0.05; p.kiemIn = 0.2; this.ev(EV.SWING, p.slot, p.x, p.z, Math.atan2(t.x - p.x, t.z - p.z), 4, R); } }
+      if (p.noN > 0) { p.noT -= dt; if (p.noT <= 0) { p.noT = 0.11; p.noN--; this.ten(p, p.noA, (20 + bow * 7) * yeu(bow), 0.46, 99, 1); } }
+      if (ham && p.cd[5] <= 0) { const t = this.dong(p, 6); if (t) { p.cd[5] = 2 - ham * 0.12; const a = Math.atan2(t.x - p.x, t.z - p.z); this.ev(EV.SWING, p.slot, p.x, p.z, a, 2, 2); this.spike(p, t.x + t.vx * 0.3, t.z + t.vz * 0.3, (1.75 + ham * 0.13) * A, (30 + ham * 13) * yeu(ham), 0.45, 2); } }
+      if (scy) { // quét một vòng, móc quái lại gần
+        const R = (2.6 + scy * 0.16) * A;
+        if (p.scyIn > 0) { p.scyIn -= dt; if (p.scyIn <= 0) { this.dapNen(p.x, p.z, R); this.vong(p, p.x, p.z, R, (14 + scy * 5.5) * yeu(scy), { day: -5, gat: 0.1 + scy * 0.02 }); } }
+        else if (p.cd[7] <= 0) { const t = near(R * 0.92); if (t) { p.cd[7] = 1.15 - scy * 0.06; p.scyIn = 0.2; this.ev(EV.SWING, p.slot, p.x, p.z, Math.atan2(t.x - p.x, t.z - p.z), 3, R); } }
       }
-      if (mat && p.cd[11] <= 0) { // Mắt Vực Thẳm
-        const t = near(11);
-        if (t) { p.cd[11] = 1.15 - mat * 0.05; const a0 = Math.atan2(t.x - p.x, t.z - p.z); this.ev(EV.CAST, p.slot, p.x, p.z, a0, 4); for (let i = 0; i < 2 + (mat >> 1) + dan_; i++) this.bolt(p, p.x, p.z, a0 + (i % 2 ? 1 : -1) * (0.4 + i * 0.22), 27 + mat * 8, 2.6, 3); }
+      if (kiem) { // Đại Kiếm Phán Quyết: chém tròn, cứ hai nhát thì gọi thánh kiếm giáng xuống chỗ đông nhất
+        const R = (3 + kiem * 0.14) * A;
+        if (p.kiemIn > 0) { p.kiemIn -= dt; if (p.kiemIn <= 0) { this.dapNen(p.x, p.z, R); this.vong(p, p.x, p.z, R, 62 + kiem * 18, { day: 9 }); if ((p.kiemN = (p.kiemN || 0) + 1) % 2 === 0) { const t = this.dong(p, 7.5); if (t) this.spike(p, t.x, t.z, (2.5 + kiem * 0.12) * A, 120 + kiem * 40, 0.55, 3); } } }
+        else if (p.cd[8] <= 0) { const t = near(Math.max(R, 5)); if (t) { p.cd[8] = 1.15 - kiem * 0.05; p.kiemIn = 0.2; this.ev(EV.SWING, p.slot, p.x, p.z, Math.atan2(t.x - p.x, t.z - p.z), 4, R); } }
+      }
+      if (mat) { // Mắt Vực Thẳm: tia quét theo con khoẻ nhất
+        if (p.tia > 0) {
+          p.tia -= dt; p.tiaN -= dt; let t = null, m = 0; for (const e of this.enemies) if (e.alive && e.state !== ST.RISE && e.hp > m && Math.hypot(e.x - p.x, e.z - p.z) < 10) { m = e.hp; t = e; }
+          if (t) p.tiaA += Math.max(-1.7 * dt, Math.min(1.7 * dt, angDiff(p.tiaA, Math.atan2(t.x - p.x, t.z - p.z))));
+          if (p.tiaN <= 0) { p.tiaN = 0.12; const L = 10.5, w = 0.5 * A, sx = Math.sin(p.tiaA), sz = Math.cos(p.tiaA); this.ev(EV.MAT, p.slot, p.x, p.z, p.tiaA, L, w); for (const e of [...this.enemies]) { const dx = e.x - p.x, dz = e.z - p.z, f = dx * sx + dz * sz; if (!e.alive || e.state === ST.RISE || f < 0 || f > L || Math.abs(dx * sz - dz * sx) > w + e.r) continue; const [g, c] = roll(11 + mat * 4.4); this.hurtEnemy(e, g, p, sx, sz, 1.2, c); } }
+        } else if (p.cd[11] <= 0) { let t = near(9.5); if (t) { p.cd[11] = 2.7 - mat * 0.12; p.tia = 1.15 + mat * 0.09 + dan_ * 0.25; p.tiaN = 0.25; p.tiaA = Math.atan2(t.x - p.x, t.z - p.z); this.ev(EV.MAT, p.slot, p.x, p.z, p.tiaA, 0, 0); this.ev(EV.CAST, p.slot, p.x, p.z, p.tiaA, 4); } }
       }
       if (binh && p.cd[12] <= 0) { const t = this.dong(p, 7.5); if (t) { p.cd[12] = 2.5 - binh * 0.12; this.ev(EV.CAST, p.slot, p.x, p.z, Math.atan2(t.x - p.x, t.z - p.z), 3); this.zone(p, t.x, t.z, (1.35 + binh * 0.08) * A, 2.6 + binh * 0.15, (5 + binh * 2.6) * yeu(binh), 0); } }
-      if (cung && p.cd[13] <= 0) { const t = near(10); if (t) { p.cd[13] = 1.15 - cung * 0.06; const n = 1 + (cung > 2) + (cung > 4) + dan_, a0 = Math.atan2(t.x - p.x, t.z - p.z); this.ev(EV.CAST, p.slot, p.x, p.z, a0, 4); for (let i = 0; i < n; i++) this.ten(p, a0 + (i - (n - 1) / 2) * 0.16, (13 + cung * 5.5) * yeu(cung), 0.8, 1 + cung, 4); } }
-      if (qua && p.cd[14] <= 0) { const t = near(6.5); if (t) { p.cd[14] = 1.2 - qua * 0.06; const n = 3 + (qua >> 1) + dan_, a0 = Math.atan2(t.x - p.x, t.z - p.z); this.ev(EV.CAST, p.slot, p.x, p.z, a0, 4); for (let i = 0; i < n; i++) this.ten(p, a0 + (i - (n - 1) / 2) * 0.2, (8 + qua * 3.4) * yeu(qua), 0.42, 0, 5); } }
-      if (gai && p.cd[15] <= 0) { const L = this.gan(p, 7.5, 2 + (gai >> 1)); if (L.length) { p.cd[15] = 1.8 - gai * 0.09; for (const e of L) this.spike(p, e.x, e.z, 0.95 * A, (17 + gai * 7) * yeu(gai)); } }
+      if (cung && p.cd[13] <= 0) { const t = near(10); if (t) { p.cd[13] = 1.25 - cung * 0.06; const n = 1 + (cung > 3) + dan_, a0 = Math.atan2(t.x - p.x, t.z - p.z); this.ev(EV.CAST, p.slot, p.x, p.z, a0, 4); for (let i = 0; i < n; i++) this.ten(p, a0 + (i - (n - 1) / 2) * 0.3, (13 + cung * 5.5) * yeu(cung), 0.8, 0, 4).manh = 4 + (cung >> 1); } }
+      if (qua && p.cd[14] <= 0) { const t = near(6.5); if (t) { p.cd[14] = 1.55 - qua * 0.07; const n = 2 + (qua >> 1) + dan_, a0 = Math.atan2(t.x - p.x, t.z - p.z); this.ev(EV.CAST, p.slot, p.x, p.z, a0, 4); for (let i = 0; i < n; i++) this.ten(p, a0 + (i - (n - 1) / 2) * 0.36, (8 + qua * 3.2) * yeu(qua), 1.7, 99, 5); } }
+      if (gai && p.cd[15] <= 0) { const t = near(7); if (t) { p.cd[15] = 1.95 - gai * 0.09; const a0 = Math.atan2(t.x - p.x, t.z - p.z), n = 4 + (gai >> 1); this.ev(EV.CAST, p.slot, p.x, p.z, a0, 4); for (let q = 0; q <= dan_; q++) { const a = a0 + (q ? (q % 2 ? 1 : -1) * 0.55 * Math.ceil(q / 2) : 0), nho = new Set(); for (let j = 0; j < n; j++) { const d = 1.1 + j * 1.15; this.spike(p, p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, 0.85 * A, (17 + gai * 7) * yeu(gai), 0.12 + j * 0.07, 0, nho); } } } }
       if (thach && p.cd[16] <= 0) { const L = this.gan(p, 9, 2 + (thach >> 1)); if (L.length) { p.cd[16] = 2.1 - thach * 0.1; for (const e of L) this.spike(p, e.x, e.z, 2.1 * A, 46 + thach * 14, 0.55, 1); } }
-      if (bay && p.cd[17] <= 0) { const t = near(10); if (t) { p.cd[17] = 1.4 - bay * 0.06; const a0 = Math.atan2(t.x - p.x, t.z - p.z); this.ev(EV.CAST, p.slot, p.x, p.z, a0, 4); for (let i = 0; i < 4 + (bay >> 1) + dan_; i++) this.bolt(p, p.x, p.z, a0 + (i % 2 ? 1 : -1) * (0.3 + i * 0.25), 17 + bay * 5, 2.2, 0, 0, 1); } }
-      if (tome || quan || p.m.minion) { const cap = (quan ? 5 + quan : tome ? 3 + tome : 0) + p.m.minion, mine = this.allies.filter((a) => a.p === p).length; if (mine < cap && p.cd[6] <= 0) { p.cd[6] = mine > 1 ? (quan ? 1.6 : 2.3) : 0.7; this.goiXuong(p); } }
+      if (bay && p.cd[17] <= 0) { const t = near(10); if (t) { p.cd[17] = 3.9 - bay * 0.16; this.ev(EV.CAST, p.slot, p.x, p.z, Math.atan2(t.x - p.x, t.z - p.z), 4); for (let i = 0; i < 1 + (bay > 3) + Math.min(1, dan_); i++) this.quas.push({ id: this.nextId = (this.nextId % 65000) + 1, p, x: p.x + i * 0.8, z: p.z, r: (1.45 + bay * 0.05) * A, dmg: 12 + bay * 4.2, life: (3.3 + bay * 0.15) * (1 + p.m.dur), nh: 0.2, bao: 0, tranh: 0 }); } }
+      this.goiQuan(p, tome, quan, dt);
     }
     for (const b of this.bolts) {
       b.life -= dt; if (this.nen.size) this.dapNen(b.x, b.z, 0.35);
-      if (b.kind && b.kind !== 6) { // tên nỏ: bay thẳng, xuyên qua vài con
+      if (b.kind) { // tên nỏ: bay thẳng, xuyên qua vài con
+        if (b.kind === 5) { // lông quạ: bay chậm dần, rồi quay về tay chủ
+          const t0 = b.t; b.t += dt; if (b.t < VONG_VE) b.v = V_TEN[5] * (1 - b.t / VONG_VE * 0.85); else { if (t0 < VONG_VE) b.hit.clear(); const dx = b.p.x - b.x, dz = b.p.z - b.z; b.a = Math.atan2(dx, dz); b.v = Math.min(20, 3 + (b.t - VONG_VE) * 34); if (Math.hypot(dx, dz) < 0.55 + b.v * dt) b.life = 0; }
+        }
         b.x += Math.sin(b.a) * b.v * dt; b.z += Math.cos(b.a) * b.v * dt;
-        for (const e of this.enemies) if (b.life > 0 && e.alive && e.state !== ST.RISE && !b.hit.has(e.id) && Math.hypot(e.x - b.x, e.z - b.z) < e.r + 0.32) { if (this.doi_(e, b)) break; b.hit.add(e.id); if (b.kind === 4) e.cham = this.time + 1.6; const crit = this.R() < this.crit(b.p); this.hurtEnemy(e, b.dmg * this.power(b.p) * (0.9 + this.R() * 0.2) * (crit ? this.cx(b.p) : 1), b.p, Math.sin(b.a), Math.cos(b.a), 5, crit); if (b.hit.size > b.pierce) b.life = 0; }
-        if (this.obstacles.some((o) => o.tall && Math.hypot(o.x - b.x, o.z - b.z) < o.r)) b.life = 0;
-        if (b.life <= 0) this.ev(EV.BOLT_END, b.id, b.x, b.z, 1);
+        for (const e of this.enemies) if (b.life > 0 && e.alive && e.state !== ST.RISE && !b.hit.has(e.id) && Math.hypot(e.x - b.x, e.z - b.z) < e.r + 0.32) { if (this.doi_(e, b)) break; b.hit.add(e.id); if (b.kind === 4 || b.kind === 7) e.cham = this.time + 1.6; const crit = this.R() < this.crit(b.p); this.hurtEnemy(e, b.dmg * this.power(b.p) * (0.9 + this.R() * 0.2) * (crit ? this.cx(b.p) : 1), b.p, Math.sin(b.a), Math.cos(b.a), 5, crit); if (b.manh) for (let i = 0; i < b.manh; i++) { const m = this.ten(b.p, b.a + (i / (b.manh - 1) - 0.5) * 1.5, b.dmg * 0.42, 0.3, 1, 7, b); m.hit.add(e.id); } if (b.hit.size > b.pierce) b.life = 0; }
+        if (b.kind !== 5 && this.obstacles.some((o) => o.tall && Math.hypot(o.x - b.x, o.z - b.z) < o.r)) b.life = 0;
+        if (b.life <= 0) this.ev(EV.BOLT_END, b.id, b.x, b.z, b.kind);
         continue;
       }
       let t = null, bd = 9;
@@ -559,23 +593,38 @@ export class Game {
       b.x += Math.sin(b.a) * b.v * dt; b.z += Math.cos(b.a) * b.v * dt;
       if (t && Math.hypot(t.x - b.x, t.z - b.z) < t.r + 0.35 && !this.doi_(t, b)) { const cr = this.R() < this.crit(b.p) ? this.cx(b.p) : 1; this.hurtEnemy(t, b.dmg * this.power(b.p) * cr, b.p, Math.sin(b.a), Math.cos(b.a), b.p.H.no ? 5.5 : 3.5, cr > 1); b.life = 0;
         for (let i = 0; i < (b.vo || 0); i++) this.bolt(b.p, b.x, b.z, b.a + 1.2 + i * 1.9, b.dmg * 0.4, 0.9, 0, t.id); // vỡ thành ba mảnh, mảnh né con vừa trúng
-        if (b.quaDen && this.R() < 0.4) this.spike(b.p, b.x, b.z, 0.95, b.dmg * 0.9, 0.2);
+        if (b.nay) { let q = null, qd = 5.5; for (const e of this.enemies) { const d = Math.hypot(e.x - b.x, e.z - b.z); if (e !== t && e.alive && e.state !== ST.RISE && d < qd) { qd = d; q = e; } } if (q) { this.bolt(b.p, b.x, b.z, Math.atan2(q.x - b.x, q.z - b.z), b.dmg * 0.75, 1.2, 0, t.id); this.bolts.at(-1).nay = b.nay - 1; } } // nảy sang con khác
         if (b.p.H.no) { this.ev(EV.BURST, b.id, b.x, b.z, b.p.H.no); for (const e of this.enemies) if (e !== t && e.alive && Math.hypot(e.x - b.x, e.z - b.z) - e.r < b.p.H.no) this.hurtEnemy(e, b.dmg * this.power(b.p) * 0.5, b.p, e.x - b.x, e.z - b.z, 5); } } // cầu của Seraphine nổ lan, đẩy đám đông ra
       if (b.life <= 0) this.ev(EV.BOLT_END, b.id, b.x, b.z);
     }
     this.bolts = this.bolts.filter((b) => b.life > 0);
   }
 
-  goiXuong(p) { const a = this.R() * TAU, m = { id: this.nextId = (this.nextId % 65000) + 1, p, x: p.x + Math.sin(a) * 1.2, z: p.z + Math.cos(a) * 1.2, vx: 0, vz: 0, r: 0.34, face: a, state: ST.RISE, t: 0, dur: 0.6, cd: 0, life: 22 * (1 + p.m.dur), seed: this.R() * TAU }; this.allies.push(m); this.ev(EV.CALL, p.slot, m.x, m.z); }
+  /** Giữ đủ quân cho một người: xương theo bậc sách, không quá ba con; huyền thoại thì thêm một Tử Thần. */
+  goiQuan(p, tome, quan, dt) {
+    const con = Math.min(XUONG.max, (quan ? XUONG.max : XUONG.con[tome]) + p.m.minion), co = this.allies.filter((a) => a.p === p && !a.than).length;
+    if (co < con && p.cd[6] <= 0) { p.cd[6] = quan ? 2.6 : 3.4 - tome * 0.15; this.goiXuong(p, quan ? 9 + quan * 0.6 : XUONG.song[tome] || 7); }
+    if (quan && !this.allies.some((a) => a.p === p && a.than)) { const m = this.goiXuong(p, 1e9); m.than = true; m.dur = 0.9; m.cd = 1; }
+  }
+  goiXuong(p, song) { const a = this.R() * TAU, m = { id: this.nextId = (this.nextId % 65000) + 1, p, x: p.x + Math.sin(a) * 1.2, z: p.z + Math.cos(a) * 1.2, vx: 0, vz: 0, r: 0.34, face: a, state: ST.RISE, t: 0, dur: 0.6, cd: 0, life: song * (1 + p.m.dur + p.m.minion * 0.4), seed: this.R() * TAU }; this.allies.push(m); this.ev(EV.CALL, p.slot, m.x, m.z); return m; }
+  /** Tử Thần: lướt tới chỗ quái đông nhất quanh chủ rồi quét hái một vòng lớn. */
+  stepThan(m, dt) {
+    const q = m.p.weapons[10]; if (!q) { m.life = 0; return; } if (m.p.down) return; const R = 2.9 + q * 0.12;
+    if (m.state === ST.RISE) { if (m.t >= m.dur) { m.state = ST.MOVE; m.t = 0; } return; }
+    if (m.state === ST.HIT) { if (!m.done && m.t > 0.3) { m.done = true; this.ev(EV.GAT, m.p.slot, m.x, m.z, R, m.face); this.vong(m.p, m.x, m.z, R, 58 + q * 20, { day: -4, gat: 0.16 }); } if (m.t >= m.dur) { m.state = ST.MOVE; m.t = 0; m.cd = 1.55 - q * 0.08; } return; }
+    if (m.cd <= 0 && (!m.dich?.alive || m.t > 2)) { m.dich = this.dong(m.p, 8.5); m.t = 0; } const t = m.cd <= 0 && m.dich?.alive ? m.dich : null, gx = t ? t.x : m.p.x - Math.sin(m.p.face) * 1.5, gz = t ? t.z : m.p.z - Math.cos(m.p.face) * 1.5, dx = gx - m.x, dz = gz - m.z, d = Math.hypot(dx, dz) || 1e-3, v = Math.min(t ? 11 : 6, d * 5);
+    m.x += dx / d * v * dt; m.z += dz / d * v * dt; m.vx = dx / d * v; m.vz = dz / d * v; if (d > 0.3) m.face += angDiff(m.face, Math.atan2(dx, dz)) * Math.min(1, dt * 9); if (t && d < 1.1) { m.state = ST.HIT; m.t = 0; m.dur = 0.62; m.done = false; m.dich = null; }
+  }
   /** Lính xương của Morthis: bám theo chủ, thấy quái gần thì lao vào chém. */
   stepAllies(dt) {
     for (const m of this.allies) {
-      m.t += dt; m.life -= dt; m.cd -= dt; if (!this.players.has(m.p.slot)) m.life = 0;
+      m.t += dt; m.life -= dt; m.cd -= dt; if (m.life <= 0 && !m.than && this.players.has(m.p.slot)) { const q = m.p.weapons[10] ? 5 : m.p.weapons[6]; this.ev(EV.CALL, m.p.slot, m.x, m.z, 1.8); this.vong(m.p, m.x, m.z, 1.8, (18 + q * 10) * yeu(q), { day: 7 }); continue; } // hết hạn thì nổ hồn
+      if (!this.players.has(m.p.slot)) m.life = 0; if (m.than) { this.stepThan(m, dt); continue; }
       let t = null, bd = 7.5; for (const e of this.enemies) { const d = Math.hypot(e.x - m.x, e.z - m.z) - e.r; if (e.alive && e.state !== ST.RISE && d < bd && Math.hypot(e.x - m.p.x, e.z - m.p.z) < 9) { bd = d; t = e; } }
       let vx = 0, vz = 0;
       if (m.state === ST.RISE) { if (m.t >= m.dur) { m.state = ST.MOVE; m.t = 0; } }
       else if (m.state === ST.HIT) {
-        if (!m.done && m.t > 0.16) { m.done = true; for (const e of this.enemies) { const dx = e.x - m.x, dz = e.z - m.z; if (e.alive && Math.hypot(dx, dz) - e.r < 1.35 && Math.abs(angDiff(m.face, Math.atan2(dx, dz))) < 1.1) this.hurtEnemy(e, (m.p.weapons[10] ? 30 + m.p.weapons[10] * 10 : (18 + m.p.weapons[6] * 7) * yeu(m.p.weapons[6])) * this.power(m.p) * (0.9 + this.R() * 0.2), m.p, dx, dz, 5); } }
+        if (!m.done && m.t > 0.16) { m.done = true; for (const e of this.enemies) { const dx = e.x - m.x, dz = e.z - m.z; if (e.alive && Math.hypot(dx, dz) - e.r < 1.35 && Math.abs(angDiff(m.face, Math.atan2(dx, dz))) < 1.1) this.hurtEnemy(e, (m.p.weapons[10] ? 40 + m.p.weapons[10] * 13 : (30 + m.p.weapons[6] * 9) * yeu(m.p.weapons[6])) * this.power(m.p) * (0.9 + this.R() * 0.2), m.p, dx, dz, 5); } }
         if (m.t >= m.dur) { m.state = ST.MOVE; m.t = 0; m.cd = 0.45; }
       } else {
         const gx = t ? t.x : m.p.x + Math.sin(m.seed) * 1.7, gz = t ? t.z : m.p.z + Math.cos(m.seed) * 1.7, dx = gx - m.x, dz = gz - m.z, d = Math.hypot(dx, dz) || 1e-3, far = Math.hypot(m.p.x - m.x, m.p.z - m.z);
@@ -693,7 +742,7 @@ export class Game {
     const p = this.players.get(slot), c = p?.cards?.[i];
     if (!c) return false;
     if (c.r !== undefined) this.nhanDo(p, c.r);
-    else if (c.ghep) { const w = WEAPONS[c.w]; for (const i of [w.a, w.b]) { p.weapons[i] = 0; p.het.add(i); } p.weapons[c.w] = 1; p.hitIn = p.hamIn = p.scyIn = 0; this.ev(EV.FUSE, p.slot, p.x, p.z, c.w); } // hai ô vũ khí gộp thành một, thuộc tính giữ nguyên
+    else if (c.ghep) { const w = WEAPONS[c.w]; for (const i of [w.a, w.b]) { p.weapons[i] = 0; p.het.add(i); } p.weapons[c.w] = 1; p.hitIn = p.scyIn = p.noN = 0; this.ev(EV.FUSE, p.slot, p.x, p.z, c.w); } // hai ô vũ khí gộp thành một, thuộc tính giữ nguyên
     else if (c.w !== undefined) p.weapons[c.w]++;
     else {
       const id = STATS[c.s].id; p.stats[id] = (p.stats[id] || 0) + 1;

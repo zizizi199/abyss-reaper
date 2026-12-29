@@ -1,4 +1,4 @@
-// Gói tin nhị phân: một ảnh chụp trạng thái ~20 byte mỗi người, 11 byte mỗi con quái, 13 byte mỗi sự kiện.
+// Gói tin nhị phân: một ảnh chụp trạng thái ~20 byte mỗi người, 12 byte mỗi con quái, 13 byte mỗi sự kiện.
 import { E, STATS, TICK, WEAPONS, waveTime, xpNeed } from '../sim/data.js';
 import { THANH_VAT } from '../sim/thanhvat.js';
 
@@ -16,15 +16,15 @@ export function encodeSnap(g, events) {
     u8(p.slot); u8((p.down ? 1 : 0) | (p.safe > 0 ? 2 : 0) | (p.online ? 4 : 0) | (p.cards ? 8 : 0) | (p.chieu ? 16 : 0)); u8(Math.floor((p.nl || 0) * 255));
     mm(p.x); mm(p.z); mm(p.vx); mm(p.vz); u8(ang(p.face)); u8(Math.round(p.speed * 25));
     u16(p.hp); u16(p.maxHp); u16(p.ack); u8(Math.min(255, p.revive * 255));
-    u8(p.hero); u16(Math.min(65535, p.hon)); u16(Math.min(65535, p.xu)); u8(p.doi || 0); for (const L of [p.weapons, STATS.map((x) => p.stats[x.id] || 0), p.rel.map((v) => Math.min(15, v))]) for (let i = 0; i < L.length; i += 2) u8(L[i] | (L[i + 1] || 0) << 4); // bậc vũ khí và thuộc tính, nửa byte mỗi món
+    u8(p.hero); u16(Math.min(65535, p.hon)); u16(Math.min(65535, p.xu)); u8(p.doi || 0); u8(g.trangThai(p)); for (const L of [p.weapons, STATS.map((x) => p.stats[x.id] || 0), p.rel.map((v) => Math.min(15, v))]) for (let i = 0; i < L.length; i += 2) u8(L[i] | (L[i + 1] || 0) << 4); // bậc vũ khí và thuộc tính, nửa byte mỗi món
   }
   const al = g.allies || [], n = Math.min(230, g.enemies.length), na = Math.min(25, al.length);
   u8(n + na);
   for (let i = 0; i < n; i++) {
     const e = g.enemies[i];
-    u16(e.id); u8(e.type); u8(e.skill); i16(e.x); i16(e.z); u8(ang(e.face)); u8(e.state); u8(Math.min(255, e.t / e.dur * 255)); u8(Math.max(1, Math.ceil(e.hp / e.maxHp * 255)));
+    u16(e.id); u8(e.type); u8(e.skill); i16(e.x); i16(e.z); u8(ang(e.face)); u8(e.state); u8(Math.min(255, e.t / e.dur * 255)); u8(Math.max(1, Math.ceil(e.hp / e.maxHp * 255))); u8(g.ttQuai(e));
   }
-  for (let i = 0; i < na; i++) { const e = al[i]; u16(e.id); u8(E.XUONG); u8(255); i16(e.x); i16(e.z); u8(ang(e.face)); u8(e.state); u8(Math.min(255, e.t / (e.dur || 1) * 255)); u8(Math.min(255, 200 + e.p.slot)); }
+  for (let i = 0; i < na; i++) { const e = al[i]; u16(e.id); u8(e.than ? E.THANGAT : E.XUONG); u8(255); i16(e.x); i16(e.z); u8(ang(e.face)); u8(e.state); u8(Math.min(255, e.t / (e.dur || 1) * 255)); u8(Math.min(255, 200 + e.p.slot)); u8(0); }
   const m = Math.min(events.length, 1500);
   u16(m);
   for (let i = 0; i < m; i++) { const v = events[i]; u8(v[0]); u16(v[1]); i16(v[2]); i16(v[3]); i16(v[4]); i16(v[5]); i16(v[6]); }
@@ -40,12 +40,12 @@ export function decodeSnap(ab) {
     p.down = !!(f & 1); p.safe = !!(f & 2); p.online = !!(f & 4); p.choosing = !!(f & 8); p.dangChieu = !!(f & 16); p.nl = u8() / 255;
     p.x = mm(); p.z = mm(); p.vx = mm(); p.vz = mm(); p.face = rad(); p.speed = u8() / 25;
     p.hp = u16(); p.maxHp = u16(); p.ack = u16(); p.revive = u8() / 255;
-    p.hero = u8(); p.hon = u16(); p.xu = u16(); p.doi = u8(); [p.weapons, p.stats, p.rel] = [WEAPONS.length, STATS.length, THANH_VAT.length].map((n) => { const L = []; for (let i = 0; i < n; i += 2) { const v = u8(); L.push(v & 15, v >> 4); } L.length = n; return L; });
+    p.hero = u8(); p.hon = u16(); p.xu = u16(); p.doi = u8(); p.tt = u8(); [p.weapons, p.stats, p.rel] = [WEAPONS.length, STATS.length, THANH_VAT.length].map((n) => { const L = []; for (let i = 0; i < n; i += 2) { const v = u8(); L.push(v & 15, v >> 4); } L.length = n; return L; });
     s.players.push(p);
   }
   for (let n = u8(); n--;) {
     const id = u16(), type = u8(), skill = u8();
-    s.enemies.push({ id, type, skill, x: i16(), z: i16(), face: rad(), state: u8(), k: u8() / 255, hp: u8() / 255, ally: skill === 255 });
+    s.enemies.push({ id, type, skill, x: i16(), z: i16(), face: rad(), state: u8(), k: u8() / 255, hp: u8() / 255, tt: u8(), ally: skill === 255 });
   }
   for (let n = u16(); n--;) s.events.push([u8(), u16(), i16(), i16(), i16(), i16(), i16()]);
   return s;

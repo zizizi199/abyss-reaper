@@ -31,9 +31,16 @@ export class Sound {
 
   /** gap: giãn cách tối thiểu để tiếng giống nhau không chồng thành ồn. */
   play(n, v = 1) {
-    if (!this.ctx || this.ctx.state !== 'running') return; const now = this.ctx.currentTime, gap = { hit: 0.045, kill: 0.06, take: 0.04, bolt: 0.08, shot: 0.07 }[n] || 0.02; if (now - (this.last[n] || -1) < gap) return; this.last[n] = now; const r = 0.92 + Math.random() * 0.16;
+    if (!this.ctx || this.ctx.state !== 'running') return; const now = this.ctx.currentTime, gap = { hit: 0.045, kill: 0.06, take: 0.04, bolt: 0.08, shot: 0.07, gai: 0.06, bang: 0.12, bell: 0.2 }[n] || 0.02; if (now - (this.last[n] || -1) < gap) return; this.last[n] = now; const r = 0.92 + Math.random() * 0.16;
     switch (n) {
       case 'swing': this.hiss(0.16, 900 * r, 3400 * r, { q: 1.3, vol: 0.32 * v, a: 0.03 }); this.tone(1900 * r, 700, 0.09, { type: 'triangle', vol: 0.04 * v }); break;
+      case 'chemto': this.hiss(0.26, 600 * r, 4200 * r, { q: 1.1, vol: 0.46 * v, a: 0.04, wet: 0.15 }); this.tone(240 * r, 90, 0.24, { type: 'sawtooth', vol: 0.12 * v }); break;
+      case 'hai': this.hiss(0.34, 500 * r, 2600 * r, { q: 2.4, vol: 0.42 * v, a: 0.07, wet: 0.25 }); this.tone(520 * r, 240, 0.3, { type: 'sine', vol: 0.09 * v, wet: 0.4 }); break;
+      case 'gai': this.hiss(0.1, 1300 * r, 300, { vol: 0.22 * v }); this.tone(170 * r, 80, 0.1, { type: 'square', vol: 0.05 * v }); break;
+      case 'bang': this.hiss(0.24, 6200 * r, 2200, { q: 3, vol: 0.2 * v, wet: 0.2 }); [88, 93, 97].forEach((k, i) => this.tone(mid(k) * r, mid(k), 0.22, { type: 'triangle', vol: 0.05 * v, at: i * 0.035, wet: 0.35 })); break;
+      case 'mat': this.tone(70, 420, 0.32, { type: 'sawtooth', vol: 0.16 * v, a: 0.1, wet: 0.3 }); this.hiss(0.32, 300, 2600, { q: 3, vol: 0.18 * v, a: 0.2 }); break;
+      case 'tia': this.tone(150 * r, 135, 0.15, { type: 'sawtooth', vol: 0.09 * v }); this.hiss(0.15, 1900, 1500, { q: 2, vol: 0.1 * v }); break;
+      case 'qua_': for (let i = 0; i < 4; i++) this.tone((700 + 160 * (i % 2)) * r, 420, 0.11, { type: 'sawtooth', vol: 0.05 * v, at: i * 0.09, wet: 0.35 }); this.hiss(0.6, 800, 1700, { q: 1.5, vol: 0.14 * v, a: 0.2 }); break;
       case 'vo': this.hiss(0.22, 3800 * r, 900, { q: 2, vol: 0.26 }); [84, 91].forEach((k, i) => this.tone(mid(k), mid(k), 0.28, { type: 'triangle', vol: 0.09, at: i * 0.05, wet: 0.3 })); break;
       case 'ngung': this.tone(900, 90, 0.9, { type: 'triangle', vol: 0.2, wet: 0.5 }); for (let i = 0; i < 6; i++) this.tone(2100 - (i % 2) * 500, 1500, 0.04, { type: 'square', vol: 0.05, at: 0.25 + i * 0.6, wet: 0.2 }); break;
       case 'lua': this.hiss(0.3, 900 * r, 300, { vol: 0.22 * v, a: 0.05 }); break;

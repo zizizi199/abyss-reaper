@@ -88,8 +88,20 @@ def mon5():  # Hơi Thở Rồng: đầu rồng phun lửa
     lua = 'M54,54 C66,50 78,50 97,40 C94,52 98,58 94,66 C98,74 90,86 78,92 C80,84 74,82 68,84 C70,76 62,68 54,64Z'
     return khung(d, P('M30,24 C22,18 18,10 20,2 C28,10 38,12 48,22Z M14,34 C6,28 2,20 2,12 C10,18 18,20 26,24Z', 'url(#c)') + P(lua, 'url(#b)') + P(dau, 'url(#a)'),
                  P('M34,34 L50,38 L44,44 L36,42Z', '#ffe45a', f'stroke="{T}" stroke-width="2.6"') + P('M42,36 l3,1 l-1,6 l-3,-1Z', T) + N('M74,37l2,1', 4, T) + N('M46,50 L62,46 L66,46', 3, T) + P('M70,46 l3,7 l4,-8Z M58,48 l3,6 l4,-7Z', '#fff4e0', f'stroke="{T}" stroke-width="1.6"') + P('M66,62 C76,60 84,58 88,56 C86,66 84,74 78,78 C78,70 72,66 66,62Z', '#fff3b0') + N('M14,52c4,2 8,2 12,0M14,64c5,2 9,2 14,0', 3, T))
+def tt0():  # Chậm: chân mắc mạng nhện
+    d = hai('a', '#eef4ff', '#a9b8d8') + hai('b', '#9a7cff', '#5b3bd0')
+    return khung(d, P(tron(50, 50, 44), 'url(#b)'), N('M50,8V92M12,28L88,72M12,72L88,28', 3.4, '#e6ecff') + N('M50,24 Q62,30 73,36 Q72,50 73,64 Q62,70 50,76 Q38,70 27,64 Q28,50 27,36 Q38,30 50,24Z', 3.4, '#e6ecff') + P('M34,40 L50,56 L66,40 V53 L50,69 L34,53Z M34,22 L50,38 L66,22 V33 L50,49 L34,33Z', 'url(#a)', f'stroke="{T}" stroke-width="4.5" stroke-linejoin="round"'))
+def tt1():  # Ghim chân: xích
+    d = hai('a', '#d8deea', '#8a94ac') + hai('b', '#ff8a6a', '#c0392b')
+    return khung(d, P(tron(50, 50, 44), 'url(#b)'), ''.join(P(f'M{x-13},{y} a13,9 0 1 0 26,0 a13,9 0 1 0 -26,0Z M{x-6},{y} a6,3.4 0 1 1 12,0 a6,3.4 0 1 1 -12,0Z', 'url(#a)', f'fill-rule="evenodd" stroke="{T}" stroke-width="3" transform="rotate({g} {x} {y})"') for x, y, g in ((30, 28, 50), (42, 40, 50), (58, 58, 50), (70, 72, 50), (70, 28, -50), (58, 40, -50), (42, 58, -50), (30, 72, -50))) + P('M38,40h24v22h-24Z', 'url(#a)', f'stroke="{T}" stroke-width="4" stroke-linejoin="round"') + P('M50,45a4,4 0 0 1 2,7.500l1.500,6h-7l1.500,-6a4,4 0 0 1 2,-7.500Z', T))
+def tt2():  # Cháy
+    d = hai('a', '#ffb03a', '#f0461c') + hai('b', '#fff3a8', '#ffc83a')
+    return khung(d, P('M52,4 C58,24 82,34 82,62 C82,82 68,95 50,95 C32,95 18,82 18,62 C18,48 26,40 32,30 C36,40 40,42 43,42 C40,26 44,14 52,4Z', 'url(#a)') , P('M51,46 C54,58 66,62 66,75 C66,86 59,91 50,91 C41,91 34,85 34,75 C34,66 40,62 43,56 C46,61 48,61 50,60 C49,54 49,50 51,46Z', 'url(#b)'))
+def tt3():  # Bất tử
+    d = hai('a', '#fff0b8', '#e8a92e') + hai('b', '#fffdf0', '#ffe08a')
+    return khung(d, P('M50,5 L86,18 V48 C86,72 70,87 50,96 C30,87 14,72 14,48 V18Z', 'url(#a)'), P('M50,20 L56,42 L76,48 L56,54 L50,78 L44,54 L24,48 L44,42Z', 'url(#b)', f'stroke="{T}" stroke-width="4" stroke-linejoin="round"'))
 if __name__ == '__main__':
     ra = sys.argv[1]
-    for f in (s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, binhmau, mon2, mon3, mon4, mon5):
+    for f in (s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, binhmau, mon2, mon3, mon4, mon5, tt0, tt1, tt2, tt3):
         im = Image.open(io.BytesIO(cairosvg.svg2png(f().encode(), output_width=640))).convert('RGBA').resize((160, 160), Image.LANCZOS)
         im.save(f'{ra}/{f.__name__}.webp', quality=92, method=6)

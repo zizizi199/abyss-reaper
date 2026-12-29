@@ -29,9 +29,9 @@ export const THANH_VAT = [
 ];
 const CHU = {
   dmg: ['% sát thương', 100], rate: ['% tốc đánh', 100], hp: [' máu tối đa', 1], armor: [' giáp', 1], speed: ['% tốc chạy', 100], crit: ['% chí mạng', 100], critx: ['% sát thương chí mạng', 100], area: ['% tầm đánh', 100], reach: ['% tầm nhặt', 100],
-  greed: ['% hồn nhặt được', 100], luck: [' may mắn', 1], dodge: ['% né đòn', 100], regen: [' máu mỗi giây', 1], proj: [' viên đạn', 1], chain: [' lần sét nảy', 1], minion: [' lính xương', 1], dur: ['% thời gian hiệu ứng', 100],
+  greed: ['% hồn nhặt được', 100], luck: [' may mắn', 1], dodge: ['% né đòn', 100], regen: [' máu mỗi giây', 1], proj: [' viên đạn', 1], chain: [' lần sét nảy', 1], dur: ['% thời gian hiệu ứng', 100],
 };
-const RIENG = { giet: 'Hạ 10 quái hồi 4 máu', slow: (v) => `${Math.round(v * 100)}% đòn đánh làm chậm quái`, boom: '10% đòn đánh nổ lan một nửa sát thương', phan: 'Bị đánh thì dội sát thương lại kẻ địch', hut: 'Mỗi 10 giây hút hết hồn trên sân', phuong: 'Đứng dậy một lần với nửa máu' };
+const RIENG = { minion: '+1 lính xương (tối đa ba), xương sống lâu hơn', giet: 'Hạ 10 quái hồi 4 máu', slow: (v) => `${Math.round(v * 100)}% đòn đánh làm chậm quái`, boom: '10% đòn đánh nổ lan một nửa sát thương', phan: 'Bị đánh thì dội sát thương lại kẻ địch', hut: 'Mỗi 10 giây hút hết hồn trên sân', phuong: 'Đứng dậy một lần với nửa máu' };
 const so = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 /** Các dòng tác dụng của một thánh vật: [chữ, tốt hay xấu]. */
 export const dongDo = (i) => Object.entries(THANH_VAT[i].m).map(([k, v]) => { const r = RIENG[k]; if (r) return [typeof r === 'function' ? r(v) : r, true]; const [t, n] = CHU[k]; return [`${v > 0 ? '+' : '−'}${so(Math.abs(v * n))}${t}`, v > 0]; });

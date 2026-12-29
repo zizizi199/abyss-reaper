@@ -5,19 +5,7 @@ import { KHE } from '../sim/data.js';
 
 export const F = { GLOW: 0, SPARK: 1, RING: 2, PUFF: 3, GEM: 4, HEART: 5, ORB: 6, SLASH: 7, LINE: 8, CIRCLE: 9, FLAME: 10, BLADE: 11, SHARD: 12, BOLT: 13, STAR: 14, AURA: 15, MUI: 16, TO: 17, BAR: 20 };
 
-export class Quads {
-  constructor(max = 1400) {
-    this.max = max; this.n = 0;
-    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-    const a = (n) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); return b; };
-    this.a = a('qPos'); this.b = a('qCol'); this.c = a('qArg'); this.d = a('qMore'); g.instanceCount = 0; this.geo = g;
-    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { uTime: time, uLight: { value: new THREE.Vector3(0, 1, 0) }, uRim: { value: new THREE.Color() } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
-      // qPos: tâm + cỡ; qCol: màu + độ đậm; qArg: hình, góc, tỉ lệ dài, tiến độ; qMore: nằm phẳng?, tham số, độ đục, hạt giống
-      vertexShader: `in vec4 qPos, qCol, qArg, qMore; out vec2 vU; out vec4 vC, vA, vM; void main(){ vU = position.xy; vC = qCol; vA = qArg; vM = qMore; float s = sin(qArg.y), c = cos(qArg.y); vec2 p = position.xy * vec2(1., qArg.z) * qPos.w; vec3 w;
-        if (qMore.x > .5) { p = position.xy * vec2(1., qArg.z) * qPos.w; w = qPos.xyz + vec3(p.x * c + p.y * s, 0., -p.x * s + p.y * c); }
-        else { p = vec2(p.x * c - p.y * s, p.x * s + p.y * c); w = qPos.xyz + vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * p.x + vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) * p.y; }
-        gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`,
-      fragmentShader: `precision highp float; ${HASH_TOON} in vec2 vU; in vec4 vC, vA, vM; out vec4 o;
+const TO_THUONG = `precision highp float; ${HASH_TOON} in vec2 vU; in vec4 vC, vA, vM; out vec4 o;
         float box(vec2 p, vec2 b){ vec2 d = abs(p) - b; return length(max(d, 0.)) + min(max(d.x, d.y), 0.); }
         void main(){ int k = int(vA.x + .5); vec2 u = vU; float r = length(u), a = 0., q = vA.w, op = vM.z; vec3 c = vC.rgb;
           if (k == 0) { a = pow(max(0., 1. - r), 2.2); }
@@ -39,7 +27,20 @@ export class Quads {
           else if (k == 17) { float t = atan(u.y, u.x) / 6.2832 * 9., s = abs(fract(t) - .5), w = r * 5.2 + s * s * 2.6; float ria = smoothstep(.06, .025, (.5 - s) * r * .7), vo = smoothstep(.17, .07, abs(fract(w) - .5)) * step(.08, r); a = max(ria, vo) * smoothstep(1., .9, r + s * s * .5) * .9; a = max(a, .13 * smoothstep(1., .95, r + s * s * .5)); }
           else if (k == 20) { float e = max(abs(u.x) - .96, abs(u.y) - .7); a = step(abs(u.y), 1.) ; vec3 bg = vec3(.05,.02,.08); c = e > 0. ? bg : ((u.x + .96) / 1.92 < q ? c : bg * 2.); }
           else { float t = atan(u.y, u.x) + uTime * .8; a = smoothstep(1., .97, r) * smoothstep(.86, .89, r) * (.5 + .5 * step(.25, fract(t * 1.9099))); if (vM.y > 0.) { float g = atan(u.x, u.y) / 6.2832 + .5; a = max(a, smoothstep(.84, .82, r) * smoothstep(.70, .72, r) * step(g, vM.y)); } }
-          a *= vC.a; if (a < .004) discard; o = vec4(srgb(c) * a, a * op); }` }));
+          a *= vC.a; if (a < .004) discard; o = vec4(srgb(c) * a, a * op); }`;
+export class Quads {
+  constructor(max = 1400, to = TO_THUONG, them = {}) {
+    this.max = max; this.n = 0;
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    const a = (n) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); return b; };
+    this.a = a('qPos'); this.b = a('qCol'); this.c = a('qArg'); this.d = a('qMore'); g.instanceCount = 0; this.geo = g;
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { uTime: time, uLight: { value: new THREE.Vector3(0, 1, 0) }, uRim: { value: new THREE.Color() }, ...them }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
+      // qPos: tâm + cỡ; qCol: màu + độ đậm; qArg: hình, góc, tỉ lệ dài, tiến độ; qMore: nằm phẳng?, tham số, độ đục, hạt giống
+      vertexShader: `in vec4 qPos, qCol, qArg, qMore; out vec2 vU; out vec4 vC, vA, vM; void main(){ vU = position.xy; vC = qCol; vA = qArg; vM = qMore; float s = sin(qArg.y), c = cos(qArg.y); vec2 p = position.xy * vec2(1., qArg.z) * qPos.w; vec3 w;
+        if (qMore.x > .5) { p = position.xy * vec2(1., qArg.z) * qPos.w; w = qPos.xyz + vec3(p.x * c + p.y * s, 0., -p.x * s + p.y * c); }
+        else { p = vec2(p.x * c - p.y * s, p.x * s + p.y * c); w = qPos.xyz + vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * p.x + vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) * p.y; }
+        gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`,
+      fragmentShader: to }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 6;
   }
   begin() { this.n = 0; }

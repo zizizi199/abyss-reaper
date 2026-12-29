@@ -49,26 +49,32 @@ export const SK = { NONE: 0, NEN: 1, CHUONG: 2, LUA: 3, GIAM: 4, QUAT: 5, XOAY: 
 export const DANG_SK = ['', 'nen', 'nang', 'ran', 'nhay', 'phep', 'ran', 'giang', 'giang', 'nang', 'nen', 'lan', 'giang', 'nen', 'giang', 'ran', 'phep', 'ran'];
 
 export const WEAPONS = [
-  { name: 'Kiếm Tro', desc: 'Chém quét trước mặt', color: '#ff8a3d' },
-  { name: 'Băng Luân', desc: 'Bánh băng bay quanh người', color: '#9fe3ff' },
-  { name: 'Cầu Hư Không', desc: 'Cầu tối tự tìm quái', color: '#a06bff' },
-  { name: 'Quyền Trượng Sét', desc: 'Sét nhảy giữa các con quái', color: '#ffe45a' },
-  { name: 'Nỏ Huyết', desc: 'Tên bay thẳng, xuyên quái', color: '#e0304a' },
-  { name: 'Búa Thánh', desc: 'Nện đất, hất quái ra xung quanh', color: '#ffe9a8' },
-  { name: 'Sách Gọi Hồn', desc: 'Gọi lính xương đánh thay', color: '#d9d2c0' },
-  { name: 'Lưỡi Hái Linh Hồn', desc: 'Quét một vòng quanh người', color: '#7dffb0' },
+  { name: 'Kiếm Tro', desc: 'Nhát thứ ba quét rộng, thiêu cháy quái', color: '#ff8a3d' },
+  { name: 'Băng Luân', desc: 'Xoay quanh người, chạm ba lần thì đóng băng', color: '#9fe3ff' },
+  { name: 'Cầu Hư Không', desc: 'Cầu tối tự tìm quái, bậc cao nảy sang con khác', color: '#a06bff' },
+  { name: 'Quyền Trượng Sét', desc: 'Sét nhảy qua nhiều con quái', color: '#ffe45a' },
+  { name: 'Nỏ Huyết', desc: 'Bắn tỉa con khoẻ nhất, xuyên hết hàng', color: '#e0304a' },
+  { name: 'Búa Thánh', desc: 'Búa rơi vào chỗ đông, làm choáng', color: '#ffe9a8' },
+  { name: 'Sách Gọi Hồn', desc: 'Gọi lính xương, tối đa ba con', color: '#d9d2c0' },
+  { name: 'Lưỡi Hái Linh Hồn', desc: 'Kéo quái lại gần, gặt con sắp chết', color: '#7dffb0' },
   // huyền thoại: chỉ có khi ghép hai vũ khí bậc cao nhất (a, b) và đang có thuộc tính tương ứng (can)
-  { name: 'Đại Kiếm Phán Quyết', desc: 'Chém tròn, phát sóng thánh quang', color: '#ffc95c', leg: true, a: 0, b: 5, can: 'dmg' },
-  { name: 'Bão Từ Băng Giá', desc: 'Vành băng tích điện, chạm là sét nảy', color: '#c8f4ff', leg: true, a: 1, b: 3, can: 'rate' },
-  { name: 'Đạo Quân Tử Thần', desc: 'Đội quân xương đông và mạnh gấp đôi', color: '#b98cff', leg: true, a: 7, b: 6, can: 'hp' },
-  { name: 'Mắt Vực Thẳm', desc: 'Mắt máu săn quái, vỡ thành ba mảnh', color: '#ff4a76', leg: true, a: 4, b: 2, can: 'crit' },
+  { name: 'Đại Kiếm Phán Quyết', desc: 'Chém tròn, rồi thánh kiếm khổng lồ giáng xuống', color: '#ffc95c', leg: true, a: 0, b: 5, can: 'dmg' },
+  { name: 'Bão Từ Băng Giá', desc: 'Vành băng tích điện, định kỳ đóng băng cả vùng', color: '#c8f4ff', leg: true, a: 1, b: 3, can: 'rate' },
+  { name: 'Đạo Quân Tử Thần', desc: 'Tử Thần hiện hình, lướt tới gặt cả đám', color: '#b98cff', leg: true, a: 7, b: 6, can: 'hp' },
+  { name: 'Mắt Vực Thẳm', desc: 'Con mắt trên đầu phóng tia huỷ diệt', color: '#ff4a76', leg: true, a: 4, b: 2, can: 'crit' },
   { name: 'Bình Lửa Địa Ngục', desc: 'Ném bình lửa, để lại vũng cháy', color: '#ff5a1f' },
-  { name: 'Cung Sương Giá', desc: 'Tên băng xuyên quái, làm chậm', color: '#bfefff' },
-  { name: 'Lông Quạ Sấm', desc: 'Tung chùm lông quạ hình quạt', color: '#e6d64a' },
-  { name: 'Gai Huyết', desc: 'Gai máu trồi lên dưới chân quái', color: '#c81a44' },
-  { name: 'Thiên Thạch Băng Hỏa', desc: 'Gọi thiên thạch, vừa cháy vừa đóng băng', color: '#ff9ad5', leg: true, a: 12, b: 13, can: 'area' },
-  { name: 'Bầy Quạ Huyết Lôi', desc: 'Đàn quạ tự săn mồi, mổ đâu gai mọc đó', color: '#ff6a8a', leg: true, a: 14, b: 15, can: 'speed' },
+  { name: 'Cung Sương Giá', desc: 'Tên băng nổ thành chùm mảnh phía sau', color: '#bfefff' },
+  { name: 'Lông Quạ Sấm', desc: 'Lông quạ bay đi rồi quay về, trúng hai lần', color: '#e6d64a' },
+  { name: 'Gai Huyết', desc: 'Hàng gai trồi dọc mặt đất, ghim chân quái', color: '#c81a44' },
+  { name: 'Thiên Thạch Băng Hỏa', desc: 'Mưa thiên thạch lửa và băng', color: '#ff9ad5', leg: true, a: 12, b: 13, can: 'area' },
+  { name: 'Bầy Quạ Huyết Lôi', desc: 'Bầy quạ thành cơn lốc đuổi theo quái, giật sét', color: '#ff6a8a', leg: true, a: 14, b: 15, can: 'speed' },
 ];
+/** Tên và mảnh bay thẳng: tốc độ theo loại (1 nỏ, 4 tên băng, 5 lông quạ, 7 mảnh băng). Hình và luật dùng chung. */
+export const V_TEN = { 1: 27, 4: 17, 5: 15, 7: 13 };
+/** Lông quạ: bay đi chừng này giây rồi quay về. */
+export const VONG_VE = 0.42;
+/** Lính xương: số con và số giây tồn tại theo bậc sách. Cả đội không bao giờ quá ba con mỗi người. */
+export const XUONG = { con: [0, 1, 1, 2, 2, 3], song: [0, 6, 7, 8, 9, 10], max: 3 };
 export const WEAPON_MAX = 5; // vũ khí thường và huyền thoại đều có 5 bậc
 export const O_VK = 6, O_TT = 6; // sáu ô vũ khí, sáu ô thuộc tính
 /** Sáu nhân vật: vũ khí khởi đầu và điểm riêng, theo bản Godot. */
@@ -106,8 +112,15 @@ export const MON = [null, null,
   { ten: 'Hồn Triệu', mo: 'Hút hết hồn trên sân', mau: '#6ff5cf', ti: 40, dai: 0 },
   { ten: 'Chuông Diệt Hồn', mo: 'Giết sạch quái trong màn hình', mau: '#ffc85a', ti: 15, dai: 0 },
   { ten: 'Đồng Hồ Ngưng', mo: 'Quái đứng im 4 giây', mau: '#a8ecff', ti: 20, dai: 4 },
-  { ten: 'Hơi Thở Rồng', mo: 'Phun lửa trước mặt 6 giây', mau: '#ff8a2a', ti: 25, dai: 6 },
+  { ten: 'Hơi Thở Rồng', mo: 'Phun lửa thật xa trong 6 giây', mau: '#ff8a2a', ti: 25, dai: 6 },
 ];
+/** Trạng thái của người chơi, mỗi cái một bit trong gói tin. xau: có hại; dai: giây tác dụng (0 là không đếm). */
+export const TT = [
+  { ten: 'Chậm', hinh: 'tt0', mau: '#b9a2ff', xau: true, dai: 0 }, { ten: 'Ghim chân', hinh: 'tt1', mau: '#ff8a6a', xau: true, dai: 0 }, { ten: 'Cháy', hinh: 'tt2', mau: '#ff9a3a', xau: true, dai: 0 },
+  { ten: 'Bất tử', hinh: 'tt3', mau: '#ffd76a', dai: 0 }, { ten: 'Lửa rồng', hinh: 'mon5', mau: '#ff8a2a', dai: 6 }, { ten: 'Ngưng thời gian', hinh: 'mon4', mau: '#a8ecff', dai: 4 },
+];
+/** Hơi Thở Rồng phun xa chừng này mét. */
+export const LUA_XA = 9;
 /** Nến xanh: số ngọn mỗi đợt, và mỗi ngọn vỡ ra món hiếm hay tim với tỉ lệ nào; còn lại là hồn. */
 export const NEN = { dot: 4, trum: 2, hiem: 0.28, tim: 0.1 };
 /** Hướng máy quay nhìn xuống sân (radian), để biết con nào đang ở trong màn hình. */
@@ -124,12 +137,12 @@ const DAN = [
   [24, { 11: 4, 10: 3, 5: 3, 24: 1.4, 25: 2 }], [25, { 11: 3, 10: 3, 9: 1.5, 2: 1.5, 5: 2, 22: 1.6, 23: 0.9 }], [27, { 11: 4, 10: 2, 8: 2 }], [28, { 11: 3, 10: 3, 9: 2, 7: 1.2, 6: 2, 21: 1.2, 26: 1.4, 24: 1.2 }], [30, { 11: 3, 10: 1, 5: 4 }],
 ];
 export const dan = (w) => Object.entries(DAN.filter((d) => d[0] <= w).at(-1)[1]).map(([k, v]) => [+k, v]);
-export const hpScale = (w, n) => (1 + (w - 1) * 0.55 + Math.max(0, w - 7) ** 2 * 0.32 + Math.max(0, w - 16) ** 2 * 0.55) * (1 + (n - 1) * 0.3);
+export const hpScale = (w, n) => (1 + (w - 1) * 0.55 + Math.max(0, w - 7) ** 2 * 0.32 + Math.max(0, w - 16) ** 2 * 0.55) * (1 + (n - 1) * 0.55);
 export const dmgScale = (w) => 1 + Math.min(w - 1, 8) * 0.085 + Math.max(0, w - 9) * 0.125 + Math.max(0, w - 18) * 0.09;
 /** Hồn rơi ra đáng giá hơn ở đợt sau, để cuối ván đủ cấp hoàn thành bộ đồ. */
 export const xpScale = (w) => 1 + Math.max(0, w - 4) * 0.045;
-export const spawnRate = (w, n) => Math.min(1.05 + w * 0.2, 3.2) * (1 + (n - 1) * 0.55);
-export const maxAlive = (w, n) => Math.min(Math.min(16 + w * 5, 64) + (n - 1) * 12, 90);
+export const spawnRate = (w, n) => Math.min(1.05 + w * 0.2, 3.2) * (1 + (n - 1) * 0.65);
+export const maxAlive = (w, n) => Math.min(16 + w * 5, 64) + (n - 1) * 16; // một người 64 con, bốn người 112 con
 
 /** Chiêu đặc biệt của sáu nhân vật, cùng thứ tự với HEROES. nap: giây nạp đầy; dai: thời gian diễn ra; r: bán kính. */
 export const CHIEU = [
@@ -144,6 +157,6 @@ export const CHIEU = [
 /** Sự kiện gửi kèm ảnh chụp trạng thái: số thứ tự dùng chung hai đầu. Mỗi số trong gói tin tối đa 327, nên sát thương lên quái (HURT_E) gửi đi đã chia 100. */
 export const EV = {
   SWING: 1, HURT_E: 2, KILL: 3, HURT_P: 4, DROP: 6, TAKE: 7, SHOT: 8, SHOT_END: 9, RING: 10, WARN: 11, BOLT: 12, ZAP: 13,
-  LEVEL: 14, WAVE: 15, DOWN: 16, REVIVE: 17, SLAM: 18, BOSS: 19, CLEAR: 20, BOLT_END: 21, BLOCK: 22, HEAL: 23, LINE: 24, CAST: 25, NOVA: 26, CALL: 27, KHE: 28, BURST: 29, FUSE: 30, ZONE: 31, SPIKE: 32, METEOR: 33,
-  CHIEU: 34, CHIEU_NO: 35, BAY: 36, BAY_NO: 37, TIA: 38, HO: 39, AN: 40, LO: 41, KEO: 42, HOA: 43, KHU: 44, RUONG: 45, RUONG_MO: 46, CONG: 47, QUA: 48, DO: 49, HON: 50, PHAN: 51, NEN: 52, MON: 53,
+  LEVEL: 14, WAVE: 15, DOWN: 16, REVIVE: 17, SLAM: 18, BOSS: 19, CLEAR: 20, BOLT_END: 21, BLOCK: 22, HEAL: 23, LINE: 24, CAST: 25, CALL: 27, KHE: 28, BURST: 29, FUSE: 30, ZONE: 31, SPIKE: 32, METEOR: 33,
+  CHIEU: 34, CHIEU_NO: 35, BAY: 36, BAY_NO: 37, TIA: 38, HO: 39, AN: 40, LO: 41, KEO: 42, HOA: 43, KHU: 44, RUONG: 45, RUONG_MO: 46, CONG: 47, QUA: 48, DO: 49, HON: 50, PHAN: 51, NEN: 52, MON: 53, ROI: 54, DONG: 55, GAT: 56, MAT: 57, BAYQUA: 58, CHAY: 59, BANG: 60,
 };
