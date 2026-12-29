@@ -12,18 +12,26 @@ function danh(g, p, e, dmg, kx, kz, day) {
 const quanh = (g, x, z, r) => g.enemies.filter((e) => e.alive && e.state !== ST.RISE && Math.hypot(e.x - x, e.z - z) - e.r < r);
 const no = (g, p, x, z, r) => g.ev(EV.CHIEU_NO, p.slot, x, z, p.hero, r);
 
+/** Đánh dấu con mồi: mọi đòn trúng nó đều chí mạng. */
+const dauMoi = (g, p, e) => { if (!(e.dau > g.time + 0.5)) g.ev(EV.DAU, e.id, e.x, e.z, 4); e.dau = g.time + 4; };
+
 const BAT = [
   (g, p, c) => { c.chan = 0; },
   (g, p, c) => { const t = g.dong(p, 9); c.x = t ? t.x : p.x + Math.sin(p.face) * 3.5; c.z = t ? t.z : p.z + Math.cos(p.face) * 3.5; },
-  (g, p, c) => { c.n = 0; },
-  (g, p, c) => { const co = g.allies.filter((a) => a.p === p && !a.than).length; for (let i = co; i < 3; i++) g.goiXuong(p, 7); c.x = p.x; c.z = p.z; },
+  (g, p, c) => { c.n = 0; c.k = 0; for (const e of quanh(g, p.x, p.z, c.r).sort((a, b) => b.hp - a.hp).slice(0, 12)) dauMoi(g, p, e); },
+  (g, p, c) => { const co = g.allies.filter((a) => a.p === p && !a.than).length; for (let i = co; i < 3; i++) g.goiXuong(p, 5); c.x = p.x; c.z = p.z; },
   (g, p, c) => { c.x = p.x; c.z = p.z; c.nh = 0; for (const e of quanh(g, p.x, p.z, c.r)) { danh(g, p, e, 20, e.x - p.x, e.z - p.z, 13); if (!e.def.boss && e.alive) g.go(e, ST.STUN, 0.45); } no(g, p, p.x, p.z, c.r); },
   (g, p, c) => { for (const e of quanh(g, p.x, p.z, c.r)) { if (!e.def.boss && e.hp < e.maxHp * 0.3) { p.dangChieu = true; g.hurtEnemy(e, e.hp + 1, p, e.x - p.x, e.z - p.z, 6); p.dangChieu = false; continue; } danh(g, p, e, 18, e.x - p.x, e.z - p.z, 7); if (!e.def.boss && e.alive) { e.so = g.time + 2; e.soTu = p; if (e.state === ST.WIND) g.go(e, ST.MOVE, 1); } } no(g, p, p.x, p.z, c.r); },
 ];
 const NHIP = [
   null,
   (g, p, c, dt) => { for (const e of quanh(g, c.x, c.z, c.r)) if (!e.def.boss) { const dx = c.x - e.x, dz = c.z - e.z, d = Math.hypot(dx, dz) || 1, v = Math.min(d, (4.6 - d * 0.5) * dt); e.x += dx / d * v; e.z += dz / d * v; e.cham = g.time + 0.2; } },
-  (g, p, c) => { while (c.n < 6 && c.t >= c.n * 0.33) { c.n++; g.bay.push({ id: g.nextId = (g.nextId % 65000) + 1, p, x: p.x - Math.sin(p.face) * 0.5, z: p.z - Math.cos(p.face) * 0.5, life: 9 }); const b = g.bay.at(-1); g.ev(EV.BAY, b.id, b.x, b.z, 0.8); } },
+  (g, p, c) => { // trăng máu: cứ 0,19 giây một mũi tên khổng lồ rơi xuống, lần lượt từng con mồi đã đánh dấu
+    while (c.n < 14 && c.t >= 0.25 + c.n * 0.19) {
+      c.n++; const L = quanh(g, p.x, p.z, c.r + 1.5); if (!L.length) break; const M = L.filter((e) => e.dau > g.time), e = (M.length ? M : L)[c.k++ % (M.length || L.length)]; dauMoi(g, p, e); const x = e.x + e.vx * 0.2, z = e.z + e.vz * 0.2; g.ev(EV.TEN_MAU, p.slot, x, z, 1.25);
+      g.sau(0.2, () => { for (const q of quanh(g, x, z, 1.25)) { danh(g, p, q, 8, q.x - x, q.z - z, 4); g.choang(q, 0.5); } });
+    }
+  },
   (g, p, c) => { const L = g.allies.filter((a) => a.p === p && !a.than); if (!L.length) return; for (const e of g.enemies) if (!e.def.boss && Math.hypot(e.x - p.x, e.z - p.z) < c.r) { let b = null, bd = 99; for (const a of L) { const d = Math.hypot(a.x - e.x, a.z - e.z); if (d < bd) { bd = d; b = a; } } e.du = b; e.duDen = g.time + 0.2; } },
   (g, p, c, dt) => { // vòng thánh: đẩy quái ra mép, đạn vào là tắt
     c.nh -= dt; const dau = c.nh <= 0; if (dau) c.nh = 0.5;
@@ -50,11 +58,6 @@ export function stepChieu(g, dt) {
     const c = p.chieu; if (!c) { p.nl = Math.min(1, p.nl + dt / CHIEU[p.hero].nap * (1 + tho(p.tho, 'mach'))); continue; }
     c.t += dt; NHIP[p.hero]?.(g, p, c, dt); if (c.t >= c.dai) { p.chieu = null; XONG[p.hero]?.(g, p, c); g.tinhToc(p); }
   }
-  for (const b of g.bay) { // bẫy của Vesna
-    b.life -= dt; for (const e of quanh(g, b.x, b.z, 0.7)) { danh(g, b.p, e, 20, 0, 1, 0); e.dau = g.time + 4; if (!e.def.boss && e.alive) g.go(e, ST.STUN, 1.4); b.life = 0; }
-    if (b.life <= 0) g.ev(EV.BAY_NO, b.id, b.x, b.z);
-  }
-  g.bay = g.bay.filter((b) => b.life > 0);
 }
 /** Đòn đánh vào người chơi có bị chiêu chặn bớt không. Trả về hệ số sát thương. */
 export function che(g, p) {

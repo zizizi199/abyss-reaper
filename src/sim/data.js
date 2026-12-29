@@ -73,8 +73,8 @@ export const WEAPONS = [
 export const V_TEN = { 1: 27, 4: 17, 5: 15, 7: 13 };
 /** Lông quạ: bay đi chừng này giây rồi quay về. */
 export const VONG_VE = 0.42;
-/** Lính xương: số con và số giây tồn tại theo bậc sách. Cả đội không bao giờ quá ba con mỗi người. */
-export const XUONG = { con: [0, 1, 1, 2, 2, 3], song: [0, 6, 7, 8, 9, 10], max: 3 };
+/** Lính xương theo bậc sách: số con tối đa, số giây tồn tại, số giây giữa hai lần gọi. Sống ngắn hơn nhịp gọi nên luôn có lúc vắng xương. Mỗi người không bao giờ quá ba con. */
+export const XUONG = { con: [0, 1, 1, 2, 2, 3], song: [0, 3, 3.5, 4, 4.5, 5], nhip: [6, 5, 4.6, 3.4, 3.1, 2.5], max: 3 };
 export const WEAPON_MAX = 5; // vũ khí thường và huyền thoại đều có 5 bậc
 export const O_VK = 6, O_TT = 6; // sáu ô vũ khí, sáu ô thuộc tính
 /** Sáu nhân vật: vũ khí khởi đầu và điểm riêng, theo bản Godot. */
@@ -148,7 +148,7 @@ export const maxAlive = (w, n) => Math.min(16 + w * 5, 64) + (n - 1) * 16; // m�
 export const CHIEU = [
   { ten: 'Món Nợ Tro Tàn', mo: 'Thủ thế chặn mọi đòn, rồi nổ lửa trả lại', nap: 20, dai: 1.2, r: 3.4 },
   { ten: 'Giếng Hư Không', mo: 'Mở giếng hút quái lại rồi sập', nap: 22, dai: 1.8, r: 3.6 },
-  { ten: 'Đường Săn Huyết Nguyệt', mo: 'Rải bẫy sau lưng, quái dẫm vào bị trói', nap: 18, dai: 2, r: 0.8 },
+  { ten: 'Huyết Nguyệt Giáng', mo: 'Gọi trăng máu, tên máu trút xuống con mồi', nap: 20, dai: 3, r: 9 },
   { ten: 'Lễ Thế Mạng', mo: 'Lính xương dụ quái rồi phát nổ', nap: 24, dai: 3.5, r: 8 },
   { ten: 'Thánh Luân Giáng Thế', mo: 'Vòng thánh chặn quái và đạn', nap: 25, dai: 4, r: 2.3 },
   { ten: 'Giờ Gặt', mo: 'Quái bỏ chạy, con gần chết bị gặt luôn', nap: 22, dai: 0.5, r: 4.5 },
@@ -158,5 +158,5 @@ export const CHIEU = [
 export const EV = {
   SWING: 1, HURT_E: 2, KILL: 3, HURT_P: 4, DROP: 6, TAKE: 7, SHOT: 8, SHOT_END: 9, RING: 10, WARN: 11, BOLT: 12, ZAP: 13,
   LEVEL: 14, WAVE: 15, DOWN: 16, REVIVE: 17, SLAM: 18, BOSS: 19, CLEAR: 20, BOLT_END: 21, BLOCK: 22, HEAL: 23, LINE: 24, CAST: 25, CALL: 27, KHE: 28, BURST: 29, FUSE: 30, ZONE: 31, SPIKE: 32, METEOR: 33,
-  CHIEU: 34, CHIEU_NO: 35, BAY: 36, BAY_NO: 37, TIA: 38, HO: 39, AN: 40, LO: 41, KEO: 42, HOA: 43, KHU: 44, RUONG: 45, RUONG_MO: 46, CONG: 47, QUA: 48, DO: 49, HON: 50, PHAN: 51, NEN: 52, MON: 53, ROI: 54, DONG: 55, GAT: 56, MAT: 57, BAYQUA: 58, CHAY: 59, BANG: 60,
+  CHIEU: 34, CHIEU_NO: 35, DAU: 36, TEN_MAU: 37, TIA: 38, HO: 39, AN: 40, LO: 41, KEO: 42, HOA: 43, KHU: 44, RUONG: 45, RUONG_MO: 46, CONG: 47, QUA: 48, DO: 49, HON: 50, PHAN: 51, NEN: 52, MON: 53, ROI: 54, DONG: 55, GAT: 56, MAT: 57, BAYQUA: 58, CHAY: 59, BANG: 60,
 };

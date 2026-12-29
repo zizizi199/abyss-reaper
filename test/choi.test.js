@@ -45,6 +45,12 @@ test('hết đợt không tự hút: hồn ở xa nằm lại sang đợt sau, �
   p.x = d.x + 0.5; p.z = d.z; g.xp = 0; steps(g, 20); assert.ok(!g.drops.has(d.id));
 });
 
+test('bước vào cổng thì tiền dưới đất về hết, thẻ lên cấp đợi sang sân mới', () => {
+  const g = new Game({ seed: 8 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); g.wave = 5; g.nextWave(); while (g.wave < 8) g.nextWave(); g.phase = PH.INTER; g.boss = null; g.enemies = []; g.ruong = []; g.drops.clear(); g.pending = 0; g.xp = 0; g.level = 1; p.safe = 1e9;
+  g.xongDot(); assert.ok(g.cong); for (let i = 0; i < 30; i++) g.drop(0, 14 - i, -14, 3); g.drop(1, 13, 13); const hon = p.hon; steps(g, 60); assert.ok(g.drops.size >= 30, 'chưa vào cổng thì tiền nằm yên'); g.pending = 0; g.xp = 0;
+  p.x = g.cong.x; p.z = g.cong.z; g.step(); assert.equal([...g.drops.values()].filter((d) => !d.kind).length, 0); assert.ok(p.hon > hon + 8); assert.ok(g.pending > 0); assert.equal(g.phase, PH.INTER); let k = 0; while (g.khu === 0 && k++ < 60) g.step(); assert.equal(g.khu, 1); assert.equal(g.phase, PH.FIGHT); steps(g, 45); assert.equal(g.phase, PH.CARDS);
+});
+
 test('tim rơi thưa: quanh 2% số quái thường', () => {
   const g = new Game({ seed: 9 }), p = g.addPlayer(0, 'a'); g.start(); g.pending = 0; let tim = 0; const goc = g.drop.bind(g); g.drop = (k, ...r) => { if (k) tim++; return goc(k, ...r); };
   for (let i = 0; i < 4000; i++) { const e = g.spawn(E.YEUTINH, 5, 5); e.state = ST.MOVE; g.hurtEnemy(e, 1e6, p, 0, 1, 0); g.enemies = []; g.drops.clear(); } assert.ok(tim > 45 && tim < 120, `rơi ${tim} tim`);
@@ -54,7 +60,7 @@ test('đầu trận: máu quanh 50, vũ khí bậc I yếu hơn bậc II', () =>
   for (let i = 0; i < 6; i++) { const g = new Game({ seed: 1 }), p = g.addPlayer(0, 'a', i); assert.ok(p.maxHp >= 42 && p.maxHp <= 58, `${p.H.name} ${p.maxHp}`); }
   const g = new Game({ seed: 1 }), p = g.addPlayer(0, 'a'); g.level = 24; g.gain(0); g.xp = 1e3; g.gain(0); assert.ok(g.level > 25); assert.equal(p.maxHp, 50 + Math.floor((g.level - 25) * 0.8), 'máu thêm theo cấp từ cấp 25');
   const danh = (bac) => { const g = new Game({ seed: 4 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); g.crit = () => 0; g.R = () => 0.5; p.weapons[0] = bac; const e = g.spawn(E.LINH, p.x, p.z + 1.5); e.state = ST.STUN; e.dur = 99; const hp = e.hp; for (let k = 0; k < 20 && e.hp === hp; k++) g.stepWeapons(TICK); return hp - e.hp; };
-  assert.equal(danh(1), 17); assert.equal(danh(2), 29);
+  assert.equal(danh(1), 11); assert.equal(danh(2), 19);
 });
 
 test('số sát thương lớn đi qua gói tin không bị cắt', () => {
@@ -77,7 +83,7 @@ test('bốn món hiếm: hút hồn, chuông trong màn hình, ngưng thời gia
 
 test('triệu hồi: bậc I một con sống ngắn, không bao giờ quá ba con', () => {
   const chay = (bac, giay, rel = 0, leg = 0) => { const g = new Game({ seed: 4 }); g.addPlayer(0, 'a', 3); g.start(); const p = g.players.get(0); p.weapons = p.weapons.map(() => 0); if (leg) p.weapons[10] = bac; else p.weapons[6] = bac; if (rel) { p.rel[16] = rel; g.tinhDo(p); } g.obstacles = []; g.nen.clear(); g.left = 1e9; p.safe = 1e9; let nhieu = 0, song = 0; const lan = new Map(); for (let k = 0; k < giay * 30; k++) { g.acc = -1e9; g.enemies = []; g.step(); const L = g.allies.filter((a) => !a.than); nhieu = Math.max(nhieu, L.length); for (const a of L) { lan.set(a.id, (lan.get(a.id) || 0) + 1 / 30); song = Math.max(song, lan.get(a.id)); } } return { nhieu, song, than: g.allies.filter((a) => a.than).length }; };
-  const a = chay(1, 25); assert.equal(a.nhieu, 1); assert.ok(a.song < 6.2, `sống ${a.song}`); const b = chay(5, 40); assert.equal(b.nhieu, 3); assert.ok(b.song > 9 && b.song < 10.5); assert.equal(chay(5, 40, 3).nhieu, 3, 'Sáo Xương cũng không vượt ba'); const c = chay(5, 40, 0, 1); assert.equal(c.nhieu, 3); assert.equal(c.than, 1, 'huyền thoại có một Tử Thần');
+  const a = chay(1, 25); assert.equal(a.nhieu, 1); assert.ok(a.song < 3.2, `sống ${a.song}`); const b = chay(5, 40); assert.ok(b.nhieu >= 2 && b.nhieu <= 3); assert.ok(b.song > 4.5 && b.song < 5.3); assert.ok(chay(5, 40, 3).nhieu <= 3, 'Sáo Xương cũng không vượt ba'); const c = chay(5, 40, 0, 1); assert.ok(c.nhieu >= 2 && c.nhieu <= 3); assert.equal(c.than, 1, 'huyền thoại có một Tử Thần');
 });
 
 test('mỗi vũ khí có tác dụng riêng', () => {

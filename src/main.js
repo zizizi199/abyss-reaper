@@ -73,7 +73,7 @@ function play(s) {
   van = phepDo || thuDot ? null : new SoVan(luu, s, tam, (i) => { sound.play('level'); hud.moNv(i); }); const minh = () => s.last?.players.find((p) => p.slot === s.slot);
   s.onCho = (c) => { hud.me = minh() || hud.me; hud.choHang(c, { mua: (i) => s.mua(i), doi: () => s.doiCho(), xong: () => s.xongCho() }); };
   for (const i of s.nen || []) view.nen.set(i, 1); view.onMon = (k) => hud.say(MON[k].ten, MON[k].mau); const baoKhung = () => { if (S === s) s.datKhung(...view.thayDuoc); else removeEventListener('resize', baoKhung); }; baoKhung(); addEventListener('resize', baoKhung);
-  view.onDo = (i) => { if (!hud.hang) hud.nhat(i); }; view.onQua = () => setTimeout(() => { if (S === s) chuyen.classList.add('hien'); }, 330); view.onThay = (i) => { if (van) luu.gap('quai', i); };
+  view.onDo = (i) => { if (!hud.hang) hud.nhat(i); }; view.onQua = () => setTimeout(() => { if (S === s) chuyen.classList.add('hien'); }, 580); view.onThay = (i) => { if (van) luu.gap('quai', i); };
   s.onEvents = (e, snap) => view.events(e, s, snap); s.onCards = (c) => { hud.cards(c, (i) => s.pick(i), { con: minh()?.doi || 0, goi: () => s.doiThe() }); }; view.onHurt = () => hud.hurt(); view.onFuse = (i) => hud.say(WEAPONS[Math.round(i)].name, WEAPONS[Math.round(i)].color);
   view.onWave = (n) => {
     over = false; hud.closeSheet(); hud.lobby(); if (n === 1) { view.foes.clear(); view.drops.clear(); view.nen.clear(); view.shots.clear(); view.ruong.clear(); if (view.khu) doiKhu(0); }
