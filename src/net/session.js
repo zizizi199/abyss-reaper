@@ -71,6 +71,7 @@ export class LocalSession extends Session {
   push() { this.snap(encodeSnap(this.game, this.game.events)); this.game.events = []; }
   pick(i) { this.game.pick(0, i); this.onCards(null); }
   doiThe() { this.game.doiThe(0); }
+  datKhung(a, b) { this.game.datKhung(0, a, b); }
   mua(i) { this.game.mua(0, i); }
   doiCho() { this.game.doiCho(0); }
   xongCho() { this.game.xongCho(0); }
@@ -93,7 +94,7 @@ export class OnlineSession extends Session {
       ws.onmessage = (e) => {
         if (typeof e.data !== 'string') { if (this.open) this.snap(e.data); return; }
         const m = JSON.parse(e.data);
-        if (m.t === 'hello') { this.slot = m.slot; this.setMap(m.seed); this.drops = m.drops; this.ruong = m.ruong; this.cong = m.cong; this.open = true; try { sessionStorage.setItem(key, m.token); } catch { /* bỏ qua */ } ok(this); }
+        if (m.t === 'hello') { this.slot = m.slot; this.setMap(m.seed); this.drops = m.drops; this.ruong = m.ruong; this.nen = m.nen; this.cong = m.cong; this.open = true; try { sessionStorage.setItem(key, m.token); } catch { /* bỏ qua */ } ok(this); }
         else if (m.t === 'roster') { this.names = new Map(m.list.map((p) => [p.slot, p.name])); this.host = m.host; this.roster = m.list; this.onRoster(m); }
         else if (m.t === 'cards') this.onCards(m.cards);
         else if (m.t === 'cho') this.onCho(m.cho);
@@ -110,6 +111,7 @@ export class OnlineSession extends Session {
   beat() { if (this.open) this.tickInput(); }
   pick(i) { this.say({ t: 'pick', i }); this.onCards(null); }
   doiThe() { this.say({ t: 'doi' }); }
+  datKhung(a, b) { this.say({ t: 'khung', a: Math.round(a * 10) / 10, b: Math.round(b * 10) / 10 }); }
   mua(i) { this.say({ t: 'mua', i }); }
   doiCho() { this.say({ t: 'doicho' }); }
   xongCho() { this.say({ t: 'xong' }); }

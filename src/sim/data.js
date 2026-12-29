@@ -73,12 +73,12 @@ export const WEAPON_MAX = 5; // vũ khí thường và huyền thoại đều c�
 export const O_VK = 6, O_TT = 6; // sáu ô vũ khí, sáu ô thuộc tính
 /** Sáu nhân vật: vũ khí khởi đầu và điểm riêng, theo bản Godot. */
 export const HEROES = [
-  { id: 'kael', name: 'Kael', title: 'Kiếm Sĩ Tro Tàn', weapon: 0, hp: 92, speed: 1, truyen: 'Bảy lần xuống vực, bảy lần bò lên từ tro. Lần này hắn xuống để đòi nợ.', color: '#ff8a3d' },
-  { id: 'seraphine', name: 'Seraphine', title: 'Pháp Sư Hư Không', weapon: 2, hp: 68, speed: 1.02, power: 1, orb: 1, no: 0.9, truyen: 'Nàng bán chiếc bóng của mình cho Hư Không, đổi lấy thứ quyền năng không ai dám gọi tên.', color: '#a45cff' },
-  { id: 'vesna', name: 'Vesna', title: 'Thợ Săn Huyết Nguyệt', weapon: 4, hp: 74, speed: 1.06, crit: 0.1, truyen: 'Người sống sót cuối cùng của ngôi làng dưới trăng máu. Nàng chưa từng bắn trượt hai lần.', color: '#e0304a' },
-  { id: 'morthis', name: 'Morthis', title: 'Kẻ Gọi Hồn', weapon: 6, hp: 84, speed: 1, truyen: 'Ông đổi mạng sống lấy một cái nhìn vào vực thẳm. Vực thẳm đã nhìn lại.', color: '#d9d2c0' },
-  { id: 'aldric', name: 'Aldric', title: 'Hiệp Sĩ Thánh Sa Ngã', weapon: 5, hp: 112, speed: 0.92, stats: { armor: 1 }, truyen: 'Vị thánh bị trục xuất, vẫn tin nhát búa của mình là lời phán xét.', color: '#ffe9a8' },
-  { id: 'khongten', name: 'Không Tên', title: 'Kẻ Gặt Vực Thẳm', weapon: 7, hp: 68, speed: 1.02, reap: true, truyen: 'Không ai còn nhớ tên hắn, kể cả những kẻ hắn đã gặt.', color: '#7dffb0' },
+  { id: 'kael', name: 'Kael', title: 'Kiếm Sĩ Tro Tàn', weapon: 0, hp: 50, speed: 1, truyen: 'Bảy lần xuống vực, bảy lần bò lên từ tro. Lần này hắn xuống để đòi nợ.', color: '#ff8a3d' },
+  { id: 'seraphine', name: 'Seraphine', title: 'Pháp Sư Hư Không', weapon: 2, hp: 42, speed: 1.02, power: 1, orb: 1, no: 0.9, truyen: 'Nàng bán chiếc bóng của mình cho Hư Không, đổi lấy thứ quyền năng không ai dám gọi tên.', color: '#a45cff' },
+  { id: 'vesna', name: 'Vesna', title: 'Thợ Săn Huyết Nguyệt', weapon: 4, hp: 44, speed: 1.06, crit: 0.1, truyen: 'Người sống sót cuối cùng của ngôi làng dưới trăng máu. Nàng chưa từng bắn trượt hai lần.', color: '#e0304a' },
+  { id: 'morthis', name: 'Morthis', title: 'Kẻ Gọi Hồn', weapon: 6, hp: 48, speed: 1, truyen: 'Ông đổi mạng sống lấy một cái nhìn vào vực thẳm. Vực thẳm đã nhìn lại.', color: '#d9d2c0' },
+  { id: 'aldric', name: 'Aldric', title: 'Hiệp Sĩ Thánh Sa Ngã', weapon: 5, hp: 58, speed: 0.92, stats: { armor: 1 }, truyen: 'Vị thánh bị trục xuất, vẫn tin nhát búa của mình là lời phán xét.', color: '#ffe9a8' },
+  { id: 'khongten', name: 'Không Tên', title: 'Kẻ Gặt Vực Thẳm', weapon: 7, hp: 42, speed: 1.02, reap: true, truyen: 'Không ai còn nhớ tên hắn, kể cả những kẻ hắn đã gặt.', color: '#7dffb0' },
 ];
 export const STATS = [
   { id: 'dmg', name: 'Lưỡi Tế', desc: '+14% sát thương', max: 5 },
@@ -97,6 +97,21 @@ export const STATS = [
 
 /** Cơ hội một con quái thường chết rơi ra tim. */
 export const TIM_ROI = 0.02;
+/** Vũ khí bậc I chỉ có chừng này sức, từ bậc II trở đi mới đủ. */
+export const BAC_1 = 0.8;
+/** Máu tối đa thêm theo cấp trong trận: tới cấp 25 (khoảng đợt 7) chưa được gì, sau đó mỗi cấp thêm 0,8. Đầu trận yếu, về sau cứng dần. */
+export const mauCap = (lv) => Math.floor(Math.max(0, lv - 25) * 0.8);
+/** Vật phẩm rơi trên sân: 0 hồn, 1 tim, 2–5 là bốn món hiếm chỉ có trong nến xanh. ti: tỉ lệ giữa bốn món; dai: giây tác dụng. */
+export const MON = [null, null,
+  { ten: 'Hồn Triệu', mo: 'Hút hết hồn trên sân', mau: '#6ff5cf', ti: 40, dai: 0 },
+  { ten: 'Chuông Diệt Hồn', mo: 'Giết sạch quái trong màn hình', mau: '#ffc85a', ti: 15, dai: 0 },
+  { ten: 'Đồng Hồ Ngưng', mo: 'Quái đứng im 4 giây', mau: '#a8ecff', ti: 20, dai: 4 },
+  { ten: 'Hơi Thở Rồng', mo: 'Phun lửa trước mặt 6 giây', mau: '#ff8a2a', ti: 25, dai: 6 },
+];
+/** Nến xanh: số ngọn mỗi đợt, và mỗi ngọn vỡ ra món hiếm hay tim với tỉ lệ nào; còn lại là hồn. */
+export const NEN = { dot: 4, trum: 2, hiem: 0.28, tim: 0.1 };
+/** Hướng máy quay nhìn xuống sân (radian), để biết con nào đang ở trong màn hình. */
+export const HUONG_MAY = Math.PI / 4;
 export const xpNeed = (lv) => Math.floor(4 + lv * 1.4);
 /** Vũ khí huyền thoại dùng vũ khí i làm nguyên liệu. */
 export const ghepVoi = (i) => { const k = WEAPONS.findIndex((w) => w.leg && (w.a === i || w.b === i)); return k < 0 ? null : { k, ban: WEAPONS[k].a === i ? WEAPONS[k].b : WEAPONS[k].a, can: STATS.findIndex((s) => s.id === WEAPONS[k].can) }; };
@@ -126,9 +141,9 @@ export const CHIEU = [
   { ten: 'Giờ Gặt', mo: 'Quái bỏ chạy, con gần chết bị gặt luôn', nap: 22, dai: 0.5, r: 4.5 },
 ];
 
-/** Sự kiện gửi kèm ảnh chụp trạng thái: số thứ tự dùng chung hai đầu. */
+/** Sự kiện gửi kèm ảnh chụp trạng thái: số thứ tự dùng chung hai đầu. Mỗi số trong gói tin tối đa 327, nên sát thương lên quái (HURT_E) gửi đi đã chia 100. */
 export const EV = {
   SWING: 1, HURT_E: 2, KILL: 3, HURT_P: 4, DROP: 6, TAKE: 7, SHOT: 8, SHOT_END: 9, RING: 10, WARN: 11, BOLT: 12, ZAP: 13,
   LEVEL: 14, WAVE: 15, DOWN: 16, REVIVE: 17, SLAM: 18, BOSS: 19, CLEAR: 20, BOLT_END: 21, BLOCK: 22, HEAL: 23, LINE: 24, CAST: 25, NOVA: 26, CALL: 27, KHE: 28, BURST: 29, FUSE: 30, ZONE: 31, SPIKE: 32, METEOR: 33,
-  CHIEU: 34, CHIEU_NO: 35, BAY: 36, BAY_NO: 37, TIA: 38, HO: 39, AN: 40, LO: 41, KEO: 42, HOA: 43, KHU: 44, RUONG: 45, RUONG_MO: 46, CONG: 47, QUA: 48, DO: 49, HON: 50, PHAN: 51,
+  CHIEU: 34, CHIEU_NO: 35, BAY: 36, BAY_NO: 37, TIA: 38, HO: 39, AN: 40, LO: 41, KEO: 42, HOA: 43, KHU: 44, RUONG: 45, RUONG_MO: 46, CONG: 47, QUA: 48, DO: 49, HON: 50, PHAN: 51, NEN: 52, MON: 53,
 };

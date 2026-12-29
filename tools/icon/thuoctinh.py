@@ -69,8 +69,27 @@ def binhmau():  # Bình Máu ở Chợ
     d = hai('a', '#ff8c96', '#dc2340') + hai('b', '#e2f1fa', '#a9c4d8') + hai('c', '#d9a86c', '#9a6636')
     return khung(d, P('M40,18 H60 V38 L76,54 V86 L70,93 H30 L24,86 V54 L40,38Z', 'url(#b)') + P('M37,6 h26 v13 h-26Z', 'url(#c)'),
                  P('M31,52 C40,46 44,58 52,53 C60,48 64,53 69,52 V84 L66,87 H34 L31,84Z', 'url(#a)') + P('M50,58 C55,66 60,69 60,75 a10,8 0 0 1 -20,0 C40,69 45,66 50,58Z', '#5a0a1c') + N('M37,22h26', 3, T))
+def mon2():  # Hồn Triệu: cầu hồn xoáy trên vuốt bạc
+    d = hai('a', '#a8ffe8', '#1fb795') + hai('b', '#e6e0f4', '#9a90b8')
+    vuot = 'M20,92 L26,80 C12,70 10,54 14,40 C22,56 30,64 40,70 H60 C70,64 78,56 86,40 C90,54 88,70 74,80 L80,92Z'
+    return khung(d, P(tron(50, 42, 33), 'url(#a)') + P(vuot, 'url(#b)'), N('M50,42 C50,36 58,36 59,43 C60,53 45,55 40,46 C35,34 48,24 60,28 C71,32 74,42 70,52', 4.6, '#0b4a44') + N('M50,42 C50,36 58,36 59,43', 4.6, '#f4fffb') + N('M30,80 H70', 3, T))
+def mon3():  # Chuông Diệt Hồn
+    d = hai('a', '#ffe59a', '#dd9620') + hai('b', '#fff3dc', '#cdb48c')
+    return khung(d, P(tron(50, 13, 9) + 'M54,13a4,4 0 1 0 -8,0a4,4 0 1 0 8,0Z', 'url(#a)', 'fill-rule="evenodd"') + P('M50,20 C72,20 74,44 76,58 C77,68 84,72 90,78 H10 C16,72 23,68 24,58 C26,44 28,20 50,20Z', 'url(#a)') + P(tron(50, 86, 9), 'url(#b)'),
+                 N('M13,78 H87', 3.4, T) + N('M27,38 H73', 3, T) + P('M50,43 C40,43 37,50 38,56 C39,60 42,60 43,62 V68 H57 V62 C58,60 61,60 62,56 C63,50 60,43 50,43Z', 'url(#b)', f'stroke="{T}" stroke-width="2.6"') + P('M41,53 l7,2 l-2,4 l-4,-1Z M59,53 l-7,2 l2,4 l4,-1Z', T) + N('M68,22 L62,31 L69,36', 3, T))
+def mon4():  # Đồng Hồ Ngưng: đồng hồ quả quýt đóng băng
+    d = hai('a', '#cfe4f4', '#6f9cc4') + hai('b', '#f4fcff', '#c6e2f2') + hai('c', '#e4fbff', '#6fd0f4')
+    bang = 'M8,60 L20,52 L24,74 L14,96 L4,80Z M92,56 L80,52 L74,78 L86,98 L97,78Z M30,82 L42,74 L46,99 L34,98Z M56,76 L68,82 L62,99 L54,96Z'
+    return khung(d, P('M43,2 h14 v13 h-14Z', 'url(#a)') + P(tron(50, 50, 38), 'url(#a)') + P(tron(50, 50, 28), 'url(#b)') + P(bang, 'url(#c)'),
+                 N(tron(50, 50, 28), 3, T) + N('M50,50 V30 M50,50 L62,56', 4.6, T) + N('M50,26v1M74,50h1M25,50h1', 4, T) + P(bang, 'url(#c)', f'stroke="{T}" stroke-width="3" stroke-linejoin="round"') + P(tron(50, 50, 3.4), '#e8323f'))
+def mon5():  # Hơi Thở Rồng: đầu rồng phun lửa
+    d = hai('a', '#ff8a6a', '#b8243a', 0, 0, 0, 100, .42) + hai('b', '#ffe07a', '#ff8a1e', 0, 0, 0, 100, .66) + hai('c', '#fff0d0', '#d9b98c')
+    dau = 'M6,58 C4,34 18,20 38,20 L58,24 L82,34 L84,44 L66,46 L46,50 L62,58 L58,66 L40,68 C36,80 28,90 12,94 C16,82 8,72 6,58Z'
+    lua = 'M54,54 C66,50 78,50 97,40 C94,52 98,58 94,66 C98,74 90,86 78,92 C80,84 74,82 68,84 C70,76 62,68 54,64Z'
+    return khung(d, P('M30,24 C22,18 18,10 20,2 C28,10 38,12 48,22Z M14,34 C6,28 2,20 2,12 C10,18 18,20 26,24Z', 'url(#c)') + P(lua, 'url(#b)') + P(dau, 'url(#a)'),
+                 P('M34,34 L50,38 L44,44 L36,42Z', '#ffe45a', f'stroke="{T}" stroke-width="2.6"') + P('M42,36 l3,1 l-1,6 l-3,-1Z', T) + N('M74,37l2,1', 4, T) + N('M46,50 L62,46 L66,46', 3, T) + P('M70,46 l3,7 l4,-8Z M58,48 l3,6 l4,-7Z', '#fff4e0', f'stroke="{T}" stroke-width="1.6"') + P('M66,62 C76,60 84,58 88,56 C86,66 84,74 78,78 C78,70 72,66 66,62Z', '#fff3b0') + N('M14,52c4,2 8,2 12,0M14,64c5,2 9,2 14,0', 3, T))
 if __name__ == '__main__':
     ra = sys.argv[1]
-    for f in (s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, binhmau):
+    for f in (s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, binhmau, mon2, mon3, mon4, mon5):
         im = Image.open(io.BytesIO(cairosvg.svg2png(f().encode(), output_width=640))).convert('RGBA').resize((160, 160), Image.LANCZOS)
         im.save(f'{ra}/{f.__name__}.webp', quality=92, method=6)

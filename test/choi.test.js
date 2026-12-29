@@ -50,6 +50,31 @@ test('tim rơi thưa: quanh 2% số quái thường', () => {
   for (let i = 0; i < 4000; i++) { const e = g.spawn(E.YEUTINH, 5, 5); e.state = ST.MOVE; g.hurtEnemy(e, 1e6, p, 0, 1, 0); g.enemies = []; g.drops.clear(); } assert.ok(tim > 45 && tim < 120, `rơi ${tim} tim`);
 });
 
+test('đầu trận: máu quanh 50, vũ khí bậc I yếu hơn bậc II', () => {
+  for (let i = 0; i < 6; i++) { const g = new Game({ seed: 1 }), p = g.addPlayer(0, 'a', i); assert.ok(p.maxHp >= 42 && p.maxHp <= 58, `${p.H.name} ${p.maxHp}`); }
+  const g = new Game({ seed: 1 }), p = g.addPlayer(0, 'a'); g.level = 24; g.gain(0); g.xp = 1e3; g.gain(0); assert.ok(g.level > 25); assert.equal(p.maxHp, 50 + Math.floor((g.level - 25) * 0.8), 'máu thêm theo cấp từ cấp 25');
+  const danh = (bac) => { const g = new Game({ seed: 4 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); g.crit = () => 0; g.R = () => 0.5; p.weapons[0] = bac; const e = g.spawn(E.LINH, p.x, p.z + 1.5); e.state = ST.STUN; e.dur = 99; const hp = e.hp; for (let k = 0; k < 20 && e.hp === hp; k++) g.stepWeapons(TICK); return hp - e.hp; };
+  assert.equal(danh(1), 20); assert.equal(danh(2), 34);
+});
+
+test('số sát thương lớn đi qua gói tin không bị cắt', () => {
+  const g = new Game({ seed: 2 }); g.addPlayer(0, 'a'); g.start(); const e = g.spawn(E.LINH, 3, 3); e.state = ST.MOVE; e.hp = e.maxHp = 1e6; g.events = []; g.hurtEnemy(e, 8765, g.players.get(0), 0, 1, 0); const v = decodeSnap(encodeSnap(g, g.events)).events.find((q) => q[0] === EV.HURT_E); assert.equal(Math.round(v[4] * 100), 8765);
+});
+
+test('nến xanh: mỗi đợt 4 ngọn, chạm vào thì vỡ ra đồ', () => {
+  const g = new Game({ seed: 3 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); p.safe = 1e9; g.enemies = []; g.left = 1e9; g.acc = -1e9; assert.equal(g.nen.size, 4);
+  const [i] = g.nen, o = g.obstacles[i]; assert.equal(o.kind, 'candle'); p.x = o.x + 0.7; p.z = o.z; g.step(); assert.ok(!g.nen.has(i)); assert.ok(g.drops.size > 0); assert.ok(g.events.some((e) => e[0] === EV.NEN && e[1] === i && e[4] === 0));
+  let hiem = 0; for (let k = 0; k < 3000; k++) { g.drops.clear(); g.voNen(i, o); hiem += [...g.drops.values()].filter((d) => d.kind > 1).length; } assert.ok(hiem > 700 && hiem < 980, `${hiem} món hiếm trên 3000 ngọn`);
+});
+
+test('bốn món hiếm: hút hồn, chuông trong màn hình, ngưng thời gian, phun lửa', () => {
+  const san = () => { const g = new Game({ seed: 6 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); p.safe = 1e9; p.x = p.z = 0; g.obstacles = []; g.nen.clear(); g.enemies = []; g.left = 1e9; g.acc = -1e9; p.weapons = p.weapons.map(() => 0); return { g, p, di: (n) => { for (let k = 0; k < n; k++) { g.acc = -1e9; g.pending = 0; g.step(); } } }; };
+  { const { g, p, di } = san(); for (let k = 0; k < 5; k++) g.drop(0, 12, k); g.drop(1, 12, 9); g.dungMon(p, 2); di(60); assert.deepEqual([...g.drops.values()].map((d) => d.kind), [1], 'hút hết hồn, tim để lại'); }
+  { const { g, p } = san(); g.datKhung(0, 6, 8); const R = Math.SQRT1_2, trong = [g.spawn(E.YEUTINH, 5 * R, -5 * R), g.spawn(E.SONGSINH, 7 * R, 7 * R), g.spawn(E.CHUOT, 0, 0)], ngoai = [g.spawn(E.YEUTINH, 7 * R, -7 * R), g.spawn(E.YEUTINH, -9 * R, -9 * R)], b = g.spawn(E.CHUONG, 0, 3); b.state = ST.MOVE; const n = g.enemies.length; g.dungMon(p, 3); assert.ok(trong.every((e) => !e.alive), 'trong màn hình chết hết'); assert.ok(ngoai.every((e) => e.alive && e.hp === e.maxHp), 'ngoài màn hình vẫn sống'); assert.equal(g.enemies.length, n, 'không tách thêm con'); assert.equal(b.hp, b.maxHp * 0.95); }
+  { const { g, p, di } = san(), e = g.spawn(E.YEUTINH, 4, 0); e.state = ST.MOVE; g.dungMon(p, 4); di(110); assert.equal(e.x, 4); di(40); assert.ok(e.x < 3.9, 'hết giờ lại đi'); }
+  { const { g, p, di } = san(); p.face = 0; const a = g.spawn(E.LINH, 0, 3), s = g.spawn(E.LINH, 0, -3); a.state = s.state = ST.STUN; a.dur = s.dur = 99; g.dungMon(p, 5); di(30); assert.ok(a.hp < a.maxHp, 'trước mặt cháy'); assert.equal(s.hp, s.maxHp, 'sau lưng không sao'); assert.ok(p.lua > 4 && p.lua < 6); }
+});
+
 test('co-op: gục được đồng đội cứu, cả đội gục mới thua', () => {
   const g = new Game({ seed: 1, online: true }); g.addPlayer(0, 'a'); g.addPlayer(1, 'b'); g.start(); const [a, b] = [g.players.get(0), g.players.get(1)]; g.acc = -1e9; g.left = 1e9;
   g.hurtPlayer(a, 999, 0, 0); assert.ok(a.down); b.safe = 1e9; b.x = a.x + 1; b.z = a.z; steps(g, 100); assert.ok(!a.down && a.hp > 0);
@@ -134,7 +159,7 @@ test('Chợ: mua trừ hồn, không đủ thì không mua được, đổi hàn
 test('thánh vật và Điện Thờ đổi đúng chỉ số, đi qua gói tin', async () => {
   const { THANH_VAT, THO, sachTho, dongDo } = await import('../src/sim/thanhvat.js'); assert.equal(THANH_VAT.length, 22); assert.equal(THO.length, 15); assert.deepEqual(sachTho([99, -3, 'x']).slice(0, 3), [10, 0, 0]); THANH_VAT.forEach((_, i) => { for (const [t] of dongDo(i)) assert.ok(!/NaN|undefined/.test(t), t); });
   const g = new Game({ seed: 5 }), L = THO.map(() => 0); L[0] = 10; L[12] = 2; L[13] = 1; L[14] = 1; g.addPlayer(0, 'a', 0, L); g.start(); const p = g.players.get(0); assert.equal(p.maxHp, Math.round(p.H.hp * 1.2)); assert.equal(p.weapons[0], 2); assert.equal(p.doi, 2);
-  g.nhanDo(p, 10); assert.equal(p.maxHp, Math.round((p.H.hp + 25) * 1.2)); const l0 = g.power(p); g.nhanDo(p, 1); assert.ok(g.power(p) > l0); g.nhanDo(p, 20); p.hp = 5; p.safe = 0; g.hurtPlayer(p, 99, 0, 0); assert.ok(!p.down && p.hp > 50, 'Lông Phượng cứu một lần'); p.safe = 0; p.hp = 5; g.hurtPlayer(p, 99, 0, 0); assert.ok(!p.down, 'Chết Hụt cứu một lần'); p.safe = 0; p.hp = 5; g.hurtPlayer(p, 99, 0, 0); assert.ok(p.down);
+  g.nhanDo(p, 10); assert.equal(p.maxHp, Math.round((p.H.hp + 25) * 1.2)); const l0 = g.power(p); g.nhanDo(p, 1); assert.ok(g.power(p) > l0); g.nhanDo(p, 20); p.hp = 5; p.safe = 0; g.hurtPlayer(p, 99, 0, 0); assert.ok(!p.down && p.hp >= p.maxHp * 0.45, 'Lông Phượng cứu một lần'); p.safe = 0; p.hp = 5; g.hurtPlayer(p, 99, 0, 0); assert.ok(!p.down, 'Chết Hụt cứu một lần'); p.safe = 0; p.hp = 5; g.hurtPlayer(p, 99, 0, 0); assert.ok(p.down);
   p.hon = 321; const s = decodeSnap(encodeSnap(g, [])).players[0]; assert.deepEqual(s.rel, p.rel); assert.equal(s.hon, 321); assert.equal(s.doi, 2); g.pending = 1; g.deal(); assert.ok(g.doiThe(0)); assert.equal(p.doi, 1);
 });
 
@@ -143,7 +168,7 @@ test('chọn xong thánh vật thì cổng trồi lên ngay, không chờ hết 
 });
 
 test('bảy loại quái mới: mỗi con ra đúng chiêu của nó', () => {
-  const san = (type, dx = 0, dz = 3) => { const g = new Game({ seed: 11 }); g.addPlayer(0, 'a', 1); g.start(); g.obstacles = []; g.left = 1e9; const p = g.players.get(0); p.weapons = p.weapons.map(() => 0); p.x = p.z = 0; const e = g.spawn(type, dx, dz); e.state = ST.MOVE; e.cd = 0; e.face = Math.PI; return { g, p, e, di: (s, xong = () => false) => { for (let k = 0; k < s * 30 && !xong(); k++) { g.acc = -1e9; g.step(); } } }; };
+  const san = (type, dx = 0, dz = 3) => { const g = new Game({ seed: 11 }); g.addPlayer(0, 'a', 1); g.start(); g.obstacles = []; g.nen.clear(); g.left = 1e9; const p = g.players.get(0); p.weapons = p.weapons.map(() => 0); p.x = p.z = 0; const e = g.spawn(type, dx, dz); e.state = ST.MOVE; e.cd = 0; e.face = Math.PI; return { g, p, e, di: (s, xong = () => false) => { for (let k = 0; k < s * 30 && !xong(); k++) { g.acc = -1e9; g.step(); } } }; };
   { const { g, p, e, di } = san(E.CHUOT); const b = g.spawn(E.CHUOT, 1, 4), xa = g.spawn(E.CHUOT, 14, 0); b.state = xa.state = ST.MOVE; g.hurtEnemy(e, 1e6, p, 0, 1, 0); assert.ok(b.dien > g.time && b.skill === 1, 'con cạnh nổi điên'); assert.ok(!xa.dien); b.x = 16; b.cd = 9; di(3.2); assert.equal(b.skill, 0); }
   { const { g, p, di } = san(E.NHEN, 0, 5); di(4, () => g.hos.some((h) => h.luoi)); assert.ok(g.hos.some((h) => h.luoi), 'nhả lưới'); const h = g.hos[0]; h.cho = 0; p.x = h.x; p.z = h.z; const v = p.speed, hp = p.hp; di(0.2); assert.ok(Math.abs(p.speed - v * 0.6) < 0.01, 'dính lưới đi chậm'); assert.equal(p.hp, hp, 'lưới không gây sát thương'); g.hos = []; di(0.4); assert.ok(Math.abs(p.speed - v) < 0.01); }
   { const { p, e, di } = san(E.BANTAY, 0, 5); di(3, () => p.giu > 0); assert.ok(p.giu > 0 && Math.hypot(e.x, e.z) < 1.5, 'trồi lên dưới chân và giữ lại'); di(0.1); assert.equal(p.speed, 0); di(0.8); assert.ok(p.speed > 3); }

@@ -160,6 +160,6 @@ export function buildArena(obstacles, seed, view, gl, khu = 0) {
       fragmentShader: `precision highp float; ${HASH_TOON} uniform sampler2D uGrain; in vec3 vP; out vec4 o; void main(){ vec2 p = vP.xz; float t = uTime * .35; vec2 w = vec2(texture(uGrain, p * .12 + t * .03).r, texture(uGrain, p * .12 + vec2(.4, .7) - t * .025).r) * .3; float n = texture(uGrain, p * .2 + w + vec2(t * .02, 0.)).r * .7 + texture(uGrain, p * .43 - w + vec2(0., t * .04)).r * .3 + .03;
         vec3 c = vec3(${a}); c = mix(c, vec3(${b}), smoothstep(.36, .40, n)); c = mix(c, vec3(${d}), smoothstep(.52, .55, n)); c = mix(c, vec3(${e}), smoothstep(.68, .70, n)); o = vec4(srgb(c), 1.); }` })));
   }
-  root.userData.wicks = obstacles.flatMap((o) => o.wicks || []); root.userData.pools = pools;
+  root.userData.wicks = obstacles.flatMap((o) => o.wicks || []); root.userData.pools = pools; root.userData.nen = obstacles.map((o) => (o.kind === 'candle' ? { x: o.x, z: o.z } : null));
   return root;
 }

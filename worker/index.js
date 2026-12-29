@@ -49,7 +49,7 @@ export class Room extends DurableObject {
       seat = { slot, token: crypto.randomUUID(), name }; this.seats.set(slot, seat); this.game.addPlayer(slot, name, hero, L);
     }
     seat.ws = ws; seat.gone = 0; seat.budget = 60; seat.at = Date.now(); const p = this.game.players.get(seat.slot); p.online = true; p.queue = [];
-    ws.send(JSON.stringify({ t: 'hello', slot: seat.slot, token: seat.token, seed: this.game.seed, drops: [...this.game.drops.values()].map((d) => [d.id, d.kind, d.x, d.z]), ruong: this.game.ruong.filter((r) => !r.xong).map((r) => [r.id, r.x, r.z, r.dac]), cong: this.game.cong && [this.game.khu + 1, this.game.cong.x, this.game.cong.z] }));
+    ws.send(JSON.stringify({ t: 'hello', slot: seat.slot, token: seat.token, seed: this.game.seed, drops: [...this.game.drops.values()].map((d) => [d.id, d.kind, d.x, d.z]), ruong: this.game.ruong.filter((r) => !r.xong).map((r) => [r.id, r.x, r.z, r.dac]), nen: [...this.game.nen], cong: this.game.cong && [this.game.khu + 1, this.game.cong.x, this.game.cong.z] }));
     if (p.cards) ws.send(JSON.stringify({ t: 'cards', cards: p.cards })); if (p.cho) ws.send(JSON.stringify({ t: 'cho', cho: this.game.xemCho(seat.slot) }));
     ws.addEventListener('message', (e) => this.message(seat, ws, e.data));
     const bye = () => { if (seat.ws !== ws) return; seat.ws = null; seat.gone = Date.now(); const q = this.game?.players.get(seat.slot); if (q) q.online = false; this.roster(); };
@@ -68,6 +68,7 @@ export class Room extends DurableObject {
     if (m.t === 'ping' && Number.isFinite(m.at)) ws.send(JSON.stringify({ t: 'pong', at: m.at }));
     else if (m.t === 'pick' && Number.isInteger(m.i)) this.game.pick(seat.slot, m.i);
     else if (m.t === 'mua' && Number.isInteger(m.i)) this.game.mua(seat.slot, m.i);
+    else if (m.t === 'khung' && Number.isFinite(m.a) && Number.isFinite(m.b)) this.game.datKhung(seat.slot, m.a, m.b);
     else if (m.t === 'doi') this.game.doiThe(seat.slot);
     else if (m.t === 'doicho') this.game.doiCho(seat.slot);
     else if (m.t === 'xong') this.game.xongCho(seat.slot);

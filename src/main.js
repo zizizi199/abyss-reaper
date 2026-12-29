@@ -2,7 +2,7 @@
 import { Sound } from './audio/audio.js';
 import { View } from './gfx/view.js';
 import { LocalSession, OnlineSession } from './net/session.js';
-import { ENEMIES, HEROES, KHU, TRUM_DOT, WEAPONS, khuCua } from './sim/data.js';
+import { ENEMIES, HEROES, KHU, MON, TRUM_DOT, WEAPONS, khuCua } from './sim/data.js';
 import { buildMap } from './sim/map.js';
 import { Luu, SoVan } from './luu.js';
 import { MayLuu } from './mayluu.js';
@@ -28,7 +28,7 @@ const press = (fn) => () => { sound.play('click'); fn(); }, nvCu = () => { const
 const fill = el('i'), boot = el('div.mo.mo1', {}, el('div.khung', {}, logo(), el('div.tai', { role: 'progressbar', 'aria-label': 'Đang tải' }, fill))); canhNen(true); root.append(boot); let cheNen = true; // cảnh nền che kín sân: khỏi vẽ 3D phía sau
 try {
   await Promise.all([document.fonts.load('700 40px "Grenze Gotisch"', '0123 Đợt'), document.fonts.load('600 18px Grenze', 'Đợt')]);
-  const v = new View(canvas, sound, store); hud.net = { doc: () => 3 - v.muc, ghi: (k) => v.dat(3 - k) }; await v.tai(base, (k) => { fill.style.width = `${k * 88}%`; }); v.arena(sanCho(), 20261227); fill.style.width = '94%'; await v.lamNong(); view = v; boot.remove(); if (__ONLINE__ && ask.get('phong')) chonCungBan(); else home(); v.taiSau();
+  const v = new View(canvas, sound, store); hud.net = { doc: () => 3 - v.muc, ghi: (k) => v.dat(3 - k) }; await v.tai(base, (k) => { fill.style.width = `${k * 88}%`; }); v.arena(sanCho(), 20261227); v.taiMon((i) => art('mon' + i)); fill.style.width = '94%'; await v.lamNong(); view = v; boot.remove(); if (__ONLINE__ && ask.get('phong')) chonCungBan(); else home(); v.taiSau();
 } catch (e) { boot.firstChild.append(el('p.loi', {}, `${e.message}. Tải lại trang để thử lại.`)); throw e; }
 
 function sanCho() { return buildMap(20261227).filter((o) => Math.hypot(o.x, o.z) > 9); } // màn chọn: quanh nhân vật để trống, không có cột che
@@ -45,7 +45,7 @@ function home() {
   menu = menuChinh(root, luu, [
     ['Bắt đầu', press(chonMotMinh), null, true], __ONLINE__ ? ['Chơi cùng bạn', press(() => chonCungBan())] : null,
     ['Điện Thờ', press(() => dienTho(root, luu, sound, lai)), el('span.xu', {}, el('i'), xuMenu)], ['Sổ tay', press(() => soTay(root, luu, sound, () => {}))],
-    ['Cách chơi', press(() => tam_('Cách chơi', el('div.cach', {}, el('p', {}, el('b', {}, 'Đi: '), 'W A S D, phím mũi tên, hoặc kéo ngón tay trên màn hình. Vũ khí tự đánh.'), el('p', {}, el('b', {}, 'Chiêu: '), 'Space, chuột phải, hoặc nút tròn khi vòng đã đầy.'), hud.congThuc())))],
+    ['Cách chơi', press(() => tam_('Cách chơi', el('div.cach', {}, el('p', {}, el('b', {}, 'Đi: '), 'W A S D, phím mũi tên, hoặc kéo ngón tay trên màn hình. Vũ khí tự đánh.'), el('p', {}, el('b', {}, 'Chiêu: '), 'Space, chuột phải, hoặc nút tròn khi vòng đã đầy.'), el('p', {}, el('b', {}, 'Nến xanh: '), 'chạm vào hoặc đánh vỡ để lấy đồ.'), el('div.mon_', {}, ...MON.map((m, i) => m && el('div', { style: { '--m': m.mau } }, el('img', { src: art('mon' + i), alt: '' }), el('b', {}, m.ten), el('span', {}, m.mo)))), hud.congThuc())))],
     ['Cài đặt', press(() => tam_('Cài đặt', hud.volumes(), [['Đo độ mượt', doMuot], ...(may ? [['Chuyển máy', () => chuyenMay(root, may, sound, lai)]] : [])]))],
   ]);
 }
@@ -71,10 +71,11 @@ function play(s) {
   for (const [id, x, z, dac] of s.ruong || []) view.ruong.set(id, { x, z, dac, t: 1, mo: -1, cham: true }); if (s.cong) view.cong = { khu: s.cong[0], x: s.cong[1], z: s.cong[2], t: 3 };
   van = phepDo || thuDot ? null : new SoVan(luu, s, tam, (i) => { sound.play('level'); hud.moNv(i); }); const minh = () => s.last?.players.find((p) => p.slot === s.slot);
   s.onCho = (c) => { hud.me = minh() || hud.me; hud.choHang(c, { mua: (i) => s.mua(i), doi: () => s.doiCho(), xong: () => s.xongCho() }); };
+  for (const i of s.nen || []) view.nen.set(i, 1); view.onMon = (k) => hud.say(MON[k].ten, MON[k].mau); const baoKhung = () => { if (S === s) s.datKhung(...view.thayDuoc); else removeEventListener('resize', baoKhung); }; baoKhung(); addEventListener('resize', baoKhung);
   view.onDo = (i) => { if (!hud.hang) hud.nhat(i); }; view.onQua = () => setTimeout(() => { if (S === s) chuyen.classList.add('hien'); }, 330); view.onThay = (i) => { if (van) luu.gap('quai', i); };
   s.onEvents = (e, snap) => view.events(e, s, snap); s.onCards = (c) => { hud.cards(c, (i) => s.pick(i), { con: minh()?.doi || 0, goi: () => s.doiThe() }); }; view.onHurt = () => hud.hurt(); view.onFuse = (i) => hud.say(WEAPONS[Math.round(i)].name, WEAPONS[Math.round(i)].color);
   view.onWave = (n) => {
-    over = false; hud.closeSheet(); hud.lobby(); if (n === 1) { view.foes.clear(); view.drops.clear(); view.shots.clear(); view.ruong.clear(); if (view.khu) doiKhu(0); }
+    over = false; hud.closeSheet(); hud.lobby(); if (n === 1) { view.foes.clear(); view.drops.clear(); view.nen.clear(); view.shots.clear(); view.ruong.clear(); if (view.khu) doiKhu(0); }
     const T = TRUM_DOT[n], dau = n > 1 && khuCua(n) !== khuCua(n - 1); hud.say(T !== undefined ? ENEMIES[T].name : dau ? KHU[khuCua(n)].ten : `Đợt ${n}`, T !== undefined ? '#ff9a6a' : dau ? '#ffc85a' : ''); sound.mood = T !== undefined ? 'boss' : 'fight';
   };
   const doiKhu = (k) => { view.khu = k; view.arena(s.obstacles, s.seed, k); view.framed = false; chuyen.classList.remove('hien'); };

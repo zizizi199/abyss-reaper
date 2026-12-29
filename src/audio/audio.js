@@ -34,6 +34,9 @@ export class Sound {
     if (!this.ctx || this.ctx.state !== 'running') return; const now = this.ctx.currentTime, gap = { hit: 0.045, kill: 0.06, take: 0.04, bolt: 0.08, shot: 0.07 }[n] || 0.02; if (now - (this.last[n] || -1) < gap) return; this.last[n] = now; const r = 0.92 + Math.random() * 0.16;
     switch (n) {
       case 'swing': this.hiss(0.16, 900 * r, 3400 * r, { q: 1.3, vol: 0.32 * v, a: 0.03 }); this.tone(1900 * r, 700, 0.09, { type: 'triangle', vol: 0.04 * v }); break;
+      case 'vo': this.hiss(0.22, 3800 * r, 900, { q: 2, vol: 0.26 }); [84, 91].forEach((k, i) => this.tone(mid(k), mid(k), 0.28, { type: 'triangle', vol: 0.09, at: i * 0.05, wet: 0.3 })); break;
+      case 'ngung': this.tone(900, 90, 0.9, { type: 'triangle', vol: 0.2, wet: 0.5 }); for (let i = 0; i < 6; i++) this.tone(2100 - (i % 2) * 500, 1500, 0.04, { type: 'square', vol: 0.05, at: 0.25 + i * 0.6, wet: 0.2 }); break;
+      case 'lua': this.hiss(0.3, 900 * r, 300, { vol: 0.22 * v, a: 0.05 }); break;
       case 'hit': this.tone(210 * r, 70, 0.1, { type: 'triangle', vol: 0.34 * v }); this.hiss(0.06, 2600 * r, 900, { vol: 0.22 * v }); break;
       case 'kill': this.hiss(0.28, 1500 * r, 260, { vol: 0.24 * v, wet: 0.15 }); this.tone(160 * r, 48, 0.2, { type: 'sawtooth', vol: 0.12 * v }); break;
       case 'hurt': this.tone(150, 55, 0.24, { type: 'sawtooth', vol: 0.3 * v }); this.hiss(0.14, 700, 200, { vol: 0.4 * v }); break;
