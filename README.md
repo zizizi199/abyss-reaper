@@ -31,7 +31,7 @@ Tay cầm: cần trái để đi, nút A ra chiêu.
 - **Hồn** nhặt từ quái, tiêu ở **Chợ** sau đợt 2, 4, 7, 11, 14, 18, 22, 26, 29: thánh vật, bình máu, mài vũ khí, đổi hàng.
 - **Rương thường** rơi giữa đợt 3, 6, 10, 13, 17, 21, 25, 28. **Rương trùm** phải mở mới đi tiếp, chọn 1 trong 3 thánh vật.
 - **Cổng** trồi lên sau trùm cuối mỗi khu (đợt 8, 15, 23). Bước vào là sang khu mới.
-- **Màn đầu** có Bắt đầu, Chơi cùng bạn, Điện Thờ, Sổ tay, Cách chơi, Cài đặt. Lúc đầu chỉ có Kael; năm người còn lại tự mở theo thành tích (`src/mokhoa.js`): Seraphine sống qua đợt 5, Vesna hạ 3.000 quái, Morthis sống qua đợt 15, Aldric nhặt đủ 15 loại thánh vật, Không Tên phá đảo một lần. Thứ chưa mở hoặc chưa nhặt hiện `??`. Ván mở bằng `?dot=` để thử thì không tính thành tích.
+- **Màn đầu** có Bắt đầu, Chơi cùng bạn, Điện Thờ, Sổ tay, Cách chơi, Cài đặt. Lúc đầu chỉ có Kael; năm người còn lại tự mở theo thành tích (`src/mokhoa.js`): Seraphine sống qua đợt 5, Vesna hạ 3.000 quái, Morthis sống qua đợt 15, Aldric nhặt đủ 15 loại thánh vật, Vô Danh phá đảo một lần. Thứ chưa mở hoặc chưa nhặt hiện `??`. Ván mở bằng `?dot=` để thử thì không tính thành tích.
 - **Xu Cổ** giữ lại sau ván, dâng ở **Điện Thờ** ngoài màn đầu. Xu, cấp Điện Thờ và Sổ tay cất trong trình duyệt; bản có nối API thì đồng bộ thêm lên máy chủ và chuyển được sang máy khác bằng nút "Chuyển máy".
 
 Số liệu nằm cả ở `src/sim/thanhvat.js`: 22 thánh vật, 15 món Điện Thờ, giá, đợt mở Chợ, đợt rơi rương.

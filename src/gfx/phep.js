@@ -195,8 +195,18 @@ export class Phep {
   goiHon(x, z, r, dai) { this.them(dai, (u, t) => { const m = Math.min(1, t * 4, (dai - t) * 3); this.dat(K.AN, x, z, r * 0.6, M.hon, 0.8 * m, { q: 0.6, w: 5, seed: 1.4, op: 0.1 }); this.dat(K.XOAY, x, z, r * 0.7, M.hon, 0.45 * m, { q: 0.4, w: 3, seed: -1, op: 0.05 }); }); }
   /** Aldric: vòng thánh dựng tường ánh sáng. */
   vongThanh(x, z, r, dai) { this.them(dai, (u, t) => { const m = Math.min(1, t * 6, (dai - t) * 3); this.dat(K.AN, x, z, r * 1.06, M.thanh, m, { q: 0.6, w: 4, seed: 0.2, op: 0.15 }); this.dat(K.AN, x, z, r * 0.6, M.thanh, 0.7 * m, { q: 0.6, w: 6, seed: 2.2, op: 0.05 }); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + t * 0.5; this.dung(K.COT, x + Math.sin(a) * r, 0, z + Math.cos(a) * r, 0.42, 2.1 + 0.25 * Math.sin(t * 5 + i), M.thanh, 0.75 * m, { q: 0, op: 0, seed: i } ); } this.cao.put(K.CHEM, x, 1.1, z, r * 1.05, M.thanh, 0.7 * m, { flat: 1, rot: t * 3, w: 2.6, q: 0.36, op: 0.05, seed: 1 }); }); this.bua(x, z, r * 0.9, 0.02); }
-  /** Không Tên: lưỡi hái khổng lồ quét cả vùng. */
-  gioGat(h, r) { const a = h.yaw || 0; for (const [k, c, y, d] of [[1.05, M.hon, 0.7, 0], [0.8, M.dien, 1.2, 0.05], [1.2, M.trang, 1.7, 0.1]]) this.them(0.6, (u) => this.cao.put(K.CHEM, h.x, y, h.z, r * k * (0.85 + 0.2 * u), c, y > 1.5 ? 0.45 : 1, { flat: 1, rot: a + y, w: 3.1, q: u, op: y > 1.5 ? 0 : 0.35, seed: -1 - y }), d); this.them(1.3, (u) => this.dat(K.XOAY, h.x, h.z, r * (1.15 - 0.2 * u), M.hon, 1 - u, { q: 0.4, w: 5, seed: -1, op: 0.45 })); this.them(0.6, (u) => this.dat(K.SONG, h.x, h.z, r * (0.3 + 1.05 * ra(u)), M.hon, 1, { q: u, w: 0.35, seed: 2 })); this.them(1.4, (u) => this.dat(K.NUT, h.x, h.z, r * 0.8, M.hon, 0.8, { q: u, seed: 5.5, op: 0.8 })); this.tan(36, { x: h.x, y: 0.6, z: h.z, col: M.hon, size: 0.14, life: 1.1, g: -2, stretch: 1.5 }, r * 2, 3); }
+  /** Vô Danh: lưỡi hái khổng lồ quét cả vùng. */
+  gioGat(h, r, dai) { // vòng hồn quay quanh chân suốt lúc gặt, hồn bị hút từ ngoài vào
+    this.lanGat = 0; this.them(dai + 0.3, (u, t) => { const m = Math.min(1, t * 5, (dai + 0.3 - t) * 3); this.dat(K.XOAY, h.x, h.z, r * 1.05, M.hon, 0.8 * m, { q: 0.4, w: 5, seed: -1, op: 0.4 }); this.dat(K.AN, h.x, h.z, r * 0.42, M.hon, 0.9 * m, { q: 0.6, w: 5, seed: 1.4, op: 0.2 }); this.dung(K.COT, h.x, 0, h.z, 0.8, 3, M.hon, 0.5 * m, { q: 0, op: 0 });
+      if (Math.random() < 0.6) { const a = Math.random() * TAU; this.parts.add({ x: h.x + Math.sin(a) * r, y: 0.4 + Math.random(), z: h.z + Math.cos(a) * r, vx: -Math.sin(a) * r * 2, vz: -Math.cos(a) * r * 2, g: -1, drag: 0, life: 0.45, size: 0.13, col: M.hon, stretch: 2.2 }); } });
+  }
+  /** Một nhát của Giờ Gặt: lưỡi hái xanh lướt trọn vòng, đảo chiều mỗi nhát, nhát thứ tư to và sáng nhất. */
+  nhatGat(h, r) {
+    const n = this.lanGat = (this.lanGat || 0) + 1, cuoi = n % 4 === 0, chieu = n % 2 ? 1 : -1, a = (h.yaw || 0) + n * 1.7;
+    for (const [k, c, y, d, op] of [[1.05, M.hon, 0.6, 0, 0.35], [0.82, cuoi ? M.trang : M.dien, 1.1, 0.04, 0.35], [1.15, M.trang, 1.6, 0.08, 0]]) this.them(0.5, (u) => this.cao.put(K.CHEM, h.x, y, h.z, r * k * (0.88 + 0.16 * u), c, op ? 1 : 0.4, { flat: 1, rot: a + chieu * (y + u * 2.4), w: 3.1, q: u, op, seed: -chieu * (1 + y) }), d);
+    this.them(0.45, (u) => this.dat(K.SONG, h.x, h.z, r * (0.35 + 0.8 * ra(u)), M.hon, 1, { q: u, w: cuoi ? 0.5 : 0.3, seed: n })); this.tan(cuoi ? 36 : 14, { x: h.x, y: 0.6, z: h.z, col: M.hon, size: 0.13, life: 0.9, g: -2, stretch: 1.5 }, r * 2, 3);
+    if (cuoi) { this.them(1.4, (u) => this.dat(K.NUT, h.x, h.z, r * 0.85, M.hon, 0.8, { q: u, seed: 5.5, op: 0.8 })); this.them(0.6, (u) => { this.dung(K.COT, h.x, 0, h.z, r * 0.45, 3.2, M.hon, 1, { q: u, op: 0 }); this.cao.put(K.NO, h.x, 0.9, h.z, r * 0.8, M.hon, 1, { q: u, seed: 3, op: 0.25 }); }); }
+  }
 
   // ---------------------------------------------------------------- thứ sống lâu, vẽ lại mỗi khung hình
   /** Vành Băng Luân hoặc Bão Từ. */

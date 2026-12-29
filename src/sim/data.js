@@ -84,7 +84,7 @@ export const HEROES = [
   { id: 'vesna', name: 'Vesna', title: 'Thợ Săn Huyết Nguyệt', weapon: 4, hp: 44, speed: 1.06, crit: 0.1, truyen: 'Người sống sót cuối cùng của ngôi làng dưới trăng máu. Nàng chưa từng bắn trượt hai lần.', color: '#e0304a' },
   { id: 'morthis', name: 'Morthis', title: 'Kẻ Gọi Hồn', weapon: 6, hp: 48, speed: 1, truyen: 'Ông đổi mạng sống lấy một cái nhìn vào vực thẳm. Vực thẳm đã nhìn lại.', color: '#d9d2c0' },
   { id: 'aldric', name: 'Aldric', title: 'Hiệp Sĩ Thánh Sa Ngã', weapon: 5, hp: 58, speed: 0.92, stats: { armor: 1 }, truyen: 'Vị thánh bị trục xuất, vẫn tin nhát búa của mình là lời phán xét.', color: '#ffe9a8' },
-  { id: 'khongten', name: 'Không Tên', title: 'Kẻ Gặt Vực Thẳm', weapon: 7, hp: 42, speed: 1.02, reap: true, truyen: 'Không ai còn nhớ tên hắn, kể cả những kẻ hắn đã gặt.', color: '#7dffb0' },
+  { id: 'khongten', name: 'Vô Danh', title: 'Kẻ Gặt Vực Thẳm', weapon: 7, hp: 42, speed: 1.02, reap: true, truyen: 'Không ai còn nhớ tên hắn, kể cả những kẻ hắn đã gặt.', color: '#7dffb0' },
 ];
 export const STATS = [
   { id: 'dmg', name: 'Lưỡi Tế', desc: '+14% sát thương', max: 5 },
@@ -151,7 +151,7 @@ export const CHIEU = [
   { ten: 'Huyết Nguyệt Giáng', mo: 'Gọi trăng máu, tên máu trút xuống con mồi', nap: 20, dai: 3, r: 9 },
   { ten: 'Lễ Thế Mạng', mo: 'Lính xương dụ quái rồi phát nổ', nap: 24, dai: 3.5, r: 8 },
   { ten: 'Thánh Luân Giáng Thế', mo: 'Vòng thánh chặn quái và đạn', nap: 25, dai: 4, r: 2.3 },
-  { ten: 'Giờ Gặt', mo: 'Quái bỏ chạy, con gần chết bị gặt luôn', nap: 22, dai: 0.5, r: 4.5 },
+  { ten: 'Giờ Gặt', mo: 'Bốn nhát hái rộng dần, gặt con sắp chết để nhát sau mạnh hơn', nap: 22, dai: 2.2, r: 5.4 },
 ];
 
 /** Sự kiện gửi kèm ảnh chụp trạng thái: số thứ tự dùng chung hai đầu. Mỗi số trong gói tin tối đa 327, nên sát thương lên quái (HURT_E) gửi đi đã chia 100. */

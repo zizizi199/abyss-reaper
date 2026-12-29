@@ -15,13 +15,15 @@ const no = (g, p, x, z, r) => g.ev(EV.CHIEU_NO, p.slot, x, z, p.hero, r);
 /** Đánh dấu con mồi: mọi đòn trúng nó đều chí mạng. */
 const dauMoi = (g, p, e) => { if (!(e.dau > g.time + 0.5)) g.ev(EV.DAU, e.id, e.x, e.z, 4); e.dau = g.time + 4; };
 
+const GAT = 9; // sức mỗi nhát của Giờ Gặt
+
 const BAT = [
   (g, p, c) => { c.chan = 0; },
   (g, p, c) => { const t = g.dong(p, 9); c.x = t ? t.x : p.x + Math.sin(p.face) * 3.5; c.z = t ? t.z : p.z + Math.cos(p.face) * 3.5; },
   (g, p, c) => { c.n = 0; c.k = 0; for (const e of quanh(g, p.x, p.z, c.r).sort((a, b) => b.hp - a.hp).slice(0, 12)) dauMoi(g, p, e); },
   (g, p, c) => { const co = g.allies.filter((a) => a.p === p && !a.than).length; for (let i = co; i < 3; i++) g.goiXuong(p, 5); c.x = p.x; c.z = p.z; },
   (g, p, c) => { c.x = p.x; c.z = p.z; c.nh = 0; for (const e of quanh(g, p.x, p.z, c.r)) { danh(g, p, e, 20, e.x - p.x, e.z - p.z, 13); if (!e.def.boss && e.alive) g.go(e, ST.STUN, 0.45); } no(g, p, p.x, p.z, c.r); },
-  (g, p, c) => { for (const e of quanh(g, p.x, p.z, c.r)) { if (!e.def.boss && e.hp < e.maxHp * 0.3) { p.dangChieu = true; g.hurtEnemy(e, e.hp + 1, p, e.x - p.x, e.z - p.z, 6); p.dangChieu = false; continue; } danh(g, p, e, 18, e.x - p.x, e.z - p.z, 7); if (!e.def.boss && e.alive) { e.so = g.time + 2; e.soTu = p; if (e.state === ST.WIND) g.go(e, ST.MOVE, 1); } } no(g, p, p.x, p.z, c.r); },
+  (g, p, c) => { c.n = 0; c.hon = 0; },
 ];
 const NHIP = [
   null,
@@ -38,7 +40,16 @@ const NHIP = [
     for (const e of g.enemies) { if (!e.alive || e.state === ST.RISE) continue; const dx = e.x - c.x, dz = e.z - c.z, d = Math.hypot(dx, dz) || 1e-3, R = c.r + e.r; if (d > R + 0.35) continue; if (!e.def.boss && d < R) { e.x = c.x + dx / d * R; e.z = c.z + dz / d * R; } if (dau) danh(g, p, e, 4, dx, dz, 3); }
     for (const s of g.shots) if (Math.hypot(s.x - c.x, s.z - c.z) < c.r) s.life = 0;
   },
-  null,
+  (g, p, c) => { // Giờ Gặt: bốn nhát hái, càng về sau càng rộng; gặt được con nào thì nhát sau mạnh thêm
+    while (c.n < 4 && c.t >= 0.12 + c.n * 0.58) {
+      const n = c.n++, R = c.r * (0.7 + n * 0.1), cuoi = n === 3; no(g, p, p.x, p.z, R);
+      for (const e of quanh(g, p.x, p.z, R)) {
+        const dx = e.x - p.x, dz = e.z - p.z, day = cuoi ? 7 : -5; danh(g, p, e, GAT * (1 + Math.min(0.6, c.hon * 0.06)) * (cuoi ? 1.6 : 1), dx, dz, day);
+        if (e.alive && !e.def.boss && e.hp < e.maxHp * (0.1 + n * 0.05)) { p.dangChieu = true; g.hurtEnemy(e, e.hp + 1, p, dx, dz, day, true); p.dangChieu = false; }
+        if (!e.alive) c.hon++; else if (!e.def.boss) { if (cuoi) { e.so = g.time + 2; e.soTu = p; if (e.state === ST.WIND) g.go(e, ST.MOVE, 1); } else e.cham = Math.max(e.cham || 0, g.time + 0.7); }
+      }
+    }
+  },
 ];
 const XONG = [
   (g, p, c) => { const d = Math.min(95, 50 + 15 * c.chan); for (const e of quanh(g, p.x, p.z, c.r)) danh(g, p, e, d, e.x - p.x, e.z - p.z, 12); p.safe = Math.max(p.safe, 0.4); no(g, p, p.x, p.z, c.r); },
