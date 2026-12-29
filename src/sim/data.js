@@ -62,25 +62,25 @@ export const SK = { NONE: 0, NEN: 1, CHUONG: 2, LUA: 3, GIAM: 4, QUAT: 5, XOAY: 
 export const DANG_SK = ['', 'nen', 'nang', 'ran', 'nhay', 'phep', 'ran', 'giang', 'giang', 'nang', 'nen', 'lan', 'giang', 'nen', 'giang', 'ran', 'phep', 'ran'];
 
 export const WEAPONS = [
-  { name: 'Kiếm Tro', desc: 'Nhát thứ ba quét rộng, thiêu cháy quái', color: '#ff8a3d' },
-  { name: 'Băng Luân', desc: 'Xoay quanh người, chạm ba lần thì đóng băng', color: '#9fe3ff' },
-  { name: 'Cầu Hư Không', desc: 'Cầu tối tự tìm quái, bậc cao nảy sang con khác', color: '#a06bff' },
-  { name: 'Trượng Dẫn Sét', desc: 'Sét nhảy qua nhiều con quái', color: '#ffe45a' },
-  { name: 'Nỏ Máu', desc: 'Bắn tỉa con khoẻ nhất, xuyên hết hàng', color: '#e0304a' },
-  { name: 'Búa Hành Lễ', desc: 'Búa rơi vào chỗ đông, làm choáng', color: '#ffe9a8' },
-  { name: 'Kinh Gọi Hồn', desc: 'Gọi lính xương, tối đa ba con', color: '#d9d2c0' },
-  { name: 'Lưỡi Hái Linh Hồn', desc: 'Kéo quái lại gần, gặt con sắp chết', color: '#7dffb0' },
+  { name: 'Kiếm Tro', desc: 'Chém phía trước, nhát thứ ba rộng hơn và đốt cháy quái', color: '#ff8a3d' },
+  { name: 'Băng Luân', desc: 'Vòng băng xoay quanh người, làm chậm rồi đóng băng quái', color: '#9fe3ff' },
+  { name: 'Cầu Hư Không', desc: 'Bắn cầu bóng tối tự tìm mục tiêu, bậc cao nảy thêm nhiều con', color: '#a06bff' },
+  { name: 'Trượng Dẫn Sét', desc: 'Phóng tia sét lan từ con này sang con khác', color: '#ffe45a' },
+  { name: 'Nỏ Máu', desc: 'Bắn mũi tên xuyên thấu, nhắm vào con nhiều máu nhất', color: '#e0304a' },
+  { name: 'Búa Hành Lễ', desc: 'Giáng búa xuống nơi đông quái nhất, gây choáng', color: '#ffe9a8' },
+  { name: 'Kinh Gọi Hồn', desc: 'Triệu hồi lính xương, hết thời gian thì phát nổ', color: '#d9d2c0' },
+  { name: 'Lưỡi Hái Linh Hồn', desc: 'Quét một vòng, kéo quái lại gần và kết liễu con yếu máu', color: '#7dffb0' },
   // huyền thoại: chỉ có khi ghép hai vũ khí bậc cao nhất (a, b) và đang có thuộc tính tương ứng (can)
-  { name: 'Đại Kiếm Phán Quyết', desc: 'Chém tròn, rồi thánh kiếm khổng lồ giáng xuống', color: '#ffc95c', leg: true, a: 0, b: 5, can: 'dmg' },
-  { name: 'Bão Từ Băng Giá', desc: 'Vành băng tích điện, định kỳ đóng băng cả vùng', color: '#c8f4ff', leg: true, a: 1, b: 3, can: 'rate' },
-  { name: 'Đạo Quân Tử Thần', desc: 'Tử Thần hiện hình, lướt tới gặt cả đám', color: '#b98cff', leg: true, a: 7, b: 6, can: 'hp' },
-  { name: 'Mắt Vực Thẳm', desc: 'Con mắt trên đầu phóng tia huỷ diệt', color: '#ff4a76', leg: true, a: 4, b: 2, can: 'crit' },
-  { name: 'Bình Hỏa Ngục', desc: 'Ném bình lửa, để lại vũng cháy', color: '#ff5a1f' },
-  { name: 'Cung Sương Giá', desc: 'Tên băng nổ thành chùm mảnh phía sau', color: '#bfefff' },
-  { name: 'Lông Quạ Gọi Sét', desc: 'Lông quạ bay đi rồi quay về, trúng hai lần', color: '#e6d64a' },
-  { name: 'Gai Máu', desc: 'Hàng gai trồi dọc mặt đất, ghim chân quái', color: '#c81a44' },
-  { name: 'Thiên Thạch Băng Hỏa', desc: 'Mưa thiên thạch lửa và băng', color: '#ff9ad5', leg: true, a: 12, b: 13, can: 'area' },
-  { name: 'Bầy Quạ Huyết Lôi', desc: 'Bầy quạ thành cơn lốc đuổi theo quái, giật sét', color: '#ff6a8a', leg: true, a: 14, b: 15, can: 'speed' },
+  { name: 'Đại Kiếm Phán Quyết', desc: 'Chém trọn một vòng, cứ hai nhát lại gọi thánh kiếm giáng xuống', color: '#ffc95c', leg: true, a: 0, b: 5, can: 'dmg' },
+  { name: 'Bão Từ Băng Giá', desc: 'Vành băng mang sét, định kỳ đóng băng mọi quái xung quanh', color: '#c8f4ff', leg: true, a: 1, b: 3, can: 'rate' },
+  { name: 'Đạo Quân Tử Thần', desc: 'Gọi Tử Thần lao vào đám đông, kết liễu những con yếu máu', color: '#b98cff', leg: true, a: 7, b: 6, can: 'hp' },
+  { name: 'Mắt Vực Thẳm', desc: 'Phóng tia huỷ diệt xuyên qua mọi quái trên đường', color: '#ff4a76', leg: true, a: 4, b: 2, can: 'crit' },
+  { name: 'Bình Hỏa Ngục', desc: 'Ném bình lửa, tạo vũng cháy thiêu đốt quái bên trong', color: '#ff5a1f' },
+  { name: 'Cung Sương Giá', desc: 'Bắn tên băng làm chậm, trúng đích thì vỡ thành nhiều mảnh', color: '#bfefff' },
+  { name: 'Lông Quạ Gọi Sét', desc: 'Phóng lông quạ bay đi rồi quay về, gây sát thương cả hai lượt', color: '#e6d64a' },
+  { name: 'Gai Máu', desc: 'Gai nhọn đâm lên thành hàng, ghim chân quái', color: '#c81a44' },
+  { name: 'Thiên Thạch Băng Hỏa', desc: 'Gọi thiên thạch lửa và băng rơi xuống đầu quái', color: '#ff9ad5', leg: true, a: 12, b: 13, can: 'area' },
+  { name: 'Bầy Quạ Huyết Lôi', desc: 'Thả bầy quạ đuổi theo quái, cắn xé và giật sét', color: '#ff6a8a', leg: true, a: 14, b: 15, can: 'speed' },
 ];
 /** Tên và mảnh bay thẳng: tốc độ theo loại (1 nỏ, 4 tên băng, 5 lông quạ, 7 mảnh băng). Hình và luật dùng chung. */
 export const V_TEN = { 1: 27, 4: 17, 5: 15, 7: 13 };
