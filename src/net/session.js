@@ -59,7 +59,7 @@ class Session {
 
 export class LocalSession extends Session {
   constructor(name, opt = {}) {
-    super(); this.kind = 'local'; this.game = new Game({ seed: opt.seed }); this.setMap(this.game.seed); this.game.addPlayer(0, name, opt.hero || 0, opt.tho); this.names.set(0, name); this.paused = false; this.delay = 1;
+    super(); this.kind = 'local'; this.game = new Game({ seed: opt.seed, loi: opt.loi }); this.loi = this.game.loi; this.setMap(this.game.seed); this.game.addPlayer(0, name, opt.hero || 0, opt.tho); this.names.set(0, name); this.paused = false; this.delay = 1;
     this.game.start(); if (opt.wave) { this.game.wave = opt.wave - 1; this.game.nextWave(); }
     this.push();
   }
@@ -85,16 +85,16 @@ const PHONG = (import.meta.env?.VITE_ONLINE_URL || '').replace(/\/$/, '');
 export class OnlineSession extends Session {
   constructor() { super(); this.kind = 'online'; this.delay = 4; this.open = false; }
   /** code: mã phòng, null = tạo phòng mới. */
-  async join(code, name, hero = 0, L = []) {
+  async join(code, name, hero = 0, L = [], loi = 0) {
     const moi = code ? '0' : '1';
     if (!code) { const r = await fetch(PHONG + '/api/room', { method: 'POST' }); if (!r.ok) throw new Error('Máy chủ chưa sẵn sàng'); code = (await r.json()).code; }
     this.code = code; const key = 'phong-' + code; let token = ''; try { token = sessionStorage.getItem(key) || ''; } catch { /* trình duyệt chặn lưu trữ */ }
-    const q = new URLSearchParams({ name, token, moi, nv: hero, tho: L.join('.') }), ws = this.ws = new WebSocket(`${(PHONG || location.origin).replace(/^http/, 'ws')}/api/room/${code}?${q}`); ws.binaryType = 'arraybuffer';
+    const q = new URLSearchParams({ name, token, moi, nv: hero, tho: L.join('.'), loi }), ws = this.ws = new WebSocket(`${(PHONG || location.origin).replace(/^http/, 'ws')}/api/room/${code}?${q}`); ws.binaryType = 'arraybuffer';
     return new Promise((ok, no) => {
       ws.onmessage = (e) => {
         if (typeof e.data !== 'string') { if (this.open) this.snap(e.data); return; }
         const m = JSON.parse(e.data);
-        if (m.t === 'hello') { this.slot = m.slot; this.setMap(m.seed); this.drops = m.drops; this.ruong = m.ruong; this.nen = m.nen; this.cong = m.cong; this.open = true; try { sessionStorage.setItem(key, m.token); } catch { /* bỏ qua */ } ok(this); }
+        if (m.t === 'hello') { this.slot = m.slot; this.loi = m.loi || 0; this.setMap(m.seed); this.drops = m.drops; this.ruong = m.ruong; this.nen = m.nen; this.cong = m.cong; this.open = true; try { sessionStorage.setItem(key, m.token); } catch { /* bỏ qua */ } ok(this); }
         else if (m.t === 'roster') { this.names = new Map(m.list.map((p) => [p.slot, p.name])); this.host = m.host; this.roster = m.list; this.onRoster(m); }
         else if (m.t === 'cards') this.onCards(m.cards);
         else if (m.t === 'cho') this.onCho(m.cho);

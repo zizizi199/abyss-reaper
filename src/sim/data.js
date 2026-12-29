@@ -39,6 +39,17 @@ export const ENEMIES = [
 /** Đợt có trùm. 5, 12, 19, 27 là trùm phụ; 8, 15, 23, 30 là trùm chính và hết một khu. */
 export const TRUM_DOT = { 5: E.DAOHUYET, 8: E.CHUONG, 12: E.CHETCHIM, 15: E.PHUTHUY, 19: E.CAIBONG, 23: E.PHONGCAM, 27: E.KEGACLO, 30: E.CHUATE };
 export const KHU = [{ den: 8, ten: 'Hầm Mộ' }, { den: 15, ten: 'Thánh Đường Ngập Nước', hiem: 'Triều dâng làm chậm chân, hãy lên bệ khô' }, { den: 23, ten: 'Nhà Hát Phong Cầm', hiem: 'Tránh dải phím sáng, coi chừng đèn tắt' }, { den: 30, ten: 'Đáy Vực', hiem: 'Đất nứt ra lửa, vòng lửa sẽ khép lại' }];
+/** Từ cấp 8 mỗi cấp cần thêm chừng này hồn, để không gom đủ mọi món quá sớm. */
+export const CAP_CHAM = 0.45;
+/** Sang khu mới hồi lại chừng này phần máu tối đa. */
+export const HOI_KHU = 0.2;
+/** Ghép huyền thoại: đủ điều kiện rồi thì mỗi lần chọn thẻ có dau phần trăm hiện ra, mỗi lần trượt cộng thêm truot, mỗi món huyền thoại đã có trừ bot (không dưới san). */
+export const GHEP = { dau: 0.25, truot: 0.08, bot: 0.05, san: 0.08 };
+/** Lời Nguyền: phá đảo ở bậc nào thì mở bậc kế. Tác dụng cộng dồn từ bậc I. xu: phần Xu Cổ thưởng thêm. */
+export const LOI = [
+  { mo: 'Không có lời nguyền', xu: 0 }, { mo: 'Quái trâu hơn 20%', xu: 0.25 }, { mo: 'Quái đánh đau hơn 25%', xu: 0.5 }, { mo: 'Sang map mới không hồi máu', xu: 0.75 }, { mo: 'Hiểm họa dồn dập hơn', xu: 1 }, { mo: 'Trùm trâu hơn 40%, quái đông hơn', xu: 1.5 },
+];
+export const LA_MA = ['0', 'I', 'II', 'III', 'IV', 'V'];
 /** Hiểm họa của ba khu sau (luật ở hiem.js), tính bằng giây và mét. dmg: sát thương gốc, nhân theo đợt như quái. */
 export const DAT = { dmg: 14, dau: 6, lut: 0.68, trieu: { nghi: 19, cho: 2.4, dai: 7, r: 2.1, tay: 1.5 }, dan: { nghi: 9, nhip: 4, cach: 0.6 }, den: { dai: 7 }, khe: { nghi: 5.5, dai: 5, o: 7 }, lua: { r: 6.8, dai: 7 } };
 export const khuCua = (w) => Math.max(0, KHU.findIndex((k) => w <= k.den));
@@ -127,7 +138,7 @@ export const LUA_XA = 9;
 export const NEN = { dot: 4, trum: 2, hiem: 0.28, tim: 0.1 };
 /** Hướng máy quay nhìn xuống sân (radian), để biết con nào đang ở trong màn hình. */
 export const HUONG_MAY = Math.PI / 4;
-export const xpNeed = (lv) => Math.floor(4 + lv * 1.4);
+export const xpNeed = (lv) => Math.floor(4 + lv * 1.4 + Math.max(0, lv - 8) * CAP_CHAM);
 /** Vũ khí huyền thoại dùng vũ khí i làm nguyên liệu. */
 export const ghepVoi = (i) => { const k = WEAPONS.findIndex((w) => w.leg && (w.a === i || w.b === i)); return k < 0 ? null : { k, ban: WEAPONS[k].a === i ? WEAPONS[k].b : WEAPONS[k].a, can: STATS.findIndex((s) => s.id === WEAPONS[k].can) }; };
 export const waveTime = (w) => Math.min(24 + w * 6, 50);

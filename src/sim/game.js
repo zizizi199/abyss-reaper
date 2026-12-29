@@ -1,7 +1,7 @@
 // Luật chơi. Chạy trong Durable Object khi chơi online, chạy ngay trong trang khi chơi một mình.
 import { Grid, PLAYER, angDiff, collideStatic, separate, stepPlayer, ARENA } from './physics.js';
 import { buildMap, rng } from './map.js';
-import { DAT, E, ENEMIES, EV, HEROES, KHE, BAC_1, HUONG_MAY, LUA_XA, mauCap, MON, NEN, TIM_ROI, V_TEN, VONG_VE, XUONG, ST, STATS, TICK, TRUM_DOT, WAVES, WEAPONS, WEAPON_MAX, O_TT, O_VK, dan, ghepVoi, dmgScale, hpScale, khuCua, maxAlive, spawnRate, waveTime, xpNeed, xpScale } from './data.js';
+import { DAT, GHEP, HOI_KHU, LOI, E, ENEMIES, EV, HEROES, KHE, BAC_1, HUONG_MAY, LUA_XA, mauCap, MON, NEN, TIM_ROI, V_TEN, VONG_VE, XUONG, ST, STATS, TICK, TRUM_DOT, WAVES, WEAPONS, WEAPON_MAX, O_TT, O_VK, dan, ghepVoi, dmgScale, hpScale, khuCua, maxAlive, spawnRate, waveTime, xpNeed, xpScale } from './data.js';
 import { nghiTrum } from './trum.js';
 import { stepDat, vaoDot } from './hiem.js';
 import { bamChieu, che, napThem, stepChieu } from './chieu.js';
@@ -16,8 +16,8 @@ const yeu = (v) => (v === 1 ? BAC_1 : 1);
 const inGap = (g, a) => { const t = Math.PI * 2 / 3; let d = (a - g) % t; if (d < 0) d += t; return Math.min(d, t - d) < KHE; };
 
 export class Game {
-  constructor({ seed = (Math.random() * 1e9) | 0, online = false } = {}) {
-    this.seed = seed; this.online = online; this.R = rng(seed ^ 0x51ed); this.khu = 0;
+  constructor({ seed = (Math.random() * 1e9) | 0, online = false, loi = 0 } = {}) {
+    this.loi = Math.max(0, Math.min(LOI.length - 1, loi | 0)); this.seed = seed; this.online = online; this.R = rng(seed ^ 0x51ed); this.khu = 0;
     this.obstacles = buildMap(seed);
     this.players = new Map(); this.grid = new Grid();
     this.phase = PH.LOBBY; this.tick = 0; this.time = 0;
@@ -40,7 +40,7 @@ export class Game {
       slot, name, hero: HEROES.indexOf(H), H, x: Math.sin(slot * TAU / 4) * 1.6, z: Math.cos(slot * TAU / 4) * 1.6, vx: 0, vz: 0, r: PLAYER.r, face: 0, aim: 0, speed: PLAYER.speed * H.speed,
       hp: H.hp, maxHp: H.hp, safe: 0, down: false, revive: 0, online: true,
       queue: [], last: { mx: 0, mz: 0 }, ack: 0, cards: null, stats: { ...H.stats }, weapons: WEAPONS.map((_, i) => (i === H.weapon ? 1 : 0)), cd: WEAPONS.map(() => 0), het: new Set(), swing: 0, orbHit: new Map(), kills: 0, nl: 0.5, chieu: null,
-      tho: sachTho(L), rel: THANH_VAT.map(() => 0), hon: 0, xu: 0, doi: 0, hoi: 0, giet: 0, hut: 0, daPhuong: false, daHut: false, cho: null, lua: 0, luaN: 0, khung: [11, 14],
+      tho: sachTho(L), rel: THANH_VAT.map(() => 0), hon: 0, xu: 0, doi: 0, hoi: 0, giet: 0, hut: 0, daPhuong: false, daHut: false, cho: null, lua: 0, luaN: 0, truot: 0, khung: [11, 14],
     };
     p.hon = tho(p.tho, 'tui'); p.doi = tho(p.tho, 'so'); if (tho(p.tho, 'to')) p.weapons[H.weapon] = 2; this.tinhDo(p); p.hp = p.maxHp;
     this.players.set(slot, p);
@@ -72,7 +72,7 @@ export class Game {
     this.wave++; this.phase = PH.FIGHT; this.left = waveTime(this.wave); this.acc = 1.5; this.boss = null; this.cong = null; this.qua = 0; this.daCho = false; this.choRuong = DOT_RUONG.includes(this.wave);
     const khu = khuCua(this.wave);
     if (khu !== this.khu) { // sang khu mới: sân khác, cả đội đứng giữa sân và hồi nửa máu
-      this.khu = khu; this.hoan = this.time + 1.1; this.obstacles = buildMap(this.seed, khu); this.drops.clear(); this.nen.clear(); this.ruong = []; for (const p of this.players.values()) { p.x = Math.sin(p.slot * TAU / 4) * 1.6; p.z = Math.cos(p.slot * TAU / 4) * 1.6; p.vx = p.vz = 0; if (!p.down) p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.5)); } this.ev(EV.KHU, khu);
+      this.khu = khu; this.hoan = this.time + 1.1; this.obstacles = buildMap(this.seed, khu); this.drops.clear(); this.nen.clear(); this.ruong = []; for (const p of this.players.values()) { p.x = Math.sin(p.slot * TAU / 4) * 1.6; p.z = Math.cos(p.slot * TAU / 4) * 1.6; p.vx = p.vz = 0; if (!p.down) p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * (this.loi >= 3 ? 0 : HOI_KHU))); } this.ev(EV.KHU, khu);
     }
     this.ev(EV.WAVE, this.wave); vaoDot(this);
     for (const p of this.players.values()) if (p.down) this.standUp(p, 0.35);
@@ -94,7 +94,7 @@ export class Game {
   }
 
   spawn(type, x, z) {
-    const d = ENEMIES[type], n = this.players.size, hp = Math.round(d.hp * (d.boss ? 1 + (n - 1) * 1.05 : hpScale(this.wave, n)));
+    const d = ENEMIES[type], n = this.players.size, hp = Math.round(d.hp * (d.boss ? (1 + (n - 1) * 1.05) * (this.loi >= 5 ? 1.4 : 1) : hpScale(this.wave, n)) * (this.loi ? 1.2 : 1));
     const e = { id: this.nextId = (this.nextId % 65000) + 1, type, def: d, x, z, vx: 0, vz: 0, kx: 0, kz: 0, r: d.r, mass: d.mass, fly: !!d.fly, hp, maxHp: hp, face: this.R() * TAU,
       state: ST.RISE, t: 0, dur: d.boss ? 1.6 : 0.7, cd: this.R() * 1.2, dir: 0, done: false, skill: 0, bias: this.R() < 0.5 ? -1 : 1, wob: this.R() * 9, orb: 0, step: 0, luot: 0, alive: true };
     this.enemies.push(e);
@@ -140,7 +140,7 @@ export class Game {
       if (this.acc >= 1) { this.acc = 0; if (this.enemies.length < 14 + n * 4) this.pack(1 + (second ? 1 : 0)); }
     } else {
       this.left -= dt;
-      this.acc += dt * spawnRate(w, n) * (this.left < 8 ? 1.35 : 1);
+      this.acc += dt * spawnRate(w, n) * (this.left < 8 ? 1.35 : 1) * (this.loi >= 5 ? 1.2 : 1);
       while (this.acc >= 1 && this.left > 2) {
         const size = Math.min(1 + ((this.R() * (1.5 + w * 0.5)) | 0), 4);
         this.acc -= size;
@@ -223,7 +223,7 @@ export class Game {
   }
   nhanDo(p, i) { if (i === undefined) return; p.rel[i]++; this.tinhDo(p); this.ev(EV.DO, p.slot, p.x, p.z, i); }
   hoiMau(p, n) { const h = Math.min(p.maxHp - p.hp, Math.round(n)); if (h > 0 && !p.down) { p.hp += h; this.ev(EV.HEAL, p.slot, p.x, p.z, h); } }
-  congXu(n) { for (const p of this.players.values()) p.xu += n * (1 + tho(p.tho, 'vang')); }
+  congXu(n) { for (const p of this.players.values()) p.xu += n * (1 + tho(p.tho, 'vang') + LOI[this.loi].xu); }
   /** Tính lại chỉ số sau khi đổi thánh vật, thuộc tính. */
   tinhDo(p) {
     p.m = tongDo(p.rel, p.tho); const cu = p.maxHp; p.maxHp = Math.max(20, Math.round((p.H.hp + (p.stats.hp || 0) * 20 + p.m.hp + mauCap(this.level)) * (1 + tho(p.tho, 'mau')))); if (!p.down) p.hp = Math.max(1, Math.min(p.maxHp, p.hp + Math.max(0, p.maxHp - cu))); this.tinhToc(p);
@@ -661,7 +661,7 @@ export class Game {
   }
 
   hurtPlayer(p, dmg, x, z) {
-    if (p.down || p.safe > 0) return false;
+    if (p.down || p.safe > 0) return false; if (this.loi >= 2) dmg *= 1.25;
     if (p.m.dodge && this.R() < p.m.dodge) { p.safe = 0.3; this.ev(EV.BLOCK, p.slot, p.x, p.z); return true; }
     if (p.m.phan) { const e = this.enemies.find((q) => q.alive && Math.hypot(q.x - x, q.z - z) < 0.6 + q.r); if (e) this.hurtEnemy(e, dmg * 0.4 * hpScale(this.wave, 1), p, e.x - p.x, e.z - p.z, 6); }
     const chan = che(this, p); if (!chan) { p.safe = 0.12; return true; } dmg *= chan;
@@ -728,15 +728,16 @@ export class Game {
   /** Đổi cả bộ thẻ lên cấp, số lần mua ở Điện Thờ. */
   doiThe(slot) { const p = this.players.get(slot); if (!p?.cards || p.cards[0].r !== undefined || p.doi < 1) return false; p.doi--; p.cards = this.boThe(p) || p.cards; this.dealt = true; return true; }
   boThe(p) {
-    // thứ tự: ghép huyền thoại (chắc chắn hiện khi đủ điều kiện), rồi bốc trong các món nâng được hoặc còn ô trống
-    const pool = [], out = [], st = (id) => p.stats[id] || 0, vk = p.weapons.filter((x) => x).length, tt = STATS.filter((x) => st(x.id)).length;
+    // ghép huyền thoại (đủ điều kiện rồi vẫn phải may, trượt nhiều thì dễ dần), rồi bốc trong các món nâng được hoặc còn ô trống
+    const pool = [], out = [], ghep = [], st = (id) => p.stats[id] || 0, vk = p.weapons.filter((x) => x).length, tt = STATS.filter((x) => st(x.id)).length;
     WEAPONS.forEach((w, i) => {
       const lv = p.weapons[i];
-      if (w.leg && !lv) { if (p.weapons[w.a] >= WEAPON_MAX && p.weapons[w.b] >= WEAPON_MAX && st(w.can)) out.push({ w: i, lv: 1, ghep: 1 }); return; }
+      if (w.leg && !lv) { if (p.weapons[w.a] >= WEAPON_MAX && p.weapons[w.b] >= WEAPON_MAX && st(w.can)) ghep.push({ w: i, lv: 1, ghep: 1 }); return; }
       if (lv >= WEAPON_MAX || p.het.has(i) || (!lv && vk >= O_VK)) return;
-      const g = w.leg ? null : ghepVoi(i); for (let k = lv ? (w.leg ? 7 : 6) : g && p.weapons[g.ban] ? 4 : vk < 2 ? 2 : 1; k--;) pool.push({ w: i, lv: lv + 1 }); // ưu tiên món đang nuôi và món ghép được với nó
+      const g = w.leg ? null : ghepVoi(i); for (let k = lv ? (w.leg ? 4 : 5) : g && p.weapons[g.ban] ? 2 : vk < 2 ? 2 : 1; k--;) pool.push({ w: i, lv: lv + 1 }); // ưu tiên món đang nuôi và món ghép được với nó
     });
-    STATS.forEach((x, i) => { const lv = st(x.id); const can = WEAPONS.some((w) => w.leg && w.can === x.id && (p.weapons[w.a] || p.weapons[w.b])); if (lv < x.max && (lv || tt < O_TT)) for (let k = !lv && can ? 3 : lv ? 2 : 1; k--;) pool.push({ s: i, lv: lv + 1 }); });
+    STATS.forEach((x, i) => { const lv = st(x.id); if (lv < x.max && (lv || tt < O_TT)) for (let k = lv ? 2 : 1; k--;) pool.push({ s: i, lv: lv + 1 }); });
+    if (ghep.length) { const co = p.weapons.filter((v, i) => v && WEAPONS[i].leg).length; if (!pool.length || this.R() < Math.max(GHEP.san, GHEP.dau - co * GHEP.bot) + p.truot * GHEP.truot) { p.truot = 0; out.push(ghep[(this.R() * ghep.length) | 0]); } else p.truot++; }
     while (out.length < 3 && pool.length) { const c = pool[(this.R() * pool.length) | 0]; out.push(c); for (let i = pool.length; i--;) if (pool[i].w === c.w && pool[i].s === c.s) pool.splice(i, 1); }
     return out.length ? out : null;
   }

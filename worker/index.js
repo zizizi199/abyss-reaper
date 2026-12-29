@@ -33,13 +33,13 @@ export class Room extends DurableObject {
 
   async fetch(req) {
     const url = new URL(req.url), [mine, theirs] = Object.values(new WebSocketPair()), name = clean(url.searchParams.get('name')), token = url.searchParams.get('token') || '';
-    theirs.binaryType = 'arraybuffer'; theirs.accept(); this.join(theirs, name, token, url.searchParams.get('moi') === '1', Math.max(0, Math.min(HEROES.length - 1, parseInt(url.searchParams.get('nv'), 10) || 0)), (url.searchParams.get('tho') || '').slice(0, 80).split('.').map(Number));
+    theirs.binaryType = 'arraybuffer'; theirs.accept(); this.join(theirs, name, token, url.searchParams.get('moi') === '1', Math.max(0, Math.min(HEROES.length - 1, parseInt(url.searchParams.get('nv'), 10) || 0)), (url.searchParams.get('tho') || '').slice(0, 80).split('.').map(Number), parseInt(url.searchParams.get('loi'), 10) || 0);
     return new Response(null, { status: 101, webSocket: mine });
   }
 
-  join(ws, name, token, fresh, hero, L) {
+  join(ws, name, token, fresh, hero, L, loi) {
     if (!this.game && !fresh) return refuse(ws, 'Không có phòng này');
-    this.game ||= new Game({ online: true });
+    this.game ||= new Game({ online: true, loi }); // người mở phòng chọn Lời Nguyền
     let seat = token && [...this.seats.values()].find((s) => s.token === token);
     if (seat) { if (seat.ws) { const old = seat.ws; seat.ws = null; try { old.close(4001, 'Mở ở nơi khác'); } catch { /* đã đóng */ } } }
     else {
@@ -49,7 +49,7 @@ export class Room extends DurableObject {
       seat = { slot, token: crypto.randomUUID(), name }; this.seats.set(slot, seat); this.game.addPlayer(slot, name, hero, L);
     }
     seat.ws = ws; seat.gone = 0; seat.budget = 60; seat.at = Date.now(); const p = this.game.players.get(seat.slot); p.online = true; p.queue = [];
-    ws.send(JSON.stringify({ t: 'hello', slot: seat.slot, token: seat.token, seed: this.game.seed, drops: [...this.game.drops.values()].map((d) => [d.id, d.kind, d.x, d.z]), ruong: this.game.ruong.filter((r) => !r.xong).map((r) => [r.id, r.x, r.z, r.dac]), nen: [...this.game.nen], cong: this.game.cong && [this.game.khu + 1, this.game.cong.x, this.game.cong.z] }));
+    ws.send(JSON.stringify({ t: 'hello', slot: seat.slot, token: seat.token, loi: this.game.loi, seed: this.game.seed, drops: [...this.game.drops.values()].map((d) => [d.id, d.kind, d.x, d.z]), ruong: this.game.ruong.filter((r) => !r.xong).map((r) => [r.id, r.x, r.z, r.dac]), nen: [...this.game.nen], cong: this.game.cong && [this.game.khu + 1, this.game.cong.x, this.game.cong.z] }));
     if (p.cards) ws.send(JSON.stringify({ t: 'cards', cards: p.cards })); if (p.cho) ws.send(JSON.stringify({ t: 'cho', cho: this.game.xemCho(seat.slot) }));
     ws.addEventListener('message', (e) => this.message(seat, ws, e.data));
     const bye = () => { if (seat.ws !== ws) return; seat.ws = null; seat.gone = Date.now(); const q = this.game?.players.get(seat.slot); if (q) q.online = false; this.roster(); };

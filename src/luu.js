@@ -1,6 +1,6 @@
 // Thứ giữ lại giữa các ván: Xu Cổ, cấp Điện Thờ, những gì đã gặp, thành tích. Cất trong trình duyệt trước, máy chủ (mayluu.js) đồng bộ sau,
 // nên mất mạng vẫn chơi bình thường. Mọi thay đổi đều ghi thành thao tác để gửi lại được mà không cộng trùng.
-import { ENEMIES, WEAPONS } from './sim/data.js';
+import { ENEMIES, LOI, WEAPONS } from './sim/data.js';
 import { THANH_VAT, THO, giaTho, sachTho } from './sim/thanhvat.js';
 import { cacNvMo } from './mokhoa.js';
 
@@ -10,7 +10,7 @@ const KHOA = 'abyss-luu', DOI = 'abyss-doi', so = (v) => Math.max(0, Math.min(99
 export class Luu {
   constructor(kho) {
     this.kho = kho; this.onDoi = () => {}; let o = {}; try { o = JSON.parse(kho.get(KHOA) || '{}') || {}; } catch { /* bản lưu hỏng thì làm lại từ đầu */ }
-    this.xu = so(o.xu); this.cap = sachTho(o.cap); this.quai = ds(o.quai, ENEMIES.length); this.vk = ds(o.vk, WEAPONS.length); this.do = ds(o.do, THANH_VAT.length); this.van = so(o.van); this.xa = so(o.xa); this.thang = so(o.thang); this.ha = so(o.ha);
+    this.xu = so(o.xu); this.cap = sachTho(o.cap); this.quai = ds(o.quai, ENEMIES.length); this.vk = ds(o.vk, WEAPONS.length); this.do = ds(o.do, THANH_VAT.length); this.van = so(o.van); this.xa = so(o.xa); this.thang = so(o.thang); this.ha = so(o.ha); this.loi = Math.min(LOI.length - 1, so(o.loi)); // bậc Lời Nguyền cao nhất đã mở, chỉ cất trong máy này
     let c = []; try { c = JSON.parse(kho.get(DOI) || '[]'); } catch { /* bỏ hàng đợi hỏng */ } this.doi = Array.isArray(c) ? c : []; // thao tác chưa gửi được lên máy chủ
   }
   /** Ghi thêm một thao tác. Nhặt nhạnh trong trận thì dồn vào một gói cho tới lúc gửi. */
@@ -23,7 +23,11 @@ export class Luu {
     for (const o of this.doi) { if (o.loai === 'gop') { this.xu += o.xu || 0; for (const k of ['quai', 'vk', 'do']) for (const i of o[k] || []) this[k].add(i); this.van += o.van || 0; this.thang += o.thang || 0; this.ha += o.ha || 0; this.xa = Math.max(this.xa, o.xa || 0); } else if (o.loai === 'mua') { const g = this.gia(o.i); if (g !== null && g <= this.xu) { this.xu -= g; this.cap[o.i]++; } } else if (o.loai === 'rut') { this.xu += this.daTieu(); this.cap = this.cap.map(() => 0); } }
     this.ghi();
   }
-  goi() { return { xu: this.xu, cap: this.cap, quai: [...this.quai], vk: [...this.vk], do: [...this.do], van: this.van, xa: this.xa, thang: this.thang, ha: this.ha }; }
+  goi() { return { xu: this.xu, cap: this.cap, quai: [...this.quai], vk: [...this.vk], do: [...this.do], van: this.van, xa: this.xa, thang: this.thang, ha: this.ha, loi: this.loi }; }
+  /** Bậc Lời Nguyền cao nhất chọn được: phá đảo một lần là có bậc I. */
+  get bacLoi() { return Math.max(this.loi, this.thang > 0 ? 1 : 0); }
+  /** Vừa phá đảo ở bậc k. Trả về bậc mới mở, hoặc 0. */
+  thangLoi(k) { const cu = this.bacLoi, moi = Math.min(LOI.length - 1, Math.min(cu, k) + 1); if (moi <= this.loi) return 0; this.loi = moi; this.ghi(); return moi; }
   ghi() { this.kho.set(KHOA, JSON.stringify(this.goi())); this.kho.set(DOI, JSON.stringify(this.doi)); }
   gia(i) { return this.cap[i] >= THO[i].max ? null : giaTho(i, this.cap[i]); }
   mua(i) { const g = this.gia(i); if (g === null || g > this.xu) return false; this.xu -= g; this.cap[i]++; this.viec('mua', { i }); this.ghi(); return true; }
@@ -52,5 +56,5 @@ export class SoVan {
     if (n || o.xa) { l.viec('gop', o); l.ghi(); this.xetMo(); }
   }
   xetMo() { const L = cacNvMo(this.luu); for (const i of L) if (!this.co.includes(i)) { this.moi_.push(i); this.onMo(i); } this.co = L; }
-  ket(s) { if (this.het) return; this.chot(s); this.het = true; const l = this.luu, thang = s.phase === 5 ? 1 : 0; l.van++; l.thang += thang; l.viec('gop', { van: 1, thang }); l.ghi(); this.xetMo(); }
+  ket(s) { if (this.het) return; this.chot(s); this.het = true; const l = this.luu, thang = s.phase === 5 ? 1 : 0; this.loiMoi = thang ? l.thangLoi(this.S.loi || 0) : 0; l.van++; l.thang += thang; l.viec('gop', { van: 1, thang }); l.ghi(); this.xetMo(); }
 }

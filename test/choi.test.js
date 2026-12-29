@@ -168,10 +168,23 @@ test('máy khách yếu gửi lệnh dồn cục: vị trí đoán trước vẫ
   const p = g.players.get(0); assert.ok(Math.hypot(me.x - p.x, me.z - p.z) < 1e-6);
 });
 
-test('ghép huyền thoại: đủ hai vũ khí bậc V và thuộc tính thì thẻ ghép luôn hiện, hai ô gộp một, thuộc tính giữ nguyên', () => {
+test('ghép huyền thoại: đủ hai vũ khí bậc V và thuộc tính thì thẻ ghép có thể hiện, hai ô gộp một, thuộc tính giữ nguyên', () => {
   const g = new Game({ seed: 3 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); p.weapons[0] = p.weapons[5] = 5; g.pending = 1; g.deal(); assert.ok(!p.cards.some((c) => c.ghep), 'thiếu thuộc tính thì chưa ghép được'); g.pick(0, 0);
-  p.weapons[0] = p.weapons[5] = 5; p.stats.dmg = 2; g.pending = 1; g.deal(); assert.ok(p.cards[0].ghep); g.pick(0, 0); assert.equal(p.weapons[8], 1); assert.equal(p.weapons[0] + p.weapons[5], 0); assert.equal(p.stats.dmg, 2);
+  p.weapons[0] = p.weapons[5] = 5; p.stats.dmg = 2; let lan = 0; do { lan++; g.pending = 1; g.deal(); if (!p.cards[0].ghep) p.cards = null; } while (!p.cards && lan < 40); assert.ok(p.cards[0].ghep, 'trượt nhiều thì phải ra'); g.pick(0, 0); assert.equal(p.weapons[8], 1); assert.equal(p.weapons[0] + p.weapons[5], 0); assert.equal(p.stats.dmg, 2);
   for (let i = 0; i < 300; i++) { g.pending = 1; g.deal(); if (!p.cards) break; assert.ok(!p.cards.some((c) => c.w === 0 || c.w === 5), 'nguyên liệu đã ghép không ra lại'); g.pick(0, 0); assert.ok(p.weapons.filter((v) => v).length <= 6); assert.ok(Object.values(p.stats).filter((v) => v).length <= 6); }
+});
+
+test('huyền thoại khó ra: lần đầu đủ điều kiện chỉ khoảng một phần tư, trượt thì dễ dần, có món rồi thì khó hơn', () => {
+  const g = new Game({ seed: 3 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); const lay = (truot, them) => { let n = 0; for (let k = 0; k < 2000; k++) { p.weapons = p.weapons.map(() => 0); p.weapons[0] = p.weapons[5] = 5; if (them) p.weapons[11] = 1; p.stats = { dmg: 1 }; p.truot = truot; n += g.boThe(p).some((c) => c.ghep); } return n / 2000; };
+  const a = lay(0), b = lay(4), c = lay(0, 1); assert.ok(a > 0.2 && a < 0.3, `lần đầu ${a}`); assert.ok(b > 0.5, `trượt bốn lần ${b}`); assert.ok(c < a - 0.02, `đã có một món ${c}`);
+});
+
+test('Lời Nguyền: cộng dồn theo bậc, thưởng thêm Xu Cổ, sang map chỉ hồi một phần máu', () => {
+  const tao = (loi) => { const g = new Game({ seed: 6, loi }); g.addPlayer(0, 'a'); g.start(); return [g, g.players.get(0)]; };
+  const [a, p] = tao(0), [b, q] = tao(5); assert.equal(tao(99)[0].loi, 5); const hp = (g, t) => { g.wave = 6; return g.spawn(t, 5, 5).maxHp; }; assert.ok(Math.abs(hp(b, E.LINH) / hp(a, E.LINH) - 1.2) < 0.02); assert.ok(Math.abs(hp(b, E.CHUONG) / hp(a, E.CHUONG) - 1.68) < 0.02);
+  p.xu = q.xu = 0; a.congXu(100); b.congXu(100); assert.equal(p.xu, 100); assert.equal(q.xu, 250);
+  for (const x of [p, q]) { x.safe = 0; x.hp = x.maxHp = 1000; } a.hurtPlayer(p, 40, 1, 1); b.hurtPlayer(q, 40, 1, 1); assert.ok(Math.abs((1000 - q.hp) / (1000 - p.hp) - 1.25) < 0.1);
+  for (const [g, x, con] of [[a, p, 0.2], [b, q, 0]]) { x.maxHp = 50; g.wave = 8; x.hp = 10; x.maxHp = 50; g.nextWave(); assert.equal(g.khu, 1); assert.equal(x.hp, 10 + Math.round(x.maxHp * con)); }
 });
 
 test('mọi vũ khí, kể cả huyền thoại, đều gây sát thương và đi qua gói tin', async () => {

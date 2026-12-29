@@ -2,7 +2,7 @@
 import { Sound } from './audio/audio.js';
 import { View } from './gfx/view.js';
 import { LocalSession, OnlineSession } from './net/session.js';
-import { ENEMIES, HEROES, KHU, MON, TRUM_DOT, WEAPONS, khuCua } from './sim/data.js';
+import { ENEMIES, HEROES, KHU, LA_MA, MON, TRUM_DOT, WEAPONS, khuCua } from './sim/data.js';
 import { buildMap } from './sim/map.js';
 import { Luu, SoVan } from './luu.js';
 import { MayLuu } from './mayluu.js';
@@ -12,10 +12,11 @@ import { chanCuChi } from './ui/cham.js';
 import { Controls } from './ui/controls.js';
 import { Hud, art, el, taiHinh } from './ui/hud.js';
 import { HieuNang } from './ui/hieunang.js';
-import { canhNen, chonNhanVat, logo, menuChinh } from './ui/menu.js';
+import { canhNen, chonLoi, chonNhanVat, logo, menuChinh } from './ui/menu.js';
 
 const root = document.getElementById('ui'), canvas = document.getElementById('san'), base = import.meta.env.BASE_URL, ask = new URLSearchParams(location.search);
 const store = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* chế độ riêng tư */ } } };
+const bacLoi = { bac: +store.get('loi') || 0, luu: (k) => store.set('loi', k) }; // bậc Lời Nguyền đang chọn; khai báo sớm vì mở bằng đường dẫn mời là vào thẳng màn chơi cùng bạn
 const tam = { get: (k) => { try { return sessionStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* chế độ riêng tư */ } } };
 const luu = new Luu(store), sound = new Sound(), hud = new Hud(root, sound), controls = new Controls(canvas, hud);
 chanCuChi(canvas); const toi = el('div.toi'), chuyen = el('div.chuyen'); let toiCu = false; const den = el('div.den', { hidden: true }), denAnh = el('i'); den.append(denAnh); root.prepend(toi, den); root.append(chuyen); // màn tối của nguyệt thực, màn đen khi sang khu
@@ -51,15 +52,15 @@ function home() {
   ]);
 }
 /** Chọn nhân vật rồi vào thẳng ván một mình. */
-function chonMotMinh() { thayMan(); view.giua = true; const dot = +ask.get('dot') || 0; menu = chonNhanVat(root, luu, view, { dau: 'Chọn nhân vật', nghe: () => sound.play('click'), luuChon: (i) => store.set('nv', i), ve: press(home), di: press(() => { thuDot = dot > 0; play(new LocalSession(store.get('ten') || HEROES[view.chon].name, { wave: dot, hero: view.chon, tho: luu.cap })); }) }); }
+function chonMotMinh() { thayMan(); view.giua = true; const dot = +ask.get('dot') || 0; menu = chonNhanVat(root, luu, view, { dau: 'Chọn nhân vật', loi: bacLoi, nghe: () => sound.play('click'), luuChon: (i) => store.set('nv', i), ve: press(home), di: press(() => { thuDot = dot > 0; play(new LocalSession(store.get('ten') || HEROES[view.chon].name, { wave: dot, hero: view.chon, tho: luu.cap, loi: luu.bacLoi ? bacLoi.bac : 0 })); }) }); }
 /** Chọn nhân vật, rồi tạo phòng hoặc nhập mã. */
 function chonCungBan(why = '') {
   thayMan(); view.giua = false; const name = el('input.o', { maxLength: 14, value: store.get('ten'), placeholder: 'Tên', autocomplete: 'off', 'aria-label': 'Tên của bạn' }), code = el('input.o.ma', { maxLength: 5, value: (ask.get('phong') || '').toUpperCase(), placeholder: 'MÃ', autocomplete: 'off', autocapitalize: 'characters', 'aria-label': 'Mã phòng' }), err = el('div.loi', { role: 'alert' }, why);
   const vao = async (c) => {
     if (!daMo(luu, view.chon)) return; if (c !== null && c.length !== 5) { err.textContent = 'Mã phòng có 5 ký tự'; code.focus(); return; } const nay = menu, b = nay.querySelectorAll('button'); b.forEach((x) => { x.disabled = true; }); err.textContent = 'Đang kết nối…'; const ten = name.value.trim(); store.set('ten', ten); may?.tenMoi(ten);
-    try { const s = new OnlineSession(); await s.join(c, ten || HEROES[view.chon].name, view.chon, luu.cap); play(s); } catch (e) { err.textContent = e.message; b.forEach((x) => { x.disabled = false; }); }
+    try { const s = new OnlineSession(); await s.join(c, ten || HEROES[view.chon].name, view.chon, luu.cap, luu.bacLoi ? bacLoi.bac : 0); play(s); } catch (e) { err.textContent = e.message; b.forEach((x) => { x.disabled = false; }); }
   };
-  const tao = el('button.nut.chinh', { onclick: press(() => vao(null)) }, 'Tạo phòng'), nhap = el('button.nut', { onclick: press(() => vao(code.value.trim().toUpperCase())) }, 'Vào phòng'), canh = el('div.canh', {}, el('label', {}, 'Tên của bạn', name), tao, el('div.hai', {}, code, nhap), err); canh.khoa = (k) => { tao.disabled = nhap.disabled = k; };
+  const tao = el('button.nut.chinh', { onclick: press(() => vao(null)) }, 'Tạo phòng'), nhap = el('button.nut', { onclick: press(() => vao(code.value.trim().toUpperCase())) }, 'Vào phòng'), canh = el('div.canh', {}, el('label', {}, 'Tên của bạn', name), chonLoi(luu, bacLoi, () => sound.play('click')), tao, el('div.hai', {}, code, nhap), err); canh.khoa = (k) => { tao.disabled = nhap.disabled = k; };
   code.addEventListener('keydown', (e) => { if (e.key === 'Enter') vao(code.value.trim().toUpperCase()); });
   menu = chonNhanVat(root, luu, view, { dau: 'Chơi cùng bạn', canh, nghe: () => sound.play('click'), luuChon: (i) => store.set('nv', i), ve: press(() => { if (ask.has('phong')) { ask.delete('phong'); history.replaceState(null, '', location.pathname); } home(); }) });
 }
@@ -92,7 +93,7 @@ const leave = () => { if (S?.kind === 'online') history.replaceState(null, '', '
 const minhLa = () => S?.last?.players.find((p) => p.slot === S.slot);
 function pause() {
   if (!S?.last || over || hud.the || hud.hang) return; if (hud.tam) { hud.closeSheet(); S.paused = false; return; } if (hud.phong) return;
-  if (S.kind === 'local') S.paused = true; hud.sheet(S.kind === 'local' ? 'Tạm dừng' : 'Tuỳ chọn', '', S.kind === 'online' ? [`Phòng ${S.code} · trễ ${S.ping} ms`] : [], [['Chơi tiếp', () => { hud.closeSheet(); if (S) S.paused = false; }, true], [S.kind === 'online' ? 'Rời phòng' : 'Về màn đầu', leave]], el('div', {}, hud.moTaChieu(minhLa()?.hero || 0), hud.doDaCo(minhLa()?.rel), hud.congThuc(), hud.volumes()));
+  if (S.kind === 'local') S.paused = true; hud.sheet(S.kind === 'local' ? 'Tạm dừng' : 'Tuỳ chọn', '', [...(S.kind === 'online' ? [`Phòng ${S.code} · trễ ${S.ping} ms`] : []), ...(S.loi ? [`Lời Nguyền ${LA_MA[S.loi]}`] : [])], [['Chơi tiếp', () => { hud.closeSheet(); if (S) S.paused = false; }, true], [S.kind === 'online' ? 'Rời phòng' : 'Về màn đầu', leave]], el('div', {}, hud.moTaChieu(minhLa()?.hero || 0), hud.doDaCo(minhLa()?.rel), hud.congThuc(), hud.volumes()));
 }
 hud.onChieu = () => controls.bam(); hud.onPause = controls.onPause = pause; controls.onDigit = (i) => hud.the?.querySelectorAll('.la')[i]?.click();
 
@@ -119,7 +120,7 @@ function ketDo(q) {
 }
 
 function ending() {
-  const s = S.last, win = s.phase === 5, can = S.kind === 'local' || S.host === S.slot; hud.sheet(win ? 'Chiến thắng' : 'Gục ngã', win ? '#ffd27a' : '#ff6a5a', [`Đợt ${s.wave} · Cấp ${s.level} · Hạ ${s.kills} quái`, ...(van ? [`Xu Cổ +${van.kiem}`] : []), ...(can ? [] : ['Đợi chủ phòng chơi lại'])], [...(can ? [['Chơi lại', () => { hud.closeSheet(); over = false; view.reset(); S.start(); }, true]] : []), [S.kind === 'online' ? 'Rời phòng' : 'Về màn đầu', leave]], van?.moi_.length ? el('div.moi_', {}, ...van.moi_.map((i) => el('div', { style: { '--m': HEROES[i].color } }, el('img', { src: art('mat-' + HEROES[i].id), alt: '' }), el('span', {}, 'Đã mở'), el('b', {}, HEROES[i].name)))) : null);
+  const s = S.last, win = s.phase === 5, can = S.kind === 'local' || S.host === S.slot; hud.sheet(win ? 'Chiến thắng' : 'Gục ngã', win ? '#ffd27a' : '#ff6a5a', [`Đợt ${s.wave} · Cấp ${s.level} · Hạ ${s.kills} quái`, ...(van ? [`Xu Cổ +${van.kiem}`] : []), ...(van?.loiMoi ? [`Đã mở Lời Nguyền ${LA_MA[van.loiMoi]}`] : []), ...(can ? [] : ['Đợi chủ phòng chơi lại'])], [...(can ? [['Chơi lại', () => { hud.closeSheet(); over = false; view.reset(); S.start(); }, true]] : []), [S.kind === 'online' ? 'Rời phòng' : 'Về màn đầu', leave]], van?.moi_.length ? el('div.moi_', {}, ...van.moi_.map((i) => el('div', { style: { '--m': HEROES[i].color } }, el('img', { src: art('mat-' + HEROES[i].id), alt: '' }), el('span', {}, 'Đã mở'), el('b', {}, HEROES[i].name)))) : null);
 }
 
 let jsCu = 0, then = performance.now(), deu = 1 / 60, no = 0;

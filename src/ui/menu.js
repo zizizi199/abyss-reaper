@@ -1,5 +1,5 @@
 // Màn đầu và màn chọn nhân vật. Nhân vật 3D đứng phía sau do view.js vẽ; ở đây chỉ có chữ và nút.
-import { CHIEU, HEROES, WEAPONS } from '../sim/data.js';
+import { CHIEU, HEROES, WEAPONS, LA_MA, LOI } from '../sim/data.js';
 import { MO_KHOA, cacNvMo, daMo, tienDo } from '../mokhoa.js';
 import { art, el } from './hud.js';
 
@@ -30,7 +30,14 @@ export function menuChinh(root, luu, muc) {
 }
 
 /** Màn chọn nhân vật. canh: phần bên phải khi chơi cùng bạn; không có thì nhân vật đứng giữa. */
-export function chonNhanVat(root, luu, view, { dau, canh, di, ve, nghe, luuChon }) {
+/** Ô chọn Lời Nguyền. Chưa phá đảo thì chỉ báo cách mở. dang: { bac } để nơi gọi đọc lại. */
+export function chonLoi(luu, dang, nghe) {
+  const max = luu.bacLoi; if (!max) return el('div.loi_.kin', {}, el('b', {}, 'Lời Nguyền'), el('span', {}, 'Phá đảo để mở'));
+  dang.bac = Math.max(0, Math.min(max, dang.bac || 0)); const b = el('b'), mo = el('span'), lui = el('button', { 'aria-label': 'Giảm bậc', onclick: () => doi(-1) }, '‹'), toi = el('button', { 'aria-label': 'Tăng bậc', onclick: () => doi(1) }, '›');
+  const ve = () => { const k = dang.bac; b.textContent = k ? `Lời Nguyền ${LA_MA[k]}` : 'Không lời nguyền'; mo.textContent = k ? `${LOI[k].mo}${k > 1 ? ', cộng các bậc trước' : ''}. Xu Cổ +${LOI[k].xu * 100}%` : 'Phá đảo ở bậc cao nhất để mở bậc kế'; lui.disabled = k <= 0; toi.disabled = k >= max; }, doi = (d) => { nghe(); dang.bac = Math.max(0, Math.min(max, dang.bac + d)); dang.luu?.(dang.bac); ve(); };
+  ve(); return el('div.loi_', { role: 'group', 'aria-label': 'Lời Nguyền' }, lui, el('div', {}, b, mo), toi);
+}
+export function chonNhanVat(root, luu, view, { dau, canh, di, ve, nghe, luuChon, loi }) {
   const ten = el('h2'), dong = el('p'), vk = el('img', { alt: '' }), kho = el('div.giu'), nut = canh ? null : el('button.nut.chinh', { onclick: () => di() }, 'Vào trận'), lui = el('button.nut', { onclick: () => ve() }, 'Quay lại'); let dang = 0;
   const the = HEROES.map((h, i) => { const mo = daMo(luu, i); return el('button.nv' + (mo ? '' : '.kin'), { style: { '--m': mo ? h.color : '#8d7da6' }, 'aria-label': mo ? h.name : `Chưa mở. ${MO_KHOA[i].chu}`, onclick: () => { nghe(); chon(i); } }, mo ? el('img', { src: art('mat-' + h.id), alt: '' }) : '??'); });
   const chon = (i) => {
@@ -38,7 +45,7 @@ export function chonNhanVat(root, luu, view, { dau, canh, di, ve, nghe, luuChon 
     ten.textContent = mo ? h.name : '??'; ten.style.color = mo ? h.color : '#8d7da6'; dong.textContent = mo ? h.truyen : ''; vk.hidden = !mo; if (mo) { vk.src = art('v' + h.weapon); vk.title = WEAPONS[h.weapon].name; }
     kho.replaceChildren(mo ? el('p.chieu_', { style: { '--m': h.color } }, el('b', {}, CHIEU[i].ten), ` · ${CHIEU[i].mo}`) : vachMo(luu, i)); if (nut) { nut.disabled = !mo; nut.textContent = mo ? 'Vào trận' : 'Chưa mở'; } canh?.khoa(!mo);
   };
-  const hang = el('div.day', {}, ...the), e = el('div.mo.chon' + (canh ? '.doi2' : ''), {}, el('h1', {}, dau), el('div.xem', {}, el('div.ten', {}, vk, el('div', {}, ten, dong, kho)), hang, canh ? null : el('div.hai', {}, lui, nut)), canh ? el('div.khung', {}, canh, lui) : null);
+  const hang = el('div.day', {}, ...the), e = el('div.mo.chon' + (canh ? '.doi2' : ''), {}, el('h1', {}, dau), el('div.xem', {}, el('div.ten', {}, vk, el('div', {}, ten, dong, kho)), hang, canh ? null : chonLoi(luu, loi, nghe), canh ? null : el('div.hai', {}, lui, nut)), canh ? el('div.khung', {}, canh, lui) : null);
   const qua = (d) => { nghe(); chon((dang + d + HEROES.length) % HEROES.length); the[dang].focus({ preventScroll: true }); };
   nghePhim(root, e, { ArrowRight: () => qua(1), ArrowLeft: () => qua(-1), Escape: ve, ...(canh ? {} : { Enter: () => { if (document.activeElement === lui) ve(); else if (daMo(luu, dang)) di(); } }) });
   root.append(e); chon(daMo(luu, view.chon || 0) ? view.chon || 0 : 0); the[dang].focus({ preventScroll: true }); return e;

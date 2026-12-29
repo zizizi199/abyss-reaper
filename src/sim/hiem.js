@@ -14,7 +14,7 @@ export function vaoDot(g) { g.dat = { cho: DAT.dau, n: 0, lut: null, tay: 0 }; }
 export function stepDat(g, dt) {
   const d = g.dat; if (!d || !g.khu) return; const trum = !!g.boss;
   if (d.lut) stepLut(g, d, dt);
-  d.cho -= dt; if (d.cho > 0) return; const n = d.n++;
+  d.cho -= g.loi >= 4 ? dt * 1.5 : dt; if (d.cho > 0) return; const n = d.n++;
   if (g.khu === 1) { trieu(g, d); d.cho = DAT.trieu.nghi * (trum ? 1.4 : 1); }
   else if (g.khu === 2) {
     if (n % 2 || g.wave === 23) { g.ev(EV.DENTAT, 0, 0, 0, DAT.den.dai); d.cho = DAT.den.dai + (trum ? 9 : 4); }
