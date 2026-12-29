@@ -1,7 +1,7 @@
 // Luật chơi. Chạy trong Durable Object khi chơi online, chạy ngay trong trang khi chơi một mình.
 import { Grid, PLAYER, angDiff, collideStatic, separate, stepPlayer, ARENA } from './physics.js';
 import { buildMap, rng } from './map.js';
-import { DAT, GHEP, HOI_KHU, LOI, E, ENEMIES, EV, HEROES, KHE, BAC_1, HUONG_MAY, LUA_XA, mauCap, MON, NEN, TIM_ROI, V_TEN, VONG_VE, XUONG, ST, STATS, TICK, TRUM_DOT, WAVES, WEAPONS, WEAPON_MAX, O_TT, O_VK, dan, ghepVoi, dmgScale, hpScale, khuCua, maxAlive, spawnRate, waveTime, xpNeed, xpScale } from './data.js';
+import { tocVk, DAT, GHEP, HOI_KHU, LOI, E, ENEMIES, EV, HEROES, KHE, BAC_1, HUONG_MAY, LUA_XA, mauCap, MON, NEN, TIM_ROI, V_TEN, VONG_VE, XUONG, ST, STATS, TICK, TRUM_DOT, WAVES, WEAPONS, WEAPON_MAX, O_TT, O_VK, dan, ghepVoi, dmgScale, hpScale, khuCua, maxAlive, spawnRate, waveTime, xpNeed, xpScale } from './data.js';
 import { nghiTrum } from './trum.js';
 import { stepDat, vaoDot } from './hiem.js';
 import { bamChieu, che, napThem, stepChieu } from './chieu.js';
@@ -495,7 +495,7 @@ export class Game {
         return best;
       };
       const roll = (base) => { const crit = this.R() < this.crit(p); return [base * this.power(p) * (0.9 + this.R() * 0.2) * (crit ? this.cx(p) : 1), crit]; };
-      for (let i = 0; i < p.cd.length; i++) p.cd[i] -= dt * this.haste(p);
+      for (let i = 0; i < p.cd.length; i++) p.cd[i] -= dt * this.haste(p) * (i === 6 ? 1 : tocVk(p.weapons[i], WEAPONS[i].leg));
       const [k, v, h, s, bow, ham, tome, scy, kiem, bao, quan, mat, binh, cung, qua, gai, thach, bay] = p.weapons, A = 1 + (p.stats.area || 0) * 0.06 + p.m.area, dan_ = p.m.proj;
       if (p.lua > 0) { p.lua -= dt; p.luaN -= dt; if (p.luaN <= 0) { p.luaN = 0.2; for (const d of [2, 5, 8]) this.dapNen(p.x + Math.sin(p.face) * d, p.z + Math.cos(p.face) * d, 1.2 + d * 0.12); for (const e of this.enemies) { const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz); if (!e.alive || d - e.r > LUA_XA || (d > 0.8 && Math.abs(angDiff(p.face, Math.atan2(dx, dz))) > 0.4 + e.r / d)) continue; const [g, c] = roll(6.6 * hpScale(this.wave, this.players.size)); this.hurtEnemy(e, g, p, dx, dz, 2, c); } } }
       // nhát chém có hai nhịp: vung (nhìn thấy) rồi mới trúng
@@ -521,7 +521,7 @@ export class Game {
           const a = a0 + i / n * TAU, ox = p.x + Math.sin(a) * R, oz = p.z + Math.cos(a) * R;
           for (const e of this.enemies) {
             if (!e.alive || Math.hypot(e.x - ox, e.z - oz) > e.r + (bao ? 0.42 : 0.34) || (p.orbHit.get(e.id) || 0) > this.time) continue;
-            p.orbHit.set(e.id, this.time + (bao ? 0.4 : 0.5));
+            p.orbHit.set(e.id, this.time + (bao ? 0.4 / tocVk(bao, 1) : 0.5 / tocVk(v)));
             const [g, c] = roll(bao ? 22 + bao * 7 : (6 + v * 3) * yeu(v));
             this.hurtEnemy(e, g, p, e.x - p.x, e.z - p.z, 4.5, c); e.cham = Math.max(e.cham || 0, this.time + 0.7); e.lanh = (e.lanh || 0) + 1; if (e.lanh >= 3) { e.lanh = 0; this.choang(e, bao ? 1.3 : 1, true); }
             if (bao && this.R() < 0.35) this.set_(p, e, 2 + (bao >> 1), 18 + bao * 6, roll);
@@ -614,7 +614,7 @@ export class Game {
   stepThan(m, dt) {
     const q = m.p.weapons[10]; if (!q) { m.life = 0; return; } if (m.p.down) return; const R = 2.9 + q * 0.12;
     if (m.state === ST.RISE) { if (m.t >= m.dur) { m.state = ST.MOVE; m.t = 0; } return; }
-    if (m.state === ST.HIT) { if (!m.done && m.t > 0.3) { m.done = true; this.ev(EV.GAT, m.p.slot, m.x, m.z, R, m.face); this.vong(m.p, m.x, m.z, R, 46 + q * 15, { day: -4, gat: 0.16 }); } if (m.t >= m.dur) { m.state = ST.MOVE; m.t = 0; m.cd = 1.55 - q * 0.08; } return; }
+    if (m.state === ST.HIT) { if (!m.done && m.t > 0.3) { m.done = true; this.ev(EV.GAT, m.p.slot, m.x, m.z, R, m.face); this.vong(m.p, m.x, m.z, R, 46 + q * 15, { day: -4, gat: 0.16 }); } if (m.t >= m.dur) { m.state = ST.MOVE; m.t = 0; m.cd = (1.55 - q * 0.08) / tocVk(q, 1); } return; }
     if (m.cd <= 0 && (!m.dich?.alive || m.t > 2)) { m.dich = this.dong(m.p, 8.5); m.t = 0; } const t = m.cd <= 0 && m.dich?.alive ? m.dich : null, gx = t ? t.x : m.p.x - Math.sin(m.p.face) * 1.5, gz = t ? t.z : m.p.z - Math.cos(m.p.face) * 1.5, dx = gx - m.x, dz = gz - m.z, d = Math.hypot(dx, dz) || 1e-3, v = Math.min(t ? 11 : 6, d * 5);
     m.x += dx / d * v * dt; m.z += dz / d * v * dt; m.vx = dx / d * v; m.vz = dz / d * v; if (d > 0.3) m.face += angDiff(m.face, Math.atan2(dx, dz)) * Math.min(1, dt * 9); if (t && d < 1.1) { m.state = ST.HIT; m.t = 0; m.dur = 0.62; m.done = false; m.dich = null; }
   }

@@ -51,10 +51,10 @@ export class Loai {
     const defines = {}; if (head.cat) defines.CAT = 1; const u = { ...uni, uSang: { value: sang }, uBone: { value: this.tex }, uMap: { value: map }, uQ: { value: head.q } }, M = (o) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, defines, ...o }), side = head.cat || head.haimat ? THREE.DoubleSide : THREE.FrontSide;
     this.group = new THREE.Group(); const g2 = this.geo2 = new THREE.InstancedBufferGeometry(); for (const n of ['position', 'uv', 'bi', 'bw', 'iA']) g2.setAttribute(n, g.attributes[n]); g2.setIndex(new THREE.BufferAttribute(thua, 1)); g2.instanceCount = 0; const add = (m, order, gg = g) => { const x = new THREE.Mesh(gg, m); x.frustumCulled = false; x.renderOrder = order; this.group.add(x); return x; };
     add(M({ vertexShader: VB, fragmentShader: FB, transparent: true, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilFunc: THREE.NotEqualStencilFunc, stencilRef: 1, stencilZPass: THREE.ReplaceStencilOp }), -5, g2); add(M({ vertexShader: VE, fragmentShader: FE, side }), 0); const g3 = this.geo3 = new THREE.InstancedBufferGeometry(); for (const n of ['position', 'outn', 'uv', 'bi', 'bw', 'iA', 'iD']) g3.setAttribute(n, g.attributes[n]); g3.instanceCount = 0;
-    const I = (a) => new THREE.BufferAttribute(a, 1); this.day = [g.index, mong ? I(mong) : g.index]; this.nhe = nhe ? nhe.map(I) : this.day; this.net(false); this.vien = add(M({ vertexShader: VI, fragmentShader: FI, side: THREE.BackSide }), 1, g3);
+    const I = (a) => new THREE.BufferAttribute(a, 1); this.day = [g.index, mong ? I(mong) : g.index, I(thua)]; this.nhe = nhe ? nhe.map(I) : this.day; this.net(false); this.vien = add(M({ vertexShader: VI, fragmentShader: FI, side: THREE.BackSide }), 1, g3);
   }
   /** Lưới đầy đủ (màn chọn nhân vật) hay lưới nhẹ (trong trận). */
-  net(day) { if (this.dayDu === day) return; this.dayDu = day; const [a, b] = day ? this.day : this.nhe; this.geo.setIndex(a); this.geo3.setIndex(b); }
+  net(day) { if (this.dayDu === day) return; this.dayDu = day; const [a, b, c] = day ? this.day : this.nhe; this.geo.setIndex(a); this.geo3.setIndex(b); this.geo2.setIndex(c); }
   begin() { this.n = 0; }
   /** Đưa một con vào khung hình này. o: tan, trong, sang, chop[4], den[6], vien */
   dat(roi, o) {
@@ -74,7 +74,7 @@ export class Kho {
       const map = new THREE.Texture(img); map.flipY = false; map.colorSpace = THREE.NoColorSpace; map.anisotropy = 4; map.generateMipmaps = true; map.minFilter = THREE.LinearMipmapLinearFilter; map.needsUpdate = true;
       const l = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, l))), n = head.dinh, raw = buf.slice(4 + l, 4 + l + n * 28), g = new THREE.InstancedBufferGeometry(), I = (C, k, o, norm, T) => new THREE.InterleavedBufferAttribute(T, k, o, norm), i16 = new THREE.InterleavedBuffer(new Int16Array(raw), 14), i8 = new THREE.InterleavedBuffer(new Int8Array(raw), 28), u16 = new THREE.InterleavedBuffer(new Uint16Array(raw), 14), u8 = new THREE.InterleavedBuffer(new Uint8Array(raw), 28);
       g.setAttribute('position', I(0, 3, 0, false, i16)); g.setAttribute('normal', I(0, 3, 8, true, i8)); g.setAttribute('outn', I(0, 3, 12, true, i8)); g.setAttribute('uv', I(0, 2, 8, true, u16)); g.setAttribute('bi', I(0, 4, 20, false, u8)); g.setAttribute('bw', I(0, 4, 24, true, u8)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf.slice(4 + l + n * 28, 4 + l + n * 28 + head.chiso * 2)), 1));
-      let i0 = 4 + l + n * 28 + head.chiso * 2; const lay = (c) => { const a = new Uint16Array(buf.slice(i0, i0 + c * 2)); i0 += c * 2; return a; }, bong = lay(head.bong), vien = head.vien ? lay(head.vien) : null, nhe = head.nhe ? [lay(head.nhe), lay(head.viennhe)] : null;
+      let i0 = 4 + l + n * 28 + head.chiso * 2; const lay = (c) => { const a = new Uint16Array(buf.slice(i0, i0 + c * 2)); i0 += c * 2; return a; }, bong = lay(head.bong), vien = head.vien ? lay(head.vien) : null, nhe = head.nhe ? [lay(head.nhe), lay(head.viennhe), head.bongnhe ? lay(head.bongnhe) : bong] : null;
       this.loai[ten] = new Loai(head, g, map, this.dt, this.uni, max, sang ? this.sang.indexOf(sang) + 1 : 0, bong, vien, nhe, this.FE);
     })); return this.loai;
   }

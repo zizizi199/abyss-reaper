@@ -96,8 +96,8 @@ export class Phep {
   them(life, ve, cho = 0, den = null) { if (this.list.length < 260) this.list.push({ life, ve, t: -cho, den }); }
   ve(dt) { let k = 0; for (const e of this.list) { e.t += dt; if (e.t >= e.life) continue; this.list[k++] = e; if (e.t < 0) continue; if (e.den) { e.den(); e.den = null; } e.ve(e.t / e.life, e.t, dt); } this.list.length = k; }
   end() { this.cao.end(); this.thap.end(); }
-  /** Nằm trên đất. */
-  dat(k, x, z, r, c, a = 1, o = {}) { this.thap.put(k, x, o.y || 0.055, z, r, c, a, { flat: 1, op: 0.25, ...o }); }
+  /** Nằm trên đất. Máy yếu (nhe) bỏ các lớp xoáy mờ: rộng gần nửa màn hình mà khó thấy. */
+  dat(k, x, z, r, c, a = 1, o = {}) { if (this.nhe && k === K.XOAY && a < 0.6) return; this.thap.put(k, x, o.y || 0.055, z, r, c, a, { flat: 1, op: 0.25, ...o }); }
   /** Đứng thẳng, chân chạm độ cao y. */
   dung(k, x, y, z, r, len, c, a = 1, o = {}) { this.cao.put(k, x, y + r * len * 0.86, z, r, c, a, { len, op: 0.3, ...o }); }
   tan(n, o, v, up) { this.parts.burst(n, o, v, up); }

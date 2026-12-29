@@ -41,6 +41,9 @@ export const TRUM_DOT = { 5: E.DAOHUYET, 8: E.CHUONG, 12: E.CHETCHIM, 15: E.PHUT
 export const KHU = [{ den: 8, ten: 'Hầm Mộ' }, { den: 15, ten: 'Thánh Đường Ngập Nước', hiem: 'Triều dâng làm chậm chân, hãy lên bệ khô' }, { den: 23, ten: 'Nhà Hát Phong Cầm', hiem: 'Tránh dải phím sáng, coi chừng đèn tắt' }, { den: 30, ten: 'Đáy Vực', hiem: 'Đất nứt ra lửa, vòng lửa sẽ khép lại' }];
 /** Từ cấp 8 mỗi cấp cần thêm chừng này hồn, để không gom đủ mọi món quá sớm. */
 export const CAP_CHAM = 0.45;
+/** Tốc độ hồi chiêu của vũ khí theo bậc, nhân vào thời gian chờ gốc: bậc I chỉ còn 0,6 (chờ gấp 1,67 lần), nâng bậc thì nhanh dần. leg: huyền thoại, tính theo bậc của chính nó. Lính xương có nhịp gọi riêng ở XUONG. */
+export const TOC_VK = { dau: 0.6, them: 0.06, leg: 0.8, legThem: 0.03 };
+export const tocVk = (lv, leg) => (leg ? TOC_VK.leg + TOC_VK.legThem * (lv - 1) : TOC_VK.dau + TOC_VK.them * (Math.max(1, lv) - 1));
 /** Sang khu mới hồi lại chừng này phần máu tối đa. */
 export const HOI_KHU = 0.2;
 /** Ghép huyền thoại: đủ điều kiện rồi thì mỗi lần chọn thẻ có dau phần trăm hiện ra, mỗi lần trượt cộng thêm truot, mỗi món huyền thoại đã có trừ bot (không dưới san). */
