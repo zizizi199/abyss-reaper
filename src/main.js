@@ -10,7 +10,7 @@ import { daMo } from './mokhoa.js';
 import { chuyenMay, dienTho, soTay } from './ui/dien.js';
 import { chanCuChi } from './ui/cham.js';
 import { Controls } from './ui/controls.js';
-import { Hud, art, el } from './ui/hud.js';
+import { Hud, art, el, taiHinh } from './ui/hud.js';
 import { canhNen, chonNhanVat, logo, menuChinh } from './ui/menu.js';
 
 const root = document.getElementById('ui'), canvas = document.getElementById('san'), base = import.meta.env.BASE_URL, ask = new URLSearchParams(location.search);
@@ -19,7 +19,6 @@ const tam = { get: (k) => { try { return sessionStorage.getItem(k) || ''; } catc
 const luu = new Luu(store), sound = new Sound(), hud = new Hud(root, sound), controls = new Controls(canvas, hud);
 chanCuChi(canvas); const toi = el('div.toi'), chuyen = el('div.chuyen'); let toiCu = false; root.prepend(toi); root.append(chuyen); // màn tối của nguyệt thực, màn đen khi sang khu
 let view = null, S = null, over = false, menu = null, van = null, thuDot = false; // thuDot: ván mở bằng ?dot= để thử, không tính vào thành tích
-hud.biet = (i) => luu.vk.has(i); // vũ khí chưa từng nhặt thì chỗ nào cũng hiện ??
 const may = MayLuu.mo(luu, store); // đồng bộ với máy chủ, hoặc null nếu bản này không nối máy chủ
 for (const e of ['pointerdown', 'touchend', 'keydown']) addEventListener(e, () => sound.wake()); // iPhone chỉ cho bật lại tiếng ở lúc nhấc ngón tay
 
@@ -28,7 +27,7 @@ const press = (fn) => () => { sound.play('click'); fn(); }, nvCu = () => { const
 const fill = el('i'), boot = el('div.mo.mo1', {}, el('div.khung', {}, logo(), el('div.tai', { role: 'progressbar', 'aria-label': 'Đang tải' }, fill))); canhNen(true); root.append(boot); let cheNen = true; // cảnh nền che kín sân: khỏi vẽ 3D phía sau
 try {
   await Promise.all([document.fonts.load('700 40px "Grenze Gotisch"', '0123 Đợt'), document.fonts.load('600 18px Grenze', 'Đợt')]);
-  const v = new View(canvas, sound, store); hud.net = { doc: () => 3 - v.muc, ghi: (k) => v.dat(3 - k) }; await v.tai(base, (k) => { fill.style.width = `${k * 88}%`; }); v.arena(sanCho(), 20261227); v.taiMon((i) => art('mon' + i)); fill.style.width = '94%'; await v.lamNong(); view = v; boot.remove(); if (__ONLINE__ && ask.get('phong')) chonCungBan(); else home(); v.taiSau();
+  const v = new View(canvas, sound, store); hud.net = { doc: () => 3 - v.muc, ghi: (k) => v.dat(3 - k) }; await v.tai(base, (k) => { fill.style.width = `${k * 88}%`; }); v.arena(sanCho(), 20261227); v.taiMon((i) => art('mon' + i)); fill.style.width = '94%'; await v.lamNong(); view = v; boot.remove(); if (__ONLINE__ && ask.get('phong')) chonCungBan(); else home(); v.taiSau(); taiHinh();
 } catch (e) { boot.firstChild.append(el('p.loi', {}, `${e.message}. Tải lại trang để thử lại.`)); throw e; }
 
 function sanCho() { return buildMap(20261227).filter((o) => Math.hypot(o.x, o.z) > 9); } // màn chọn: quanh nhân vật để trống, không có cột che

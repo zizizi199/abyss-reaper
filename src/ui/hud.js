@@ -1,5 +1,5 @@
 // Giao diện bằng HTML đặt trên sân: ít chữ, chỉ hiện thứ cần nhìn.
-import { CHIEU, ENEMIES, HEROES, O_TT, O_VK, STATS, TRUM_DOT, WAVES, WEAPONS, WEAPON_MAX, ghepVoi } from '../sim/data.js';
+import { CHIEU, ENEMIES, HEROES, MON, O_TT, O_VK, STATS, TRUM_DOT, WAVES, WEAPONS, WEAPON_MAX, ghepVoi } from '../sim/data.js';
 import { HIEM, HIEM_MAU, THANH_VAT, dongDo } from '../sim/thanhvat.js';
 import { SLOT } from '../gfx/view.js';
 import { banTep } from '../ban.js';
@@ -12,6 +12,11 @@ export function el(tag, props = {}, ...kids) {
   e.append(...kids.filter((x) => x !== null && x !== undefined)); return e;
 }
 export const art = (n) => import.meta.env.BASE_URL + banTep(`art/${n}.webp`);
+/** Tải sẵn mọi hình nhỏ dùng trong trận và giữ trong bộ nhớ, để thẻ hiện ra là có hình ngay. */
+const giu = [];
+export function taiHinh() { const L = ['binhmau', ...MON.map((m, i) => m && 'mon' + i), ...WEAPONS.map((_, i) => 'v' + i), ...STATS.map((_, i) => 's' + i), ...THANH_VAT.map((_, i) => 'r' + i)].filter(Boolean); for (const n of L) { const g = new Image(); g.src = art(n); giu.push(g); } }
+// mạng chập chờn: hình nào hỏng thì tải lại, tối đa năm lần, mỗi lần đợi lâu hơn
+addEventListener('error', (e) => { const g = e.target; if (!(g instanceof HTMLImageElement) || !g.src.includes('/art/')) return; const n = (g._lai || 0) + 1; if (n > 5) return; g._lai = n; const goc = g._goc ||= g.src; setTimeout(() => { g.src = `${goc}${goc.includes('?') ? '&' : '?'}lai=${n}`; }, 400 * n); }, true);
 
 /** Hình trên nút chiêu, mỗi nhân vật một hình vẽ bằng nét. */
 const NET_CHIEU = [
@@ -33,7 +38,6 @@ export class Hud {
     this.game = el('div', { hidden: true, style: { inset: '0' } }, this.dau, el('div.mau', {}, this.hp.box, el('div.kn', {}, this.xp), this.lv), el('div.giua', {}, this.dot, this.gio), this.trum, el('div.phai', {}, this.pause, this.oHon), this.team, this.kho, this.chieu, this.stick); for (const c of this.game.children) c.style.position = 'absolute';
     root.append(el('div.xa'), this.game, this.bao); this.hurtA = 0;
   }
-  biet() { return true; }
   say(text, color = '') { this.bao.textContent = text; this.bao.style.color = color; this.bao.classList.remove('hien'); void this.bao.offsetWidth; this.bao.classList.add('hien'); }
   hurt() { this.hurtA = 0.85; }
   set(node, key, v, fn) { if (node['_' + key] !== v) { node['_' + key] = v; fn(v); } }
@@ -63,18 +67,18 @@ export class Hud {
 
   /** Dòng gợi ý ghép: món này đi với món nào, đã có hay chưa. */
   goiY(c) {
-    const m = this.me, icon = (k, i, co) => k === 'v' && !this.biet(i) ? el('span.la__', { title: 'Chưa từng nhặt' }, '??') : el('img' + (co ? '' : '.thieu'), { src: art(k + i), alt: (k === 'v' ? WEAPONS : STATS)[i].name, title: (k === 'v' ? WEAPONS : STATS)[i].name });
+    const m = this.me, icon = (k, i, co) => { const D = (k === 'v' ? WEAPONS : STATS)[i]; return el('img' + (co ? '' : '.thieu'), { src: art(k + i), alt: D.name, title: D.name }); };
     if (c.ghep) { const w = WEAPONS[c.w], s = STATS.findIndex((x) => x.id === w.can); return el('span.ghep', {}, icon('v', w.a, 1), '+', icon('v', w.b, 1), '+', icon('s', s, 1)); }
-    if (c.w !== undefined && !WEAPONS[c.w].leg) { const g = ghepVoi(c.w); return el('span.ghep', {}, 'Ghép:', icon('v', g.ban, m?.weapons[g.ban]), icon('s', g.can, m?.stats[g.can])); }
-    if (c.s !== undefined) { const k = WEAPONS.findIndex((w) => w.leg && w.can === STATS[c.s].id); if (k >= 0) return el('span.ghep', {}, 'Cần cho', icon('v', k, 1)); } return null;
+    if (c.w !== undefined && !WEAPONS[c.w].leg) { const g = ghepVoi(c.w); return el('span.ghep', {}, 'Ghép', icon('v', g.ban, m?.weapons[g.ban]), '+', icon('s', g.can, m?.stats[g.can]), '→', icon('v', g.k, 1)); }
+    if (c.s !== undefined) { const k = WEAPONS.findIndex((w) => w.leg && w.can === STATS[c.s].id), w = WEAPONS[k]; if (w) return el('span.ghep', {}, 'Ghép', icon('v', w.a, m?.weapons[w.a]), '+', icon('v', w.b, m?.weapons[w.b]), '→', icon('v', k, 1)); } return null;
   }
   cards(list, pick, doi = null) {
     this.the?.remove(); this.the = null; if (!list) return; const vat = list[0]?.r !== undefined;
     const la = list.map((c, i) => {
-      const nhan = () => { this.sound.play('pick'); pick(i); }; if (vat) { const d = THANH_VAT[c.r]; return el('button.la', { style: { '--m': HIEM_MAU[d.bac] }, onclick: nhan }, el('img', { src: art('r' + c.r), alt: '' }), el('b', {}, d.name), dong(c.r), el('em', { style: { color: HIEM_MAU[d.bac] } }, HIEM[d.bac])); }
+      const nhan = () => { this.sound.play('pick'); pick(i); }; if (vat) { const d = THANH_VAT[c.r]; return el('button.la.tv', { style: { '--m': HIEM_MAU[d.bac] }, onclick: nhan }, el('span.loai', {}, 'Thánh vật'), el('img', { src: art('r' + c.r), alt: '' }), el('b', {}, d.name), dong(c.r), el('em', { style: { color: HIEM_MAU[d.bac] } }, HIEM[d.bac])); }
       const w = c.w !== undefined, d = w ? WEAPONS[c.w] : STATS[c.s]; return el('button.la' + (c.ghep || d.leg ? '.leg' : w ? '.vk' : '.tt'), { style: { '--m': w ? d.color : '#8f7fb0' }, onclick: nhan }, el('span.loai', {}, c.ghep || d.leg ? 'Vũ khí huyền thoại' : w ? 'Vũ khí' : 'Thuộc tính'), el('img', { src: art((w ? 'v' : 's') + (w ? c.w : c.s)), alt: '' }), el('b', {}, d.name), el('small', {}, d.desc), this.goiY(c), el('em', {}, c.ghep ? 'Ghép' : c.lv === 1 ? 'Mới' : `Bậc ${ROMAN[c.lv - 1]} → ${ROMAN[c.lv]}`));
     }), ten = vat ? 'Chọn thánh vật' : 'Lên cấp';
-    this.the = el('div.the' + (vat ? '.vat' : ''), { role: 'dialog', 'aria-label': ten }, el('h2', {}, ten), el('div.bo', {}, ...la), !vat && doi?.con > 0 ? el('button.nut.doi_', { onclick: () => { this.sound.play('click'); doi.goi(); } }, `Đổi thẻ (còn ${doi.con})`) : null); this.the.style.pointerEvents = 'auto'; this.root.append(this.the);
+    this.the = el('div.the' + (vat ? '.vat' : ''), { role: 'dialog', 'aria-label': ten }, el('h2', {}, ten), vat ? el('p.giai', {}, 'Báu vật trùm để lại. Có tác dụng ngay, giữ hết ván, không chiếm ô vũ khí hay thuộc tính.') : null, el('div.bo', {}, ...la), vat ? null : el('div.nuts', {}, el('button.nut', { onclick: () => { this.sound.play('click'); this.moCongThuc(); } }, 'Công thức ghép'), doi?.con > 0 ? el('button.nut.doi_', { onclick: () => { this.sound.play('click'); doi.goi(); } }, `Đổi thẻ (còn ${doi.con})`) : null)); this.the.style.pointerEvents = 'auto'; this.root.append(this.the);
   }
   /** Chợ giữa hai đợt: sáu món, trả bằng hồn. */
   choHang(c, g) {
@@ -90,15 +94,16 @@ export class Hud {
   /** Hàng thánh vật đang mang. */
   doDaCo(rel) { const L = (rel || []).map((n, i) => (n ? el('span', { title: `${THANH_VAT[i].name}: ${dongDo(i).map((x) => x[0]).join(', ')}` }, el('img', { src: art('r' + i), alt: THANH_VAT[i].name }), n > 1 ? el('b', {}, '×' + n) : null) : null)).filter(Boolean); return L.length ? el('div.do', {}, ...L) : null; }
   /** Tấm nhỏ báo thánh vật vừa nhận. */
-  nhat(i) { this.nhat_?.remove(); const d = THANH_VAT[i]; this.nhat_ = el('div.nhat', { role: 'status', style: { '--m': HIEM_MAU[d.bac] }, onanimationend: (e) => e.currentTarget.remove() }, el('img', { src: art('r' + i), alt: '' }), el('div', {}, el('b', {}, d.name), dong(i))); this.root.append(this.nhat_); }
+  nhat(i) { this.nhat_?.remove(); const d = THANH_VAT[i]; this.nhat_ = el('div.nhat', { role: 'status', style: { '--m': HIEM_MAU[d.bac] }, onanimationend: (e) => e.currentTarget.remove() }, el('img', { src: art('r' + i), alt: '' }), el('div', {}, el('span', {}, 'Thánh vật'), el('b', {}, d.name), dong(i))); this.root.append(this.nhat_); }
   /** Báo vừa mở khoá nhân vật. */
   moNv(i) { const h = HEROES[i], e = el('div.nhat.nvmoi', { role: 'status', style: { '--m': h.color, 'margin-top': `${this.root.querySelectorAll('.nvmoi').length * 86}px` }, onanimationend: (k) => k.currentTarget.remove() }, el('img', { src: art('mat-' + h.id), alt: '' }), el('div', {}, el('span', {}, 'Đã mở nhân vật'), el('b', {}, h.name))); this.root.append(e); }
+  /** Mở bảng công thức đè lên thẻ đang chọn, bấm đâu cũng đóng. */
+  moCongThuc() { const d = el('div.ctmo', { role: 'dialog', 'aria-label': 'Công thức ghép', onclick: () => { this.sound.play('click'); d.remove(); } }, el('h2', {}, 'Công thức ghép'), this.congThuc(), el('button.nut.chinh', {}, 'Quay lại')); this.the?.append(d); }
   /** Bảng công thức ghép, hiện khi tạm dừng. */
   congThuc() {
-    const kin = () => el('span.la__', { title: 'Chưa từng nhặt' }, '??');
     return el('div.ct', {}, ...WEAPONS.map((w, i) => {
-      if (!w.leg) return null; const o = [['v', w.a, WEAPONS], ['v', w.b, WEAPONS], ['s', STATS.findIndex((x) => x.id === w.can), STATS]].flatMap(([k, n, D], q) => { if (k === 'v' && !this.biet(n)) return [q ? '+' : null, kin()]; const v = (k === 'v' ? this.me?.weapons : this.me?.stats)?.[n] || 0, du = !this.me || (k === 'v' ? v >= WEAPON_MAX : v > 0) || this.me.weapons[i]; return [q ? '+' : null, el('span' + (du ? '' : '.thieu'), { title: D[n].name }, el('img', { src: art(k + n), alt: D[n].name }))]; });
-      return el('div', {}, ...o, '→', ...(this.biet(i) ? [el('span.leg', { title: w.name }, el('img', { src: art('v' + i), alt: '' })), el('b', { style: { color: w.color } }, w.name)] : [kin()]));
+      if (!w.leg) return null; const o = [['v', w.a, WEAPONS], ['v', w.b, WEAPONS], ['s', STATS.findIndex((x) => x.id === w.can), STATS]].flatMap(([k, n, D], q) => { const v = (k === 'v' ? this.me?.weapons : this.me?.stats)?.[n] || 0, du = !this.me || (k === 'v' ? v >= WEAPON_MAX : v > 0) || this.me.weapons[i]; return [q ? '+' : null, el('span' + (this.me && du ? '.du' : ''), { title: D[n].name }, el('img', { src: art(k + n), alt: D[n].name }))]; });
+      return el('div', {}, ...o, '→', el('span.leg', { title: w.name }, el('img', { src: art('v' + i), alt: '' })), el('b', { style: { color: w.color } }, w.name));
     }).filter(Boolean), el('p', {}, 'Hai vũ khí lên bậc V và có thuộc tính đi kèm thì ghép được'));
   }
   waiting(on) { if (on && !this.the && !this.hang && !this.cho) { this.cho = el('div.bao', {}, 'Đợi đồng đội chọn'); this.cho.style.opacity = 1; this.cho.style.fontSize = '34px'; this.root.append(this.cho); } else if (!on && this.cho) { this.cho.remove(); this.cho = null; } }
