@@ -71,16 +71,16 @@ export const WEAPONS = [
   { name: 'Kinh Gọi Hồn', desc: 'Gọi lính xương, tối đa ba con', color: '#d9d2c0' },
   { name: 'Lưỡi Hái Linh Hồn', desc: 'Kéo quái lại gần, gặt con sắp chết', color: '#7dffb0' },
   // huyền thoại: chỉ có khi ghép hai vũ khí bậc cao nhất (a, b) và đang có thuộc tính tương ứng (can)
-  { name: 'Bản Án Cuối', desc: 'Chém tròn, rồi thánh kiếm khổng lồ giáng xuống', color: '#ffc95c', leg: true, a: 0, b: 5, can: 'dmg' },
-  { name: 'Sấm Mùa Đông', desc: 'Vành băng tích điện, định kỳ đóng băng cả vùng', color: '#c8f4ff', leg: true, a: 1, b: 3, can: 'rate' },
-  { name: 'Đoàn Đưa Tang', desc: 'Tử Thần hiện hình, lướt tới gặt cả đám', color: '#b98cff', leg: true, a: 7, b: 6, can: 'hp' },
+  { name: 'Đại Kiếm Phán Quyết', desc: 'Chém tròn, rồi thánh kiếm khổng lồ giáng xuống', color: '#ffc95c', leg: true, a: 0, b: 5, can: 'dmg' },
+  { name: 'Bão Từ Băng Giá', desc: 'Vành băng tích điện, định kỳ đóng băng cả vùng', color: '#c8f4ff', leg: true, a: 1, b: 3, can: 'rate' },
+  { name: 'Đạo Quân Tử Thần', desc: 'Tử Thần hiện hình, lướt tới gặt cả đám', color: '#b98cff', leg: true, a: 7, b: 6, can: 'hp' },
   { name: 'Mắt Vực Thẳm', desc: 'Con mắt trên đầu phóng tia huỷ diệt', color: '#ff4a76', leg: true, a: 4, b: 2, can: 'crit' },
   { name: 'Bình Hỏa Ngục', desc: 'Ném bình lửa, để lại vũng cháy', color: '#ff5a1f' },
   { name: 'Cung Sương Giá', desc: 'Tên băng nổ thành chùm mảnh phía sau', color: '#bfefff' },
   { name: 'Lông Quạ Gọi Sét', desc: 'Lông quạ bay đi rồi quay về, trúng hai lần', color: '#e6d64a' },
   { name: 'Gai Máu', desc: 'Hàng gai trồi dọc mặt đất, ghim chân quái', color: '#c81a44' },
   { name: 'Thiên Thạch Băng Hỏa', desc: 'Mưa thiên thạch lửa và băng', color: '#ff9ad5', leg: true, a: 12, b: 13, can: 'area' },
-  { name: 'Bầy Quạ Đỏ', desc: 'Bầy quạ thành cơn lốc đuổi theo quái, giật sét', color: '#ff6a8a', leg: true, a: 14, b: 15, can: 'speed' },
+  { name: 'Bầy Quạ Huyết Lôi', desc: 'Bầy quạ thành cơn lốc đuổi theo quái, giật sét', color: '#ff6a8a', leg: true, a: 14, b: 15, can: 'speed' },
 ];
 /** Tên và mảnh bay thẳng: tốc độ theo loại (1 nỏ, 4 tên băng, 5 lông quạ, 7 mảnh băng). Hình và luật dùng chung. */
 export const V_TEN = { 1: 27, 4: 17, 5: 15, 7: 13 };
