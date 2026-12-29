@@ -18,7 +18,7 @@ const root = document.getElementById('ui'), canvas = document.getElementById('sa
 const store = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* chế độ riêng tư */ } } };
 const tam = { get: (k) => { try { return sessionStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* chế độ riêng tư */ } } };
 const luu = new Luu(store), sound = new Sound(), hud = new Hud(root, sound), controls = new Controls(canvas, hud);
-chanCuChi(canvas); const toi = el('div.toi'), chuyen = el('div.chuyen'); let toiCu = false; root.prepend(toi); root.append(chuyen); // màn tối của nguyệt thực, màn đen khi sang khu
+chanCuChi(canvas); const toi = el('div.toi'), chuyen = el('div.chuyen'); let toiCu = false; const den = el('div.den', { hidden: true }), denAnh = el('i'); den.append(denAnh); root.prepend(toi, den); root.append(chuyen); // màn tối của nguyệt thực, màn đen khi sang khu
 let view = null, S = null, over = false, menu = null, van = null, thuDot = false; // thuDot: ván mở bằng ?dot= để thử, không tính vào thành tích
 const hn = new HieuNang(root, store); hud.hn = hn;
 const may = MayLuu.mo(luu, store); // đồng bộ với máy chủ, hoặc null nếu bản này không nối máy chủ
@@ -77,7 +77,7 @@ function play(s) {
   s.onEvents = (e, snap) => view.events(e, s, snap); s.onCards = (c) => { hud.cards(c, (i) => s.pick(i), { con: minh()?.doi || 0, goi: () => s.doiThe() }); }; view.onHurt = () => hud.hurt(); view.onFuse = (i) => hud.say(WEAPONS[Math.round(i)].name, WEAPONS[Math.round(i)].color);
   view.onWave = (n) => {
     over = false; hud.closeSheet(); hud.lobby(); if (n === 1) { view.foes.clear(); view.drops.clear(); view.nen.clear(); view.shots.clear(); view.ruong.clear(); if (view.khu) doiKhu(0); }
-    const T = TRUM_DOT[n], dau = n > 1 && khuCua(n) !== khuCua(n - 1); hud.say(T !== undefined ? ENEMIES[T].name : dau ? KHU[khuCua(n)].ten : `Đợt ${n}`, T !== undefined ? '#ff9a6a' : dau ? '#ffc85a' : ''); sound.mood = T !== undefined ? 'boss' : 'fight';
+    const T = TRUM_DOT[n], dau = n > 1 && khuCua(n) !== khuCua(n - 1); hud.say(T !== undefined ? ENEMIES[T].name : dau ? KHU[khuCua(n)].ten : `Đợt ${n}`, T !== undefined ? '#ff9a6a' : dau ? '#ffc85a' : '', dau && T === undefined ? KHU[khuCua(n)].hiem : ''); sound.mood = T !== undefined ? 'boss' : 'fight';
   };
   const doiKhu = (k) => { view.khu = k; view.arena(s.obstacles, s.seed, k); view.framed = false; chuyen.classList.remove('hien'); };
   view.khu = s.khu; view.onKhu = doiKhu; view.onHoa = () => hud.say(ENEMIES[19].name, '#ff7a2a'); view.onLoe = () => hud.hurt();
@@ -85,6 +85,8 @@ function play(s) {
   if (s.kind === 'online') { history.replaceState(null, '', `/?phong=${s.code}`); let last = null; s.onRoster = (m) => { last = m; if (!dangDanh(s.last?.phase) && !over) hud.lobby(s, m, () => s.start(), leave); if (over) ending(); }; if (s.roster) s.onRoster({ host: s.host, list: s.roster }); s.onClose = () => chonCungBan('Mất kết nối với phòng'); void last; }
   hud.pause.hidden = false;
 }
+/** Đèn tắt ở Nhà Hát: một tấm đen rất rộng có lỗ sáng, dời theo người chơi (chỉ dời và đổi độ mờ nên nhẹ máy). */
+let demCu = 0; function dem_() { const c = S && view?.den_ > 0 ? view.cho(S.slot) : null, k = c ? Math.min(1, view.den_ * 1.6) : 0; demCu += (k - demCu) * 0.12; if (demCu < 0.01) { if (!den.hidden) den.hidden = true; return; } den.hidden = false; den.style.opacity = demCu.toFixed(3); if (c) denAnh.style.transform = `translate(${c[0].toFixed(1)}px, ${c[1].toFixed(1)}px) scale(${(c[2] / 60).toFixed(3)})`; }
 const leave = () => { if (S?.kind === 'online') history.replaceState(null, '', '/'); ask.delete('phong'); home(); };
 
 const minhLa = () => S?.last?.players.find((p) => p.slot === S.slot);
@@ -130,7 +132,7 @@ function frame(now) {
     hud.update(dt, S); van?.xem(minhLa(), S.last); if (S.last?.phase !== 6) hud.waiting(S.kind === 'online' && S.last?.phase === 2 && !hud.the);
     const ph = S.last?.phase; if (hud.phong && dangDanh(ph)) hud.lobby(); if ((ph === 4 || ph === 5) && !over) { over = true; const mine = S; hud.cards(null); hud.choHang(null); van?.ket(S.last); may?.gui(); sound.mood = 'menu'; if (ph === 5) sound.play('win'); setTimeout(() => { if (S === mine && over) ending(); }, ph === 5 ? 2600 : 1300); }
   }
-  if (!cheNen) view?.draw(dt, S); jsCu = performance.now() - now_; hn.dem(that, jsCu, S, view || {}); const t = !!(S && view?.toi > 0); if (t !== toiCu) { toiCu = t; toi.classList.toggle('hien', t); }
+  if (!cheNen) view?.draw(dt, S); jsCu = performance.now() - now_; hn.dem(that, jsCu, S, view || {}); const t = !!(S && view?.toi > 0); if (t !== toiCu) { toiCu = t; toi.classList.toggle('hien', t); } dem_();
 }
 requestAnimationFrame(frame);
 // Mất bàn phím (bấm ra ngoài khung, cửa sổ khác giành lấy): dừng và nói rõ, bấm vào sân là chơi tiếp

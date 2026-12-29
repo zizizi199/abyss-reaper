@@ -51,6 +51,14 @@ test('bước vào cổng thì tiền dưới đất về hết, thẻ lên cấ
   p.x = g.cong.x; p.z = g.cong.z; g.step(); assert.equal([...g.drops.values()].filter((d) => !d.kind).length, 0); assert.ok(p.hon > hon + 8); assert.ok(g.pending > 0); assert.equal(g.phase, PH.INTER); let k = 0; while (g.khu === 0 && k++ < 60) g.step(); assert.equal(g.khu, 1); assert.equal(g.phase, PH.FIGHT); steps(g, 45); assert.equal(g.phase, PH.CARDS);
 });
 
+test('hiểm họa từng khu: Hầm Mộ không có; triều làm chậm trừ trên bệ; phím đàn, khe lửa gây đau; đi qua được gói tin', () => {
+  const chay = (w, giay, moi = () => {}) => { const g = new Game({ seed: 11 }); g.addPlayer(0, 'a'); g.start(); g.wave = w - 1; g.nextWave(); g.boss = null; const p = g.players.get(0), dem = {}; let dau = 0; for (let k = 0; k < giay * 30; k++) { g.enemies = []; g.acc = -1e9; g.left = 99; g.pending = 0; g.xp = -1e9; p.hp = p.maxHp = 1e5; moi(g, p); g.step(); for (const e of g.events) { dem[e[0]] = (dem[e[0]] || 0) + 1; if (e[0] === EV.HURT_P) dau++; } decodeSnap(encodeSnap(g, g.events)); g.events = []; } return { g, p, dem, dau }; };
+  { const { dem, dau } = chay(3, 40); assert.ok(!dem[EV.TRIEU] && !dem[EV.DENTAT] && !dem[EV.HO] && !dau, 'Hầm Mộ yên'); }
+  { let cham = 0, kho = 0; const nhanh = {}; const { dem, dau } = chay(10, 60, (g, p) => { const L = g.dat?.lut; if (!L || L.t < 0.3) return; if (L.t < 3) { p.x = L.be[0].x; p.z = L.be[0].z; p.vx = p.vz = 0; if (L.t > 1) { kho++; assert.equal(p.he ?? 1, 1, 'trên bệ không chậm'); } } else { p.x = L.be[0].x + 3.2; p.z = L.be[0].z; if (L.t > 3.4 && !L.be.some((b) => Math.hypot(b.x - p.x, b.z - p.z) < 2.2)) { cham++; assert.ok(p.speed < 5 && (p.he ?? 1) < 1); } } }); void nhanh; assert.ok(cham > 20 && kho > 20); assert.ok(dem[EV.TRIEU] >= 6 && dem[EV.TRIEU] % 3 === 0); assert.ok(dau > 0, 'tay chết đuối đánh được'); }
+  { const { dem, dau } = chay(17, 70); assert.ok(dem[EV.LINE] >= 16 && dem[EV.DENTAT] >= 2); assert.ok(dau > 0); }
+  { const { dem, dau, g } = chay(25, 60); assert.ok(dem[EV.HO] > 20 && dem[EV.LO] >= 1); assert.ok(dau > 0); assert.ok(g.hos.length <= 25); }
+});
+
 test('tim rơi thưa: quanh 2% số quái thường', () => {
   const g = new Game({ seed: 9 }), p = g.addPlayer(0, 'a'); g.start(); g.pending = 0; let tim = 0; const goc = g.drop.bind(g); g.drop = (k, ...r) => { if (k) tim++; return goc(k, ...r); };
   for (let i = 0; i < 4000; i++) { const e = g.spawn(E.YEUTINH, 5, 5); e.state = ST.MOVE; g.hurtEnemy(e, 1e6, p, 0, 1, 0); g.enemies = []; g.drops.clear(); } assert.ok(tim > 45 && tim < 120, `rơi ${tim} tim`);

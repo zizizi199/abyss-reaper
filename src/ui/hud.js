@@ -38,7 +38,7 @@ export class Hud {
     this.game = el('div', { hidden: true, style: { inset: '0' } }, this.dau, el('div.mau', {}, this.hp.box, el('div.kn', {}, this.xp), this.lv), el('div.giua', {}, this.dot, this.gio), this.trum, el('div.phai', {}, this.pause, this.oHon), this.team, this.kho, this.tthai, this.chieu, this.stick); for (const c of this.game.children) c.style.position = 'absolute';
     root.append(el('div.xa'), this.game, this.bao); this.hurtA = 0;
   }
-  say(text, color = '') { this.bao.textContent = text; this.bao.style.color = color; this.bao.classList.remove('hien'); void this.bao.offsetWidth; this.bao.classList.add('hien'); }
+  say(text, color = '', phu = '') { this.bao.replaceChildren(text, phu ? el('small', {}, phu) : ''); this.bao.classList.toggle('lau', !!phu); this.bao.style.color = color; this.bao.classList.remove('hien'); void this.bao.offsetWidth; this.bao.classList.add('hien'); }
   hurt() { this.hurtA = 0.85; }
   set(node, key, v, fn) { if (node['_' + key] !== v) { node['_' + key] = v; fn(v); } }
 

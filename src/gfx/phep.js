@@ -8,7 +8,7 @@ import { rng } from '../sim/map.js';
 export const K = { CHEM: 0, AN: 1, SONG: 2, NUT: 3, TIA: 4, COT: 5, KIEM: 6, BUA: 7, TINH: 8, GAI: 9, QUA: 10, XOAY: 11, MAT: 12, SET: 13, LUA: 14, NO: 15, LONG: 16, SAO: 17, TRANG: 18 };
 
 /** Ảnh nhiễu lặp liền mép 128×128: đỏ là mây, lục là gân, lam là ô vỡ. */
-function anhNhieu() {
+export function anhNhieu() {
   const S = 128, d = new Uint8Array(S * S * 4), R = rng(77), luoi = (n) => { const g = Float32Array.from({ length: n * n }, R); return (x, y) => { x *= n / S; y *= n / S; const i = x | 0, j = y | 0, f = x - i, h = y - j, a = f * f * (3 - 2 * f), b = h * h * (3 - 2 * h), v = (p, q) => g[(q % n) * n + (p % n)]; return (v(i, j) * (1 - a) + v(i + 1, j) * a) * (1 - b) + (v(i, j + 1) * (1 - a) + v(i + 1, j + 1) * a) * b; }; };
   const L = [4, 8, 16, 32].map(luoi), M = [5, 10, 20].map(luoi), C = Array.from({ length: 26 }, () => [R() * S, R() * S]);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
@@ -190,6 +190,8 @@ export class Phep {
     this.them(0.22, (u) => this.cao.put(K.NO, x, 0.6, z, r * 0.8, M.mau, 1, { q: 0.1 + u * 0.7, seed: s, op: 0.3 }), roi);
   }
   dauMoi(theo, s) { this.them(s, (u, t) => { const f = theo(); if (!f) return; const m = Math.min(1, t * 6, (s - t) * 4), k = 1 + 1.2 * (1 - ra(t * 5)); this.dat(K.AN, f.x, f.z, 0.72 * k, M.mau, m, { q: 0.6, w: 3, seed: 0.9, op: 0.1 }); }); }
+  /** Bệ khô lúc triều dâng: vòng chữ cổ sáng và cột sáng để thấy từ xa. */
+  beKho(L, m, t) { for (const [i, b] of L.entries()) if (b) { this.dat(K.AN, b.x, b.z, b.r * (1 + 0.5 * Math.max(0, 1 - t * 2.5)), M.thanh, m, { q: 0.6, w: 4, seed: 0.4 + i, op: 0.25 }); this.dung(K.COT, b.x, 0, b.z, b.r * 0.55, 3.2, M.thanh, 0.42 * m, { q: 0, op: 0, seed: i }); } }
   /** Morthis: từng bộ xương nổ thành cột hồn. */
   theMang(x, z, r) { this.cham(x, z, r, M.hon, { manh: 0.8 }); this.honNo(x, z, r * 1.1); this.them(0.7, (u) => this.dung(K.COT, x, 0, z, r * 0.5, 3.2, M.hon, 1, { q: u, op: 0 })); }
   goiHon(x, z, r, dai) { this.them(dai, (u, t) => { const m = Math.min(1, t * 4, (dai - t) * 3); this.dat(K.AN, x, z, r * 0.6, M.hon, 0.8 * m, { q: 0.6, w: 5, seed: 1.4, op: 0.1 }); this.dat(K.XOAY, x, z, r * 0.7, M.hon, 0.45 * m, { q: 0.4, w: 3, seed: -1, op: 0.05 }); }); }

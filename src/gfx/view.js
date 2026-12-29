@@ -7,6 +7,7 @@ import { Vet } from './vet.js';
 import { DoVat } from './vatthe.js';
 import { F, Numbers, Particles, Quads } from './fx.js';
 import { M, Phep } from './phep.js';
+import { Nuoc } from './nuoc.js';
 import { PITCH, RIGHT, TOWARD, YAW, time } from './toon.js';
 import { DANG_SK, E, ENEMIES, EV, HEROES, LUA_XA, MON, ST, VONG_VE, V_TEN } from '../sim/data.js';
 import { angDiff } from '../sim/physics.js';
@@ -30,13 +31,14 @@ function tenCard() { try { const g = document.createElement('canvas').getContext
 
 /** Nhân vật còn khoá: chỉ hiện bóng đen có viền. */
 const KIN = { r: 0.045, g: 0.025, b: 0.075, chop: 0.985, vien: 0x7a62a3 };
+const V3 = new THREE.Vector3();
 export class View {
   constructor(canvas, sound, nho = null) {
     this.sound = sound; this.nho = nho; const cu = nho?.get('net') || '', tich = /Intel|UHD|Iris|Vega \d+ Graphics|Radeon\(TM\) Graphics|SwiftShader|llvmpipe/i.test(tenCard()), khu = !tich && !/^[23]$/.test(cu); // card tích hợp: khử răng cưa ngốn gần nửa thời gian vẽ, nên bỏ; máy khác lần trước đuối thì cũng bỏ, đổi lấy nhiều điểm ảnh hơn
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: khu, stencil: true, powerPreference: 'high-performance', alpha: false }); r.setClearColor('#0d0818'); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.info.autoReset = true; r.sortObjects = true;
     const g = r.getContext(), d = g.getExtension('WEBGL_debug_renderer_info'), ten = String(d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : ''); this.gpu = ten; this.yeu = /Intel|UHD|Iris|Mali|Adreno|PowerVR|Vega \d+ Graphics|Radeon\(TM\) Graphics|SwiftShader|llvmpipe/i.test(ten);
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 120); this.scene = new THREE.Scene(); this.size = { value: new THREE.Vector2(1, 1) };
-    this.q = new Quads(); this.low = new Quads(700); this.low.mesh.renderOrder = -4; this.low.mesh.material.depthTest = true; this.parts = new Particles(); this.num = new Numbers(); this.vet = new Vet(); this.scene.add(this.low.mesh, this.q.mesh, this.num.mesh, this.vet.mesh); this.phep = new Phep(this.scene, this.parts); this.phep.rung = (k) => { this.shake = Math.max(this.shake, k); }; this.phep.lop = (k, x, z, r, c, a, g) => this.low.put(k, x, 0.06, z, r, c, a, { flat: 1, rot: g, op: 0.5 }); this.phep.tieng = (n, v) => this.sound.play(n, v);
+    this.q = new Quads(); this.low = new Quads(700); this.low.mesh.renderOrder = -4; this.low.mesh.material.depthTest = true; this.parts = new Particles(); this.num = new Numbers(); this.vet = new Vet(); this.scene.add(this.low.mesh, this.q.mesh, this.num.mesh, this.vet.mesh); this.phep = new Phep(this.scene, this.parts); this.nuoc = new Nuoc(this.scene); this.phep.rung = (k) => { this.shake = Math.max(this.shake, k); }; this.phep.lop = (k, x, z, r, c, a, g) => this.low.put(k, x, 0.06, z, r, c, a, { flat: 1, rot: g, op: 0.5 }); this.phep.tieng = (n, v) => this.sound.play(n, v);
     this.eye = new THREE.Vector3(); this.look = new THREE.Vector3(); this.do = new DoVat(this.scene, this.size); this.shake = 0; this.muc = khu || tich ? +cu || 0 : +cu - 1; this.dts = []; this.xa = 1; this.reset(); addEventListener('resize', () => this.resize());
   }
   async tai(base, bao) { this.kho = new Kho(base, [...LOAI, ...LOAI_SAU].map((l) => l[2])); this.kho.uni.uView = this.size; await this.kho.tai(LOAI, bao); this.loai = this.kho.loai; for (const l of Object.values(this.loai)) this.scene.add(l.group); this.resize(); }
@@ -45,7 +47,7 @@ export class View {
   async taiSau() { for (const L of LOAI_SAU) { try { await this.kho.tai([L]); } catch { await new Promise((ok) => setTimeout(ok, 3000)); try { await this.kho.tai([L]); } catch { continue; } } const l = this.loai[L[0]]; this.scene.add(l.group); l.begin(); const k = l.tao(); k.y = -30; k.tinh(0); l.dat(k, {}); l.end(); for (const ten of ['di', 'chay', 'di_linh']) sai(l, ten); this.r.initTexture(l.map); await this.r.compileAsync(l.group, this.cam, this.scene); l.begin(); l.end(); await new Promise((ok) => setTimeout(ok, 60)); } this.du = true; }
   /** Biên dịch trước mọi bộ tô và đưa hình lên card, để vào trận không bị khựng ở con quái đầu tiên. */
   async lamNong() { this.do.lamNong(); for (const r of [...this.do.kho.flat(), ...Object.values(this.do.congs)]) r.visible = true; for (const l of Object.values(this.loai)) { l.begin(); const k = l.tao(); k.y = -30; k.tinh(0); l.dat(k, {}); l.end(); for (const ten of ['di', 'chay', 'di_linh', 'chay_nhanh']) sai(l, ten); } this.q.begin(); this.q.end(); await this.r.compileAsync(this.scene, this.cam); this.r.render(this.scene, this.cam); this.do.bat(); this.do.xong(); }
-  reset() { this.vet?.xoa(); this.phep?.xoa(); this.quas = new Map(); this.ruong = new Map(); this.cong = null; this.foes = new Map(); this.heroes = new Map(); this.corpses = []; this.shots = new Map(); this.bolts = new Map(); this.drops = new Map(); this.nen = new Map(); this.ngung = 0; for (const m of this.hinhMon || []) m.visible = false; this.temp = []; this.toi = 0; this.parts.list.length = 0; this.num.list.length = 0; }
+  reset() { this.vet?.xoa(); this.phep?.xoa(); this.quas = new Map(); this.ruong = new Map(); this.cong = null; this.foes = new Map(); this.heroes = new Map(); this.corpses = []; this.shots = new Map(); this.bolts = new Map(); this.drops = new Map(); this.nen = new Map(); this.ngung = 0; for (const m of this.hinhMon || []) m.visible = false; this.temp = []; this.toi = 0; this.den_ = 0; this.nuoc?.xoa(); this.parts.list.length = 0; this.num.list.length = 0; }
   arena(obstacles, seed, khu = 0) {
     if (this.stage) { this.scene.remove(this.stage); this.stage.userData.bake.dispose(); this.stage.traverse((o) => { o.geometry?.dispose(); if (o.material) { for (const u of Object.values(o.material.uniforms || {})) u.value?.isTexture && u.value.dispose(); o.material.dispose(); } }); }
     this.stage = buildArena(obstacles, seed, this.size, this.r, khu); this.scene.add(this.stage); this.reset();
@@ -54,6 +56,8 @@ export class View {
     const w = innerWidth, h = innerHeight, want = Math.min(devicePixelRatio || 1, 2), cap = (this.yeu ? 2.3e6 : 4.2e6) * [1, 0.78, 0.6, 0.45][this.muc], dpr = Math.min(want, Math.sqrt(cap / (w * h)));
     this.r.setPixelRatio(Math.max(0.6, dpr)); this.r.setSize(w, h, false); this.tall = Math.max(11, Math.min(19, (11.6 + 2.6 * Math.min(1, Math.max(0, (Math.min(w, h) - 420) / 380))) * Math.max(1, 0.86 * h / w * 1.25))); this.khung(); this.size.value.set(w / 2, h / 2); if (this.kho) this.kho.uni.uInk.value = Math.max(1, Math.min(1.7, h / 640));
   }
+  /** Chỗ người chơi đứng trên màn hình (điểm ảnh) và số điểm ảnh một mét, cho màn đèn tắt. */
+  cho(slot) { const h = this.hero(slot); if (!h) return null; V3.set(h.x, 0.8, h.z).project(this.cam); return [(V3.x + 1) / 2 * innerWidth, (1 - V3.y) / 2 * innerHeight, innerHeight / this.span]; }
   khung() { const t = this.tall * this.xa, w = t * innerWidth / innerHeight; this.span = t; Object.assign(this.cam, { left: -w / 2, right: w / 2, top: t / 2, bottom: -t / 2 }); this.cam.updateProjectionMatrix(); }
   /** Nửa bề ngang và nửa bề sâu của phần sân đang nhìn thấy, mét. */
   get thayDuoc() { return [this.tall * innerWidth / innerHeight / 2, this.tall / 2 / Math.sin(PITCH)]; }
@@ -138,7 +142,9 @@ export class View {
       case EV.REVIVE: this.sound.play('heal'); this.temp.push({ k: 'pillar', slot: a, t: 0, life: 0.9 }); break;
       case EV.BOSS: this.sound.play('roar'); this.shake = 0.8; this.onBoss?.(a); break;
       case EV.WAVE: this.sound.play('wave'); this.cong = null; this.onWave?.(a); break;
-      case EV.CLEAR: this.onClear?.(a); break;
+      case EV.TRIEU: if (!a) this.sound.play('trieu'); this.nuoc.bao(a, x, z, b, c, d); break;
+      case EV.DENTAT: this.den_ = b; this.sound.play('warn'); break;
+      case EV.CLEAR: this.nuoc.rut(); this.den_ = Math.min(this.den_, 0.3); this.onClear?.(a); break;
     }
   }
 
@@ -147,7 +153,7 @@ export class View {
     time.value += dt; this.watch(dt); if (S?.last) this.xaMuon = 1; if (Math.abs((this.xaMuon || 1) - this.xa) > 0.002) { this.xa += ((this.xaMuon || 1) - this.xa) * (1 - Math.exp(-dt * 3.2)); this.khung(); } const T = time.value, { q, low } = this; q.begin(); low.begin(); this.phep.begin(); this.vet.begin(dt); for (const c of Object.values(this.loai)) c.begin();
     if (S?.last) {
       const { a, b, k } = S.frame(), frozen = S.last.phase === 2 || S.last.phase === 6 || S.paused, st = frozen ? 0 : dt; this.simTime = mix(a.time, b.time, k);
-      this.den = []; this.people(S, a, b, k, st, dt); this.enemies(a, b, k, st); this.things(st, S); this.doVat(st, S); this.effects(st); this.phep.ve(st);
+      this.den = []; this.people(S, a, b, k, st, dt); this.enemies(a, b, k, st); this.things(st, S); this.doVat(st, S); this.nuoc.buoc(st, T, this.phep); this.den_ = Math.max(0, this.den_ - st); this.effects(st); this.phep.ve(st);
       const me = this.hero(S.slot); if (me) { this.lx = mix(this.lx || 0, me.vx || 0, 1 - Math.exp(-dt * 3)); this.lz = mix(this.lz || 0, me.vz || 0, 1 - Math.exp(-dt * 3)); this.look.x = me.x + this.lx * 0.14; this.look.z = me.z + this.lz * 0.14; if (!this.framed) { this.eye.copy(this.look); this.framed = true; } }
     } else { this.do.bat(); this.do.xong(); this.trinhDien(dt, T); }
     if (this.stage) {

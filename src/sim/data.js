@@ -38,7 +38,9 @@ export const ENEMIES = [
 ];
 /** Đợt có trùm. 5, 12, 19, 27 là trùm phụ; 8, 15, 23, 30 là trùm chính và hết một khu. */
 export const TRUM_DOT = { 5: E.DAOHUYET, 8: E.CHUONG, 12: E.CHETCHIM, 15: E.PHUTHUY, 19: E.CAIBONG, 23: E.PHONGCAM, 27: E.KEGACLO, 30: E.CHUATE };
-export const KHU = [{ den: 8, ten: 'Hầm Mộ' }, { den: 15, ten: 'Thánh Đường Ngập Nước' }, { den: 23, ten: 'Nhà Hát Phong Cầm' }, { den: 30, ten: 'Đáy Vực' }];
+export const KHU = [{ den: 8, ten: 'Hầm Mộ' }, { den: 15, ten: 'Thánh Đường Ngập Nước', hiem: 'Triều dâng làm chậm chân, hãy lên bệ khô' }, { den: 23, ten: 'Nhà Hát Phong Cầm', hiem: 'Tránh dải phím sáng, coi chừng đèn tắt' }, { den: 30, ten: 'Đáy Vực', hiem: 'Đất nứt ra lửa, vòng lửa sẽ khép lại' }];
+/** Hiểm họa của ba khu sau (luật ở hiem.js), tính bằng giây và mét. dmg: sát thương gốc, nhân theo đợt như quái. */
+export const DAT = { dmg: 14, dau: 6, lut: 0.68, trieu: { nghi: 19, cho: 2.4, dai: 7, r: 2.1, tay: 1.5 }, dan: { nghi: 9, nhip: 4, cach: 0.6 }, den: { dai: 7 }, khe: { nghi: 5.5, dai: 5, o: 7 }, lua: { r: 6.8, dai: 7 } };
 export const khuCua = (w) => Math.max(0, KHU.findIndex((k) => w <= k.den));
 // trạng thái quái
 export const ST = { RISE: 0, MOVE: 1, WIND: 2, HIT: 3, REST: 4, STUN: 5 };
@@ -146,17 +148,17 @@ export const maxAlive = (w, n) => Math.min(16 + w * 5, 64) + (n - 1) * 16; // m�
 
 /** Chiêu đặc biệt của sáu nhân vật, cùng thứ tự với HEROES. nap: giây nạp đầy; dai: thời gian diễn ra; r: bán kính. */
 export const CHIEU = [
-  { ten: 'Món Nợ Tro Tàn', mo: 'Thủ thế chặn mọi đòn, rồi nổ lửa trả lại', nap: 20, dai: 1.2, r: 3.4 },
-  { ten: 'Giếng Hư Không', mo: 'Mở giếng hút quái lại rồi sập', nap: 22, dai: 1.8, r: 3.6 },
-  { ten: 'Huyết Nguyệt Giáng', mo: 'Gọi trăng máu, tên máu trút xuống con mồi', nap: 20, dai: 3, r: 9 },
-  { ten: 'Lễ Thế Mạng', mo: 'Lính xương dụ quái rồi phát nổ', nap: 24, dai: 3.5, r: 8 },
-  { ten: 'Thánh Luân Giáng Thế', mo: 'Vòng thánh chặn quái và đạn', nap: 25, dai: 4, r: 2.3 },
-  { ten: 'Giờ Gặt', mo: 'Bốn nhát hái rộng dần, gặt con sắp chết để nhát sau mạnh hơn', nap: 22, dai: 2.2, r: 5.4 },
+  { ten: 'Món Nợ Tro Tàn', mo: 'Thủ thế chặn mọi đòn, rồi nổ lửa trả lại', nap: 40, dai: 1.2, r: 3.4 },
+  { ten: 'Giếng Hư Không', mo: 'Mở giếng hút quái lại rồi sập', nap: 44, dai: 1.8, r: 3.6 },
+  { ten: 'Huyết Nguyệt Giáng', mo: 'Gọi trăng máu, tên máu trút xuống con mồi', nap: 40, dai: 3, r: 9 },
+  { ten: 'Lễ Thế Mạng', mo: 'Lính xương dụ quái rồi phát nổ', nap: 48, dai: 3.5, r: 8 },
+  { ten: 'Thánh Luân Giáng Thế', mo: 'Vòng thánh chặn quái và đạn', nap: 50, dai: 4, r: 2.3 },
+  { ten: 'Giờ Gặt', mo: 'Bốn nhát hái rộng dần, gặt con sắp chết để nhát sau mạnh hơn', nap: 44, dai: 2.2, r: 5.4 },
 ];
 
 /** Sự kiện gửi kèm ảnh chụp trạng thái: số thứ tự dùng chung hai đầu. Mỗi số trong gói tin tối đa 327, nên sát thương lên quái (HURT_E) gửi đi đã chia 100. */
 export const EV = {
   SWING: 1, HURT_E: 2, KILL: 3, HURT_P: 4, DROP: 6, TAKE: 7, SHOT: 8, SHOT_END: 9, RING: 10, WARN: 11, BOLT: 12, ZAP: 13,
   LEVEL: 14, WAVE: 15, DOWN: 16, REVIVE: 17, SLAM: 18, BOSS: 19, CLEAR: 20, BOLT_END: 21, BLOCK: 22, HEAL: 23, LINE: 24, CAST: 25, CALL: 27, KHE: 28, BURST: 29, FUSE: 30, ZONE: 31, SPIKE: 32, METEOR: 33,
-  CHIEU: 34, CHIEU_NO: 35, DAU: 36, TEN_MAU: 37, TIA: 38, HO: 39, AN: 40, LO: 41, KEO: 42, HOA: 43, KHU: 44, RUONG: 45, RUONG_MO: 46, CONG: 47, QUA: 48, DO: 49, HON: 50, PHAN: 51, NEN: 52, MON: 53, ROI: 54, DONG: 55, GAT: 56, MAT: 57, BAYQUA: 58, CHAY: 59, BANG: 60,
+  CHIEU: 34, CHIEU_NO: 35, DAU: 36, TEN_MAU: 37, TIA: 38, HO: 39, AN: 40, LO: 41, KEO: 42, HOA: 43, KHU: 44, RUONG: 45, RUONG_MO: 46, CONG: 47, QUA: 48, DO: 49, HON: 50, PHAN: 51, NEN: 52, MON: 53, ROI: 54, DONG: 55, GAT: 56, MAT: 57, BAYQUA: 58, CHAY: 59, BANG: 60, TRIEU: 61, DENTAT: 62,
 };

@@ -1,8 +1,9 @@
 // Luật chơi. Chạy trong Durable Object khi chơi online, chạy ngay trong trang khi chơi một mình.
 import { Grid, PLAYER, angDiff, collideStatic, separate, stepPlayer, ARENA } from './physics.js';
 import { buildMap, rng } from './map.js';
-import { E, ENEMIES, EV, HEROES, KHE, BAC_1, HUONG_MAY, LUA_XA, mauCap, MON, NEN, TIM_ROI, V_TEN, VONG_VE, XUONG, ST, STATS, TICK, TRUM_DOT, WAVES, WEAPONS, WEAPON_MAX, O_TT, O_VK, dan, ghepVoi, dmgScale, hpScale, khuCua, maxAlive, spawnRate, waveTime, xpNeed, xpScale } from './data.js';
+import { DAT, E, ENEMIES, EV, HEROES, KHE, BAC_1, HUONG_MAY, LUA_XA, mauCap, MON, NEN, TIM_ROI, V_TEN, VONG_VE, XUONG, ST, STATS, TICK, TRUM_DOT, WAVES, WEAPONS, WEAPON_MAX, O_TT, O_VK, dan, ghepVoi, dmgScale, hpScale, khuCua, maxAlive, spawnRate, waveTime, xpNeed, xpScale } from './data.js';
 import { nghiTrum } from './trum.js';
+import { stepDat, vaoDot } from './hiem.js';
 import { bamChieu, che, napThem, stepChieu } from './chieu.js';
 import { DOT_CHO, DOT_RUONG, THANH_VAT, bocDo, giaCho, sachTho, tho, tongDo } from './thanhvat.js';
 
@@ -73,7 +74,7 @@ export class Game {
     if (khu !== this.khu) { // sang khu mới: sân khác, cả đội đứng giữa sân và hồi nửa máu
       this.khu = khu; this.hoan = this.time + 1.1; this.obstacles = buildMap(this.seed, khu); this.drops.clear(); this.nen.clear(); this.ruong = []; for (const p of this.players.values()) { p.x = Math.sin(p.slot * TAU / 4) * 1.6; p.z = Math.cos(p.slot * TAU / 4) * 1.6; p.vx = p.vz = 0; if (!p.down) p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.5)); } this.ev(EV.KHU, khu);
     }
-    this.ev(EV.WAVE, this.wave);
+    this.ev(EV.WAVE, this.wave); vaoDot(this);
     for (const p of this.players.values()) if (p.down) this.standUp(p, 0.35);
     const T = TRUM_DOT[this.wave]; this.thapNen(T === undefined ? NEN.dot : NEN.trum);
     if (T !== undefined) { const at = this.spot(9, 11); this.boss = this.spawn(T, at.x, at.z); this.left = 0; this.ev(EV.BOSS, this.boss.id, at.x, at.z); }
@@ -110,7 +111,7 @@ export class Game {
       const inp = p.queue.shift();
       if (inp) { p.last = inp; p.ack = inp.seq; if (inp.nut && this.phase === PH.FIGHT) { bamChieu(this, p); p.last = { ...inp, nut: 0 }; } }
       p.du = Math.min(p.du ?? 99, p.queue.length); if (this.tick % 20 === 0) { if (p.du > 1 && p.queue.length > 1) p.ack = p.queue.shift().seq; p.du = 99; } // máy khách yếu gửi lệnh dồn cục: giữ lại dùng dần, chỉ bỏ bớt khi hàng đợi thừa suốt cả giây
-      if (frozen) continue; const he = p.giu > this.time ? 0 : p.vuong > this.time ? 0.6 : 1; if (he !== (p.he ?? 1)) { p.he = he; this.tinhToc(p); } // bị bàn tay giữ chân, hoặc dính lưới
+      if (frozen) continue; const he = p.giu > this.time ? 0 : p.vuong > this.time ? 0.6 : p.lut > this.time ? DAT.lut : 1; if (he !== (p.he ?? 1)) { p.he = he; this.tinhToc(p); } // bị bàn tay giữ chân, hoặc dính lưới
       stepPlayer(p, p.online ? p.last : { mx: 0, mz: 0 }, dt, this.obstacles);
       p.safe = Math.max(0, p.safe - dt);
     }
@@ -154,7 +155,7 @@ export class Game {
     this.stepZones(dt);
     this.stepShots(dt);
     this.stepNen(); this.moveDrops(dt);
-    this.stepRevive(dt); this.stepHoi(dt); this.stepRuong(dt);
+    stepDat(this, dt); this.stepRevive(dt); this.stepHoi(dt); this.stepRuong(dt);
     if (this.phase !== PH.FIGHT) return;
     if (this.choRuong && this.left < waveTime(w) * 0.62) { this.choRuong = false; const q = this.spot(4.5, 8); this.thaRuong(q.x, q.z, 0); }
     this.enemies = this.enemies.filter((e) => e.alive);
@@ -201,7 +202,7 @@ export class Game {
     else if (q < NEN.hiem + NEN.tim) this.drop(1, o.x, o.z); else for (let j = 0; j < 3; j++) this.drop(0, o.x + (this.R() - 0.5) * 1.6, o.z + (this.R() - 0.5) * 1.6, xpScale(this.wave));
   }
   /** Các trạng thái đang mang, theo thứ tự TT trong data.js. */
-  trangThai(p) { const T = this.time; return p.down ? 0 : (p.vuong > T ? 1 : 0) | (p.giu > T ? 2 : 0) | (p.chayDen > T ? 4 : 0) | (p.safe > 0.42 ? 8 : 0) | (p.lua > 0 ? 16 : 0) | (this.ngung > T ? 32 : 0); }
+  trangThai(p) { const T = this.time; return p.down ? 0 : (p.vuong > T || p.lut > T ? 1 : 0) | (p.giu > T ? 2 : 0) | (p.chayDen > T ? 4 : 0) | (p.safe > 0.42 ? 8 : 0) | (p.lua > 0 ? 16 : 0) | (this.ngung > T ? 32 : 0); }
   /** Trạng thái của quái: 1 chậm, 2 cháy, 4 choáng. */
   ttQuai(e) { return (e.cham > this.time ? 1 : 0) | (e.chayDen > this.time ? 2 : 0) | (e.state === ST.STUN ? 4 : 0); }
   /** Phần sân người chơi đang nhìn thấy: nửa bề ngang và nửa bề sâu, do máy người chơi báo. */
@@ -276,7 +277,7 @@ export class Game {
 
   clear() {
     for (const e of this.enemies) if (e.alive) { e.alive = false; this.ev(EV.KILL, e.id, e.x, e.z, e.kx, e.kz, e.type); }
-    this.enemies = []; this.allies = []; this.shots = []; this.rings = []; this.slams = []; this.bolts = []; this.zones = []; this.hen = []; this.quas = []; this.viec = []; this.hos = []; this.lo = null; for (const p of this.players.values()) if (p.chieu) { p.chieu = null; this.tinhToc(p); }
+    this.enemies = []; this.allies = []; this.shots = []; this.rings = []; this.slams = []; this.bolts = []; this.zones = []; this.hen = []; this.quas = []; this.viec = []; this.hos = []; this.lo = null; this.dat = null; for (const p of this.players.values()) if (p.chieu) { p.chieu = null; this.tinhToc(p); }
   }
 
   pack(size) {

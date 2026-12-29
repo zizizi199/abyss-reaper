@@ -21,7 +21,7 @@ const MAU_DAN = { [E.CHUONG]: 1, [E.CHETCHIM]: 2, [E.PHUTHUY]: 3, [E.CAIBONG]: 0
 
 const ban = (g, e, x, z, a, v, k = 0.55, them) => g.shoot(x, z, a, v, e.def.dmg * k, MAU_DAN[e.type] ?? 1, them);
 /** Tia thẳng qua (x, z) theo hướng a: vạch đỏ báo trước rồi giáng xuống. */
-const tia = (g, e, x, z, a, w, cho, k = 1) => {
+export const tia = (g, e, x, z, a, w, cho, k = 1) => {
   const L = ARENA * 2.6, x0 = x - sin(a) * L / 2, z0 = z - cos(a) * L / 2; g.ev(EV.LINE, Math.round(w * 100), x0, z0, a, L, cho);
   g.sau(cho, () => { g.ev(EV.TIA, Math.round(w * 100), x0, z0, a, L); for (const q of g.players.values()) if (Math.abs((q.x - x) * cos(a) - (q.z - z) * sin(a)) < w + q.r * 0.4) g.hurtPlayer(q, e.def.dmg * k, x, z); }, e);
 };

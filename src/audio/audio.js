@@ -52,6 +52,7 @@ export class Sound {
       case 'level': [62, 65, 69, 74, 77].forEach((k, i) => this.tone(mid(k), mid(k), 0.42, { type: 'triangle', vol: 0.16, at: i * 0.07, wet: 0.35 })); break;
       case 'pick': this.tone(mid(69), mid(69), 0.12, { type: 'triangle', vol: 0.15 }); this.tone(mid(76), mid(76), 0.25, { type: 'triangle', vol: 0.14, at: 0.07, wet: 0.3 }); break;
       case 'click': this.tone(620, 420, 0.05, { type: 'triangle', vol: 0.14 }); break;
+      case 'trieu': this.hiss(2.2, 260, 900, { q: 0.8, vol: 0.3 * v, a: 0.7, wet: 0.3 }); break;
       case 'warn': this.tone(420 * r, 640, 0.2, { type: 'square', vol: 0.05 * v }); break;
       case 'shot': this.tone(520 * r, 210, 0.22, { type: 'sine', vol: 0.14 * v, wet: 0.2 }); break;
       case 'bolt': this.tone(300 * r, 720, 0.16, { type: 'sine', vol: 0.1 * v }); break;
