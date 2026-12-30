@@ -28,7 +28,7 @@ export const khienToiDa = (kh, qu) => (qu ? 1 + (qu > 4) : kh ? 1 : 0);
 /** Lớp chắn dựng lên vài giây rồi nghỉ (Susano'o thì giữ tới khi bị đánh); khiên hồn quay quanh người còn húc nhẹ vào quái đứng sát. */
 function stepKhien(g, p, kh, qu, A) {
   const max = khienToiDa(kh, qu); if (qu && !p.khienQuy) { p.khien = max; p.khienMax = max; p.khienBao = 0; p.khienMoc = 1; } p.khienQuy = qu; if (p.khienMax !== max) { p.khien = Math.max(1, Math.min(max, (p.khien || 0) + (p.khienMax ? 0 : 1))); p.khienMax = max; p.khienMoc = 1; p.khienBao = 0; p.khienCon = 4.5 + kh * 0.4; }
-  const v = g.nhip * g.haste(p); if (p.khien < max) { p.khienMoc -= v / (qu ? 34 - qu * 1.4 : 23 - kh); if (p.khienMoc <= 0) { p.khien++; p.khienMoc = 1; p.khienBao = 0; p.khienCon = 4.5 + kh * 0.4; } }
+  const v = g.nhip * g.haste(p); if (p.khien < max) { p.khienMoc -= v / (qu ? 34 - qu * 1.4 : 16 - kh); if (p.khienMoc <= 0) { p.khien++; p.khienMoc = 1; p.khienBao = 0; p.khienCon = 4.5 + kh * 0.4; } }
   if (kh && !qu && p.khien && (p.khienCon = (p.khienCon ?? 4.5) - g.nhip) <= 0) { p.khien = 0; p.khienMoc = 1; p.khienBao = 0; } // lớp chắn chỉ đứng vài giây, không bị đánh cũng tự tắt
   p.khienBao -= g.nhip; if (p.khienBao <= 0) { p.khienBao = 2; g.ev(EV.KHIEN, p.slot, p.x, p.z, p.khien, qu ? 1 : 0, 0); }
   if (kh) { p.khienHuc = (p.khienHuc || 0) - v; if (p.khienHuc <= 0) { p.khienHuc = 0.8; p.khienDem = ((p.khienDem || 0) + 1) % 3; const to = p.khienDem === 0; g.vong(p, p.x, p.z, (to ? 2.4 : 1.5) * A, (16 + kh * 11) * yeu(kh) * (to ? 1.2 : 1), { day: to ? 5 : 1.5 }); if (to) g.ev(EV.KHIEN, p.slot, p.x, p.z, p.khien, qu ? 1 : 0, -1); } } // khiên luôn húc quái, kể cả lúc lớp chắn chưa mọc lại; nhịp thứ ba quét rộng
