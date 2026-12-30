@@ -1,7 +1,7 @@
 // Chiêu của tám trùm. Mỗi chiêu là một mục trong CHIEU_TRUM: wind (giây báo trước), hit (giây ra đòn), dau (lúc bắt đầu báo trước), no (lúc ra đòn), nhip (mỗi nhịp).
 // Mọi đòn đều có báo trước trên sân và có chỗ để chạy tới, vì người chơi không có lướt.
 import { ARENA, angDiff, collideStatic } from './physics.js';
-import { E, EV, SK, ST } from './data.js';
+import { E, EV, SK, ST, TAM_CHUONG } from './data.js';
 
 const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos;
 /** Bộ chiêu theo giai đoạn máu: [trên một nửa, dưới một nửa]. Dùng lần lượt nên học được nhịp. */
@@ -31,8 +31,8 @@ const quanh = (g, p, i, xa) => { if (!i) return { x: p.x + p.vx * 0.3, z: p.z + 
 
 export const CHIEU_TRUM = {
   [SK.NEN]: { wind: 0.85, hit: 0.5, dau: (g, e, p, c) => { e.tx = e.x + sin(c.to) * 2.4; e.tz = e.z + cos(c.to) * 2.4; g.ev(EV.WARN, e.id, e.tx, e.tz, 2.7, c.wind); if (c.rage) for (const s of [-1, 1]) nen(g, e, e.x + sin(c.to + s * 1.05) * 3.4, e.z + cos(c.to + s * 1.05) * 3.4, 1.7, c.wind + 0.35, 0.8); }, no: (g, e) => g.slam(e.tx, e.tz, 2.7, e.def.dmg), khoa: true },
-  [SK.CHUONG]: { wind: 0.9, hit: (r) => (r ? 1.7 : 1.15), dau: (g, e, p, c) => { e.khe = c.to + (g.R() - 0.5) * 1.6; g.ev(EV.KHE, e.id, e.x, e.z, e.khe, c.wind); },
-    nhip: (g, e, p, c) => { const n = c.rage ? 4 : 3; while (e.step < n && e.t >= e.step * 0.42) { e.step++; const khe = angDiff(0, e.khe + (e.step - 1) * 0.26 * (e.id & 1 ? 1 : -1)); g.rings.push({ x: e.x, z: e.z, r: 1, khe, dmg: e.def.dmg * 0.65, hit: new Set() }); g.ev(EV.RING, e.id, e.x, e.z, 7.2, 13, khe); } } },
+  [SK.CHUONG]: { wind: 0.9, hit: (r) => (r ? 1.7 : 1.15), dau: (g, e, p, c) => { e.khe = c.to + TAU / 6 + (g.R() - 0.5) * 0.5; g.ev(EV.KHE, e.id, e.x, e.z, e.khe, c.wind, c.rage ? 4 : 3); }, // khe: giữa khe hở, nên một vùng đỏ luôn chĩa vào người chơi
+    nhip: (g, e, p, c) => { const n = c.rage ? 4 : 3; while (e.step < n && e.t >= e.step * 0.42) { e.step++; const khe = angDiff(0, e.khe); g.rings.push({ x: e.x, z: e.z, r: 1, khe, dmg: e.def.dmg * 0.65, hit: new Set() }); g.ev(EV.RING, e.id, e.x, e.z, 7.2, TAM_CHUONG, khe); } } },
   [SK.LUA]: { wind: 0.7, hit: (r) => (r ? 1.9 : 1.4), nhip: (g, e, p, c) => { const n = c.rage ? 6 : 4; while (e.step < n && e.t >= e.step * 0.3) { const m = 14 + g.players.size; for (let i = 0; i < m; i++) ban(g, e, e.x, e.z, i / m * TAU + e.step * 0.17, 5.2 + (e.step % 2) * 1.1, 0.6); e.step++; } } },
   [SK.GIAM]: { wind: 0.55, hit: 1, no: (g, e, p) => { e.jx = e.x; e.jz = e.z; e.tx = p.x + p.vx * 0.25; e.tz = p.z + p.vz * 0.25; g.ev(EV.WARN, e.id, e.tx, e.tz, 3.1, 1.0); }, nhip: (g, e, p, c) => { const q = Math.min(1, c.k); e.x = e.jx + (e.tx - e.jx) * q; e.z = e.jz + (e.tz - e.jz) * q; if (c.k >= 1) g.slam(e.x, e.z, 3.1, e.def.dmg * 1.15); } },
   // từng loạt đạn hình quạt nhắm thẳng người chơi, giữa hai loạt có nhịp để bước ngang

@@ -104,8 +104,8 @@ function doMuot() {
   const s = new LocalSession('Đo', { wave: 26, hero: 0, seed: 7 }); thuDot = true; play(s); hud.say('Đang đo', '#ffc85a'); phepDo = { s, c: -1, t: 99, kq: [] };
 }
 function vaoCanh(q) {
-  q.c++; q.t = -1.8; q.d = []; q.js = []; const g = q.s.game, [n] = CANH[q.c]; g.left = 1e9; for (let i = 1; i < n; i++) g.addPlayer(i, 'Bạn ' + i, [0, 1, 4, 5][i]); const L = [[8, 9, 11, 16, 17], [9, 10, 3], [8, 16, 5], [10, 17, 7]];
-  for (const p of g.players.values()) { p.weapons = p.weapons.map((_, i) => (L[p.slot].includes(i) ? (i > 7 && i < 12) || i > 15 ? 2 : 3 : 0)); p.H = { ...p.H, power: 0.02, reap: false }; g.tinhDo(p); }
+  q.c++; q.t = -1.8; q.d = []; q.js = []; const g = q.s.game, [n] = CANH[q.c]; g.left = 1e9; for (let i = 1; i < n; i++) g.addPlayer(i, 'Bạn ' + i, [0, 1, 4, 5][i]); const L = [[8, 9, 11, 16, 17], [9, 22, 3], [8, 23, 5], [10, 17, 22]];
+  for (const p of g.players.values()) { p.weapons = p.weapons.map((_, i) => (L[p.slot].includes(i) ? WEAPONS[i].leg ? 2 : 3 : 0)); p.H = { ...p.H, power: 0.02, reap: false }; g.tinhDo(p); }
 }
 function buocDo(raw, js) {
   const q = phepDo, g = q.s.game; if (S !== q.s) { phepDo = null; return; } if (q.t > 7) { if (q.c >= 0) q.kq.push([q.d, q.js, view.tamGiac, view.luotVe]); if (q.c + 1 < CANH.length) vaoCanh(q); else { ketDo(q); return; } }

@@ -162,3 +162,6 @@ body.cham .chieu { width: 96px; height: 96px; right: 26px; bottom: 26px; } body.
 .nhan_ { display: block; width: fit-content; margin: 0 0 5px; padding: 2px 9px 4px; font: 700 15px/1 var(--chu); color: #fff; background: var(--l); } .nhan_.hm { --l: #23714a; }
 @media (max-width: 620px), (max-height: 480px) { .nhan_ { margin-bottom: 3px; padding: 1px 7px 3px; font-size: 13px; } }
 .do > em { align-self: center; font: 600 16px/1.1 var(--chu); font-style: normal; color: #cbbbe0; }
+.chieu_ small { display: inline-block; margin-right: 7px; padding: 0 7px 2px; font: 700 13px/1.35 var(--chu); color: #1a0f22; background: var(--m); }
+@media (max-width: 760px) and (orientation: portrait) { .chon .ten { padding: 6px 12px; gap: 10px; } .chon .ten img { width: 44px; height: 44px; } .chon .ten .chieu_ { font-size: 15px; line-height: 1.2; } .chieu_ small { font-size: 12px; margin-right: 5px; } }
+@media (max-width: 760px) and (max-height: 720px) and (orientation: portrait) { .chon .ten p:not(.chieu_):not(.mokhoa) { display: none; } .chon .ten h2 { font-size: 30px; } .chon .loi_ b { font-size: 20px; } .chon .loi_ span { font-size: 15px; } }

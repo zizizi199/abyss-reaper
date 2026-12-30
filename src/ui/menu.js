@@ -43,7 +43,7 @@ export function chonNhanVat(root, luu, view, { dau, canh, di, ve, nghe, luuChon,
   const chon = (i) => {
     dang = i; const h = HEROES[i], mo = daMo(luu, i); view.chon = i; view.kin = !mo; if (mo) luuChon(i); the.forEach((b, j) => b.setAttribute('aria-pressed', j === i));
     ten.textContent = mo ? h.name : '??'; ten.style.color = mo ? h.color : '#8d7da6'; dong.textContent = mo ? h.truyen : ''; vk.hidden = !mo; if (mo) { vk.src = art('v' + h.weapon); vk.title = WEAPONS[h.weapon].name; }
-    kho.replaceChildren(mo ? el('p.chieu_', { style: { '--m': h.color } }, el('b', {}, CHIEU[i].ten), ` · ${CHIEU[i].mo}`) : vachMo(luu, i)); if (nut) { nut.disabled = !mo; nut.textContent = mo ? 'Vào trận' : 'Chưa mở'; } canh?.khoa(!mo);
+    kho.replaceChildren(...(mo ? [el('p.chieu_', { style: { '--m': h.color } }, el('small', {}, 'Đặc tính'), el('b', {}, h.dac[0]), ` · ${h.dac[1]}`), el('p.chieu_', { style: { '--m': h.color } }, el('small', {}, 'Chiêu'), el('b', {}, CHIEU[i].ten), ` · ${CHIEU[i].mo}`)] : [vachMo(luu, i)])); if (nut) { nut.disabled = !mo; nut.textContent = mo ? 'Vào trận' : 'Chưa mở'; } canh?.khoa(!mo);
   };
   const hang = el('div.day', {}, ...the), e = el('div.mo.chon' + (canh ? '.doi2' : ''), {}, el('h1', {}, dau), el('div.xem', {}, el('div.ten', {}, vk, el('div', {}, ten, dong, kho)), hang, canh ? null : chonLoi(luu, loi, nghe), canh ? null : el('div.hai', {}, lui, nut)), canh ? el('div.khung', {}, canh, lui) : null);
   const qua = (d) => { nghe(); chon((dang + d + HEROES.length) % HEROES.length); the[dang].focus({ preventScroll: true }); };

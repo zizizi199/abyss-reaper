@@ -29,8 +29,8 @@ const tam = (g) => { const L = g.alive(); return L.length ? { x: L.reduce((a, p)
 function trieu(g, d) {
   const p = tam(g), T = DAT.trieu, be = [], a0 = g.R() * TAU;
   for (let i = 0; i < 3; i++) for (let k = 0; k < 24; k++) {
-    const a = a0 + i * TAU / 3 + (g.R() - 0.5) * 1.4, r = (i ? 6.5 : 3.8) + g.R() * 2.5, q = { x: bien(p.x + Math.sin(a) * r, ARENA - 3), z: bien(p.z + Math.cos(a) * r, ARENA - 3), r: 1.1 }; collideStatic(q, g.obstacles);
-    if (k < 23 && (be.some((b) => Math.hypot(b.x - q.x, b.z - q.z) < 5) || g.obstacles.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < o.reach + 0.9 || (o.tall && Math.hypot(o.x - q.x - 1.6, o.z - q.z - 1.6) < 2.2)))) continue; be.push({ x: q.x, z: q.z }); break;
+    const a = a0 + i * TAU / 3 + (g.R() - 0.5) * 1.4, r = (i ? 7 : 3.4) + g.R() * 2.5, q = { x: bien(p.x + Math.sin(a) * r, ARENA - 3.6), z: bien(p.z + Math.cos(a) * r, ARENA - 3.6), r: 1.1 }; collideStatic(q, g.obstacles);
+    if (k < 23 && (be.some((b) => Math.hypot(b.x - q.x, b.z - q.z) < 7) || g.obstacles.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < o.reach + 0.9 || (o.tall && Math.hypot(o.x - q.x - 1.6, o.z - q.z - 1.6) < 2.2)))) continue; be.push({ x: q.x, z: q.z }); break;
   }
   d.lut = { t: -T.cho, be }; d.tay = 1; be.forEach((b, i) => g.ev(EV.TRIEU, i, b.x, b.z, T.r, T.cho, T.dai));
 }
@@ -39,8 +39,8 @@ function stepLut(g, d, dt) {
   const uot = g.alive().filter((p) => !L.be.some((b) => Math.hypot(b.x - p.x, b.z - p.z) < T.r)); for (const p of uot) p.lut = g.time + 0.15;
   d.tay -= dt; if (d.tay > 0 || L.t > T.dai - 1) return; d.tay = T.tay;
   for (const p of uot) { // tay chết đuối trồi lên dưới chân
-    const x = bien(p.x + p.vx * 0.3), z = bien(p.z + p.vz * 0.3), dmg = GIA(g).def.dmg * 0.7; g.ev(EV.WARN, 0, x, z, 1.25, 0.85);
-    g.sau(0.85, () => { g.ev(EV.SLAM, 0, x, z, 1.25); for (const q of g.players.values()) if (Math.hypot(q.x - x, q.z - z) < 1.25 + q.r * 0.5 && g.hurtPlayer(q, dmg, x, z)) q.giu = g.time + 0.5; });
+    const x = bien(p.x + p.vx * 0.3), z = bien(p.z + p.vz * 0.3), dmg = GIA(g).def.dmg * 0.7; g.ev(EV.WARN, 0, x, z, 1.1, 0.95);
+    g.sau(0.95, () => { g.ev(EV.SLAM, 0, x, z, 1.1); for (const q of g.players.values()) if (Math.hypot(q.x - x, q.z - z) < 1.1 + q.r * 0.5 && g.hurtPlayer(q, dmg, x, z)) q.giu = g.time + 0.3; });
   }
 }
 /** Khúc đàn: sàn chia 12 dải, mỗi nhịp một phần ba số dải vang lên; càng về sau càng nhiều nhịp. */

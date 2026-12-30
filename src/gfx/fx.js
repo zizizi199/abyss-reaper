@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { HASH_TOON, time } from './toon.js';
 import { KHE } from '../sim/data.js';
 
-export const F = { GLOW: 0, SPARK: 1, RING: 2, PUFF: 3, GEM: 4, HEART: 5, ORB: 6, SLASH: 7, LINE: 8, CIRCLE: 9, FLAME: 10, BLADE: 11, SHARD: 12, BOLT: 13, STAR: 14, AURA: 15, MUI: 16, TO: 17, BAR: 20 };
+export const F = { GLOW: 0, SPARK: 1, RING: 2, PUFF: 3, GEM: 4, HEART: 5, ORB: 6, SLASH: 7, LINE: 8, CIRCLE: 9, FLAME: 10, BLADE: 11, SHARD: 12, BOLT: 13, STAR: 14, AURA: 15, MUI: 16, TO: 17, BAR: 20, QUAT: 21 };
 
 const TO_THUONG = `precision highp float; ${HASH_TOON} in vec2 vU; in vec4 vC, vA, vM; out vec4 o;
         float box(vec2 p, vec2 b){ vec2 d = abs(p) - b; return length(max(d, 0.)) + min(max(d.x, d.y), 0.); }
@@ -25,6 +25,8 @@ const TO_THUONG = `precision highp float; ${HASH_TOON} in vec2 vU; in vec4 vC, v
           else if (k == 14) { float t = atan(u.y, u.x), d = r * (1. + .9 * pow(abs(sin(t * 2. + vA.y)), .5)); a = smoothstep(.8, .7, d); c = mix(c, vec3(1.), smoothstep(.55, .3, d)); }
           else if (k == 16) { float y = u.y + abs(u.x) * .95, d = max(abs(y - .25) - .3, abs(u.x) - .8); a = smoothstep(.06, .0, d); c = mix(vec3(.05, .02, .08), mix(c, vec3(1.), .35), smoothstep(-.06, -.12, d)); }
           else if (k == 17) { float t = atan(u.y, u.x) / 6.2832 * 9., s = abs(fract(t) - .5), w = r * 5.2 + s * s * 2.6; float ria = smoothstep(.06, .025, (.5 - s) * r * .7), vo = smoothstep(.17, .07, abs(fract(w) - .5)) * step(.08, r); a = max(ria, vo) * smoothstep(1., .9, r + s * s * .5) * .9; a = max(a, .13 * smoothstep(1., .95, r + s * s * .5)); }
+          else if (k == 21) { // ba vùng đỏ hình quạt của chiêu chuông: vM.w hướng khe hở, vM.y mép trong, q độ đầy
+            if (r > 1. || r < vM.y) discard; float g = mod(atan(u.x, u.y) - vM.w + 10. + 25.1327, 2.0944); g = min(g, 2.0944 - g) - ${KHE.toFixed(2)}; if (g < 0.) discard; float mep = max(smoothstep(.045, .02, g * r), smoothstep(.975, .985, r)); float soc = step(.5, fract(r * 9. - uTime * 1.6)); a = max(mep, .24 + .10 * soc + .22 * step(r, vM.y + (1. - vM.y) * q)); c = mix(c, vec3(1., .8, .7), mep * .35); }
           else if (k == 20) { float e = max(abs(u.x) - .96, abs(u.y) - .7); a = step(abs(u.y), 1.) ; vec3 bg = vec3(.05,.02,.08); c = e > 0. ? bg : ((u.x + .96) / 1.92 < q ? c : bg * 2.); }
           else { float t = atan(u.y, u.x) + uTime * .8; a = smoothstep(1., .97, r) * smoothstep(.86, .89, r) * (.5 + .5 * step(.25, fract(t * 1.9099))); if (vM.y > 0.) { float g = atan(u.x, u.y) / 6.2832 + .5; a = max(a, smoothstep(.84, .82, r) * smoothstep(.70, .72, r) * step(g, vM.y)); } }
           a *= vC.a; if (a < .004) discard; o = vec4(srgb(c) * a, a * op); }`;

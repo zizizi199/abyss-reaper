@@ -52,6 +52,14 @@ export class Sound {
       case 'level': [62, 65, 69, 74, 77].forEach((k, i) => this.tone(mid(k), mid(k), 0.42, { type: 'triangle', vol: 0.16, at: i * 0.07, wet: 0.35 })); break;
       case 'pick': this.tone(mid(69), mid(69), 0.12, { type: 'triangle', vol: 0.15 }); this.tone(mid(76), mid(76), 0.25, { type: 'triangle', vol: 0.14, at: 0.07, wet: 0.3 }); break;
       case 'click': this.tone(620, 420, 0.05, { type: 'triangle', vol: 0.14 }); break;
+      case 'khien': this.hiss(0.35, 5200, 1200, { q: 2, vol: 0.3 * v, wet: 0.3 }); [91, 84, 79].forEach((k, i) => this.tone(mid(k), mid(k) * 0.7, 0.4, { type: 'triangle', vol: 0.09 * v, at: i * 0.04, wet: 0.45 })); this.tone(130, 45, 0.4, { vol: 0.4 * v }); break;
+      case 'dam': this.tone(105 * r, 32, 0.4, { vol: 0.6 * v }); this.hiss(0.28, 520, 90, { type: 'lowpass', vol: 0.45 * v, wet: 0.2 }); break;
+      case 'gam': this.tone(88, 46, 0.9, { type: 'sawtooth', vol: 0.26 * v, a: 0.06, wet: 0.45 }); this.tone(132, 61, 0.8, { type: 'sawtooth', vol: 0.15 * v, a: 0.1, wet: 0.45 }); this.hiss(0.8, 340, 900, { q: 1.2, vol: 0.3 * v, a: 0.1, wet: 0.35 }); break;
+      case 'trong': this.tone(118 * r, 44, 0.42, { vol: 0.6 * v }); this.tone(236 * r, 90, 0.14, { type: 'triangle', vol: 0.18 * v }); this.hiss(0.09, 900, 260, { vol: 0.24 * v, wet: 0.2 }); break;
+      case 'benh': this.hiss(0.4, 500 * r, 1500, { q: 2.2, vol: 0.13 * v, a: 0.12, wet: 0.2 }); break;
+      case 'cuoi': for (let i = 0; i < 3; i++) this.tone((430 - i * 60) * r, 300 - i * 40, 0.08, { type: 'sawtooth', vol: 0.05 * v, at: i * 0.075, wet: 0.35 }); this.tone(150 * r, 50, 0.2, { vol: 0.28 * v }); break;
+      case 'sap': this.tone(80, 24, 0.95, { vol: 0.85 * v }); this.hiss(0.9, 620, 70, { type: 'lowpass', vol: 0.7 * v, wet: 0.35 }); this.bell(31, 0.3 * v); break;
+      case 'rong': this.tone(96, 210, 0.5, { type: 'sawtooth', vol: 0.2 * v, a: 0.12, wet: 0.45 }); this.tone(205, 62, 0.95, { type: 'sawtooth', vol: 0.17 * v, at: 0.42, wet: 0.5 }); this.hiss(1.3, 420, 1300, { q: 1.4, vol: 0.32 * v, a: 0.3, wet: 0.4 }); break;
       case 'trieu': this.hiss(2.2, 260, 900, { q: 0.8, vol: 0.3 * v, a: 0.7, wet: 0.3 }); break;
       case 'warn': this.tone(420 * r, 640, 0.2, { type: 'square', vol: 0.05 * v }); break;
       case 'shot': this.tone(520 * r, 210, 0.22, { type: 'sine', vol: 0.14 * v, wet: 0.2 }); break;

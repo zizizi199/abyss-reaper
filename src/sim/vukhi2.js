@@ -1,0 +1,63 @@
+// Sáu vũ khí thêm ngày 30/12. Cặp phòng thủ: Khiên Oan Hồn (18), Trống Da Quỷ (19), ghép thành Susano'o Giáng Thế (22). Cặp dịch bệnh: Sương Ôn Dịch (20), Đầu Lâu Cười (21), ghép thành Cốt Long Ôn Dịch (23).
+import { EV, ST } from './data.js';
+import { ARENA } from './physics.js';
+
+const TAU = Math.PI * 2, xa = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), song = (e) => e.alive && e.state !== ST.RISE, yeu = (v) => (v === 1 ? 0.8 : 1);
+const goc = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+const moiId = (g) => (g.nextId = (g.nextId % 65000) + 1);
+
+export function xoaVk2(g) { g.laus = []; g.rongs = []; }
+
+/** Mỗi nhịp, từng người: tới lượt vũ khí nào thì ra đòn. */
+export function danhVk2(g, p, A, dan_) {
+  const [kh, tr, su, la, qu, ro] = p.weapons.slice(18), cd = p.cd, gan = (r) => g.enemies.some((e) => song(e) && xa(e, p) - e.r < r), huong = (t) => Math.atan2(t.x - p.x, t.z - p.z), vung = (t) => g.ev(EV.CAST, p.slot, p.x, p.z, huong(t), 4);
+  if (kh || qu) stepKhien(g, p, kh, qu, A); else p.khien = 0;
+  if (tr && cd[19] <= 0) { const R = (2.9 + tr * 0.16) * A; if (gan(R * 0.8)) { cd[19] = 2.9 - tr * 0.12; p.nhipTrong = ((p.nhipTrong || 0) + 1) % 3; const to = p.nhipTrong === 0, r = to ? R * 1.3 : R; g.ev(EV.TRONG, p.slot, p.x, p.z, r, to ? 1 : 0); g.vong(p, p.x, p.z, r, (13 + tr * 6.5) * yeu(tr) * (to ? 1.5 : 1), { day: to ? 17 : 13, choang: to ? 0.7 : 0.3 }); phaDan(g, p, r * 1.15); } }
+  if (su && cd[20] <= 0) { const L = g.gan(p, 7.5, 12).filter((e) => !(e.benhDen > g.time + 0.5)).slice(0, 1 + (su >> 1) + dan_); if (L.length) { cd[20] = 2.9 - su * 0.13; vung(L[0]); for (const e of L) nhiem(g, e, p, (7 + su * 2.6) * yeu(su), 2 + (su > 3), p); } }
+  if (la && cd[21] <= 0) { const t = g.gan(p, 7.5, 1)[0]; if (t) { cd[21] = 2.5 - la * 0.11; vung(t); for (let i = 0; i < 1 + dan_; i++) nay(g, { id: moiId(g), p, x: p.x, z: p.z, con: 3 + (la + 1 >> 1), n: 0, dmg: (8 + la * 2.2) * yeu(la), A, tu: new Set() }, i ? g.gan(p, 7.5, 1 + i)[i] || t : t); } }
+  if (qu && cd[22] <= 0) { const t = g.dong(p, 5.2 * A); if (t) { cd[22] = 2.3 - qu * 0.09; vung(t); p.tayQuy = !p.tayQuy; dam(g, p, t.x + t.vx * 0.3, t.z + t.vz * 0.3, 1.8 * A, 50 + qu * 17, p.tayQuy ? 1 : 0, { day: 8, choang: 0.6 }); } }
+  if (ro && cd[23] <= 0) { const t = g.dong(p, 9); if (t) { cd[23] = 6.4 - ro * 0.22; const a = huong(t) + Math.PI + (g.R() - 0.5) * 1.6, x = p.x + Math.sin(a) * 4, z = p.z + Math.cos(a) * 4; vung(t); g.rongs.push({ id: moiId(g), p, x, z, a: Math.atan2(t.x - x, t.z - z), life: 3.5 + ro * 0.14, dmg: 27 + ro * 9, bao: 0, doi: 0, dich: t, than: [], hit: new Map(), A }); } }
+}
+
+const phaDan = (g, p, r) => { for (const s of g.shots) if (Math.hypot(s.x - p.x, s.z - p.z) < r) s.life = 0; };
+/** Chiến thần vung đao sau một nhịp. tay: 0, 1 đòn thường, 2 đòn trả quanh người. */
+function dam(g, p, x, z, r, dmg, tay, o) { const cho = tay === 2 ? 0.3 : 0.38; g.ev(EV.DAM, p.slot, x, z, r, cho, tay); g.sau(cho, () => { g.dapNen(x, z, r); g.vong(p, x, z, r, dmg, o); }); }
+
+/** Số khiên tối đa theo bậc. */
+export const khienToiDa = (kh, qu) => (qu ? 1 + (qu > 2) : kh ? 1 + (kh > 4) : 0);
+/** Khiên mọc lại dần; khiên hồn quay quanh người còn húc nhẹ vào quái đứng sát. */
+function stepKhien(g, p, kh, qu, A) {
+  const max = khienToiDa(kh, qu); if (qu && !p.khienQuy) { p.khien = max; p.khienMax = max; p.khienBao = 0; p.khienMoc = 1; } p.khienQuy = qu; if (p.khienMax !== max) { p.khien = Math.max(1, Math.min(max, (p.khien || 0) + (p.khienMax ? 0 : 1))); p.khienMax = max; p.khienMoc = 1; p.khienBao = 0; }
+  const v = g.nhip * g.haste(p); if (p.khien < max) { p.khienMoc -= v / (qu ? 27 - qu * 1.4 : 30 - kh * 1.2); if (p.khienMoc <= 0) { p.khien++; p.khienMoc = 1; p.khienBao = 0; } }
+  p.khienBao -= g.nhip; if (p.khienBao <= 0) { p.khienBao = 2; g.ev(EV.KHIEN, p.slot, p.x, p.z, p.khien, qu ? 1 : 0, 0); }
+  if (kh && p.khien) { p.khienHuc = (p.khienHuc || 0) - v; if (p.khienHuc <= 0) { p.khienHuc = 0.75; g.vong(p, p.x, p.z, 1.55 * A, (7 + kh * 5) * yeu(kh), { day: 5 }); } }
+}
+/** Gọi khi người chơi sắp ăn đòn. Trả về true nếu khiên đã đỡ thay. */
+export function doDon(g, p) {
+  if (!p.khien) return false; const kh = p.weapons[18], qu = p.weapons[22]; if (!kh && !qu) return false; p.khien--; p.safe = 0.35; p.khienBao = 2; g.ev(EV.KHIEN, p.slot, p.x, p.z, p.khien, qu ? 1 : 0, 1); const A = 1 + (p.stats.area || 0) * 0.06 + p.m.area;
+  if (qu) { phaDan(g, p, 4); dam(g, p, p.x, p.z, 3.5 * A, 80 + qu * 26, 2, { day: 13, choang: 0.5 }); } else { phaDan(g, p, 2.6); g.vong(p, p.x, p.z, 2.5 * A, (26 + kh * 15) * yeu(kh), { day: 13, choang: 0.45 }); } return true;
+}
+
+function nhiem(g, e, p, dmg, lan, tu) { if (!song(e)) return; const s = 4.5; g.ev(EV.BENH, e.id, tu.x, tu.z, e.x, e.z, s); e.benhDen = g.time + s; e.benhDmg = Math.max(dmg, e.benhDen > g.time ? e.benhDmg || 0 : 0); e.benhP = p; e.benhLan = lan; e.benhN = 0.3; }
+/** Gọi khi một con đang nhiễm bệnh chết: lây sang hai con gần nhất chưa nhiễm. */
+export function lanBenh(g, e) { if (e.benhLan <= 0) return; const L = g.enemies.filter((q) => q !== e && song(q) && !(q.benhDen > g.time) && xa(q, e) < 3.4).sort((a, b) => xa(a, e) - xa(b, e)).slice(0, 2); for (const q of L) nhiem(g, q, e.benhP, e.benhDmg, e.benhLan - 1, e); }
+
+/** Đầu lâu nhảy tới con tiếp theo. */
+function nay(g, s, t) { const d = xa(s, t); s.x0 = s.x; s.z0 = s.z; s.t = 0; s.dai = Math.max(0.24, Math.min(0.42, d / 11)); s.dich = t; const x = t.x + t.vx * s.dai, z = t.z + t.vz * s.dai; s.x1 = x; s.z1 = z; g.ev(EV.DAULAU, s.id, s.x, s.z, x, z, s.dai + s.n * 10); g.laus.push(s); }
+
+/** Mỗi nhịp, cả sân: những thứ đang diễn ra. */
+export function stepVk2(g, dt) {
+  for (const e of [...g.enemies]) if (e.alive && e.benhDen > g.time) { e.benhN -= dt; if (e.benhN <= 0) { e.benhN = 0.5; g.hurtEnemy(e, e.benhDmg * g.power(e.benhP), e.benhP, 0, 1, 0); } }
+  const L = g.laus; g.laus = []; for (const s of L) {
+    s.t += dt; if (s.t < s.dai) { g.laus.push(s); continue; } s.x = s.x1; s.z = s.z1; s.n++; s.tu.add(s.dich.id); g.vong(s.p, s.x, s.z, (0.95 + s.n * 0.14) * s.A, s.dmg * (1 + (s.n - 1) * 0.14), { day: 5 }); if (s.n >= s.con) continue;
+    let t = null, bd = 5; for (const e of g.enemies) { const d = xa(e, s) + (s.tu.has(e.id) ? 4 : 0); if (song(e) && d < bd && d > 0.4) { bd = d; t = e; } } if (t) nay(g, s, t);
+  }
+  for (const r of g.rongs) { // rồng xương: lượn từ đám này sang đám khác
+    r.life -= dt; r.doi -= dt; r.bao -= dt; if (r.doi <= 0 || !r.dich?.alive || xa(r, r.dich) < 0.8) { r.doi = 0.7; const cu = r.dich; let t = null, bn = -1; for (const e of g.gan(r.p, 10, 20)) { if (e === cu) continue; let n = 0; for (const q of g.enemies) if (xa(q, e) < 1.8) n++; n -= Math.abs(goc(r.a, Math.atan2(e.x - r.x, e.z - r.z))) * 1.2 + xa(e, r) * 0.15; if (n > bn || !t) { bn = n; t = e; } } r.dich = t; }
+    const D = r.dich || r.p, m = r.life < 0.7 ? 0 : goc(r.a, Math.atan2(D.x - r.x, D.z - r.z)); r.a += Math.max(-4.6 * dt, Math.min(4.6 * dt, m)); r.x += Math.sin(r.a) * 9.5 * dt; r.z += Math.cos(r.a) * 9.5 * dt; const k = ARENA - 0.5; if (Math.abs(r.x) > k || Math.abs(r.z) > k) { r.x = Math.max(-k, Math.min(k, r.x)); r.z = Math.max(-k, Math.min(k, r.z)); r.a += goc(r.a, Math.atan2(-r.x, -r.z)) * 0.25; }
+    r.than.unshift([r.x, r.z]); if (r.than.length > 22) r.than.pop();
+    for (const e of [...g.enemies]) if (song(e) && !(r.hit.get(e.id) > g.time)) { let i = -1; for (let q = 0; q < r.than.length; q += 3) if (Math.hypot(e.x - r.than[q][0], e.z - r.than[q][1]) - e.r < (q ? 0.8 : 1.15) * r.A) { i = q; break; } if (i < 0) continue; r.hit.set(e.id, g.time + 0.42); const cr = g.R() < g.crit(r.p) ? g.cx(r.p) : 1; if (!(e.benhDen > g.time)) nhiem(g, e, r.p, r.dmg * 0.22, 1, r); g.hurtEnemy(e, r.dmg * (i ? 0.7 : 1.15) * g.power(r.p) * (0.9 + g.R() * 0.2) * cr, r.p, Math.cos(r.a), -Math.sin(r.a), 4, cr > 1); }
+    if (r.bao <= 0) { r.bao = 0.066; g.ev(EV.RONG, r.id, r.x, r.z, r.a, r.life, r.A); }
+  }
+  g.rongs = g.rongs.filter((r) => r.life > 0);
+}

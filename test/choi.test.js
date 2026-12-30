@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { decodeInput, decodeSnap, encodeInput, encodeSnap } from '../src/net/protocol.js';
-import { E, EV, ST, TICK } from '../src/sim/data.js';
+import { E, EV, HEROES, ST, TICK } from '../src/sim/data.js';
 import { Game, PH } from '../src/sim/game.js';
 import { buildMap } from '../src/sim/map.js';
 import { ARENA, PLAYER, stepPlayer } from '../src/sim/physics.js';
@@ -59,6 +59,20 @@ test('hiểm họa từng khu: Hầm Mộ không có; triều làm chậm trừ 
   { const { dem, dau, g } = chay(25, 60); assert.ok(dem[EV.HO] > 20 && dem[EV.LO] >= 1); assert.ok(dau > 0); assert.ok(g.hos.length <= 25); }
 });
 
+test('chiêu chuông: ba vùng đỏ hình quạt gây đau, khe giữa hai vùng và ngoài tầm thì an toàn', async () => {
+  const { KHE, SK, TAM_CHUONG } = await import('../src/sim/data.js'); const thu = (goc, xa, rage = false) => {
+    const g = new Game({ seed: 4 }); g.addPlayer(0, 'a'); g.start(); g.obstacles = []; g.nen.clear(); g.wave = 8; g.enemies = []; const e = g.spawn(E.CHUONG, 0, 0), p = g.players.get(0); let khe = null, dau = 0; e.hp = e.maxHp = 1e7; e.rage = rage; e.state = ST.WIND; e.skill = SK.CHUONG; const { CHIEU_TRUM } = globalThis.CT; CHIEU_TRUM[SK.CHUONG].dau(g, e, p, { to: 0.7, wind: 0.9, rage }); khe = e.khe;
+    e.step = 0; for (let k = 0; k < 75; k++) { e.t = k / 30; g.enemies = []; p.weapons = p.weapons.map(() => 0); g.acc = -1e9; g.left = 99; p.hp = p.maxHp = 1e5; p.safe = 0; p.x = Math.sin(khe + goc) * xa; p.z = Math.cos(khe + goc) * xa; p.vx = p.vz = 0; CHIEU_TRUM[SK.CHUONG].nhip(g, e, p, { rage, k: 0 }); g.step(); } dau = 1e5 - p.hp; return dau; };
+  globalThis.CT = await import('../src/sim/trum.js'); for (const i of [0, 1, 2]) { const t = i * Math.PI * 2 / 3; assert.equal(thu(t, 3), 0, 'giữa khe'); assert.equal(thu(t + KHE * 0.8, 4), 0, 'mép khe'); }
+  const m = (xa, goc) => { const g = new Game({ seed: 4 }); g.addPlayer(0, 'a'); g.start(); g.obstacles = []; g.nen.clear(); g.enemies = []; g.left = 99; g.acc = -1e9; const p = g.players.get(0); p.weapons = p.weapons.map(() => 0); p.safe = 0; p.x = Math.sin(goc) * xa; p.z = Math.cos(goc) * xa; g.rings.push({ x: 0, z: 0, r: 1, khe: 0, dmg: 10, hit: new Set() }); const hp = p.hp; for (let k = 0; k < 45; k++) { g.acc = -1e9; g.step(); } return hp - p.hp; };
+  assert.ok(m(4, Math.PI / 3) > 0, 'giữa vùng đỏ thì đau'); assert.ok(m(4, KHE * 1.25) > 0); assert.equal(m(4, 0), 0); assert.equal(m(TAM_CHUONG + 0.9, Math.PI / 3), 0, 'ngoài tầm');
+});
+
+test('đặc tính: mỗi người một kiểu, có tên và mô tả', () => {
+  const g = new Game({ seed: 2 }); for (let i = 0; i < 4; i++) g.addPlayer(i, 'x' + i, [0, 2, 1, 4][i]); g.start(); const [k, v, s, a] = [0, 1, 2, 3].map((i) => g.players.get(i)); assert.equal(new Set(HEROES.map((h) => h.dac[0])).size, 6);
+  assert.ok(g.power(k) > g.power(s) * 1.15 && g.haste(k) < g.haste(s), 'Kael đánh đau, chậm tay'); assert.ok(g.haste(v) > g.haste(s) * 1.15 && g.power(v) < g.power(s), 'Vesna nhanh tay, đòn nhẹ'); a.safe = s.safe = 0; a.hp = s.hp = 1000; a.stats.armor = 0; g.hurtPlayer(a, 100, 9, 9); g.hurtPlayer(s, 100, 9, 9); assert.equal(1000 - a.hp, 94); assert.equal(1000 - s.hp, 100);
+});
+
 test('tim rơi thưa: quanh 2% số quái thường', () => {
   const g = new Game({ seed: 9 }), p = g.addPlayer(0, 'a'); g.start(); g.pending = 0; let tim = 0; const goc = g.drop.bind(g); g.drop = (k, ...r) => { if (k) tim++; return goc(k, ...r); };
   for (let i = 0; i < 4000; i++) { const e = g.spawn(E.YEUTINH, 5, 5); e.state = ST.MOVE; g.hurtEnemy(e, 1e6, p, 0, 1, 0); g.enemies = []; g.drops.clear(); } assert.ok(tim > 45 && tim < 120, `rơi ${tim} tim`);
@@ -68,7 +82,7 @@ test('đầu trận: máu quanh 50, vũ khí bậc I yếu hơn bậc II', () =>
   for (let i = 0; i < 6; i++) { const g = new Game({ seed: 1 }), p = g.addPlayer(0, 'a', i); assert.ok(p.maxHp >= 42 && p.maxHp <= 58, `${p.H.name} ${p.maxHp}`); }
   const g = new Game({ seed: 1 }), p = g.addPlayer(0, 'a'); g.level = 24; g.gain(0); g.xp = 1e3; g.gain(0); assert.ok(g.level > 25); assert.equal(p.maxHp, 50 + Math.floor((g.level - 25) * 0.8), 'máu thêm theo cấp từ cấp 25');
   const danh = (bac) => { const g = new Game({ seed: 4 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); g.crit = () => 0; g.R = () => 0.5; p.weapons[0] = bac; const e = g.spawn(E.LINH, p.x, p.z + 1.5); e.state = ST.STUN; e.dur = 99; const hp = e.hp; for (let k = 0; k < 20 && e.hp === hp; k++) g.stepWeapons(TICK); return hp - e.hp; };
-  assert.equal(danh(1), 11); assert.equal(danh(2), 19);
+  assert.equal(danh(1), 14); assert.equal(danh(2), 23);
 });
 
 test('số sát thương lớn đi qua gói tin không bị cắt', () => {
@@ -176,9 +190,9 @@ test('ghép huyền thoại: đủ hai vũ khí bậc V và thuộc tính thì t
 
 test('tên hiển thị: đúng danh sách người dùng chốt, vũ khí, thuộc tính, thánh vật, món rơi không trùng nhau, công thức ghép giữ nguyên', async () => {
   const { MON, STATS, WEAPONS } = await import('../src/sim/data.js'), { THANH_VAT, THO } = await import('../src/sim/thanhvat.js');
-  assert.deepEqual(WEAPONS.map((w) => w.name), ['Kiếm Tro', 'Băng Luân', 'Cầu Hư Không', 'Trượng Dẫn Sét', 'Nỏ Máu', 'Búa Hành Lễ', 'Kinh Gọi Hồn', 'Lưỡi Hái Linh Hồn', 'Đại Kiếm Phán Quyết', 'Bão Từ Băng Giá', 'Đạo Quân Tử Thần', 'Mắt Vực Thẳm', 'Bình Hỏa Ngục', 'Cung Sương Giá', 'Lông Quạ Gọi Sét', 'Gai Máu', 'Thiên Thạch Băng Hỏa', 'Bầy Quạ Huyết Lôi']);
+  assert.deepEqual(WEAPONS.map((w) => w.name), ['Kiếm Tro', 'Băng Luân', 'Cầu Hư Không', 'Trượng Dẫn Sét', 'Nỏ Máu', 'Búa Hành Lễ', 'Kinh Gọi Hồn', 'Lưỡi Hái Linh Hồn', 'Đại Kiếm Phán Quyết', 'Bão Từ Băng Giá', 'Đạo Quân Tử Thần', 'Mắt Vực Thẳm', 'Bình Hỏa Ngục', 'Cung Sương Giá', 'Lông Quạ Gọi Sét', 'Gai Máu', 'Thiên Thạch Băng Hỏa', 'Bầy Quạ Huyết Lôi', 'Khiên Oan Hồn', 'Trống Da Quỷ', 'Sương Ôn Dịch', 'Đầu Lâu Cười', "Susano'o Giáng Thế", 'Cốt Long Ôn Dịch']);
   assert.deepEqual(STATS.map((s) => [s.id, s.name]), [['dmg', 'Lưỡi Tế'], ['rate', 'Nhịp Trống Trận'], ['hp', 'Tim Đá'], ['speed', 'Gót Quạ'], ['armor', 'Da Sắt'], ['reach', 'Tay Dài'], ['crit', 'Ấn Sát Thủ'], ['area', 'Nhẫn Khổng Lồ'], ['xp', 'Hũ Linh Hồn'], ['gai', 'Tim Gai Sắt'], ['trum', 'Sừng Diệt Chúa'], ['day', 'Mặt Nạ Điên']]);
-  assert.deepEqual(WEAPONS.map((w, i) => w.leg && [i, w.a, w.b, w.can]).filter(Boolean), [[8, 0, 5, 'dmg'], [9, 1, 3, 'rate'], [10, 7, 6, 'hp'], [11, 4, 2, 'crit'], [16, 12, 13, 'area'], [17, 14, 15, 'speed']]);
+  assert.deepEqual(WEAPONS.map((w, i) => w.leg && [i, w.a, w.b, w.can]).filter(Boolean), [[8, 0, 5, 'dmg'], [9, 1, 3, 'rate'], [10, 7, 6, 'hp'], [11, 4, 2, 'crit'], [16, 12, 13, 'area'], [17, 14, 15, 'speed'], [22, 18, 19, 'armor'], [23, 20, 21, 'xp']]);
   assert.deepEqual(THO.slice(0, 8).map((t) => t.name), ['Tim Đá', 'Lưỡi Tế', 'Nhịp Trống Trận', 'Da Sắt', 'Máu Đặc', 'Gót Quạ', 'Mắt Tử Thần', 'Tay Dài'], 'Điện Thờ giữ tên cũ');
   const L = [...WEAPONS, ...STATS, ...THANH_VAT, ...MON.filter(Boolean)].map((x) => x.name || x.ten); assert.equal(new Set(L).size, L.length, 'tên trùng: ' + L.filter((x, i) => L.indexOf(x) !== i));
 });
@@ -186,6 +200,22 @@ test('tên hiển thị: đúng danh sách người dùng chốt, vũ khí, thu�
 test('huyền thoại khó ra: lần đầu đủ điều kiện chỉ khoảng một phần tư, trượt thì dễ dần, có món rồi thì khó hơn', () => {
   const g = new Game({ seed: 3 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); const lay = (truot, them) => { let n = 0; for (let k = 0; k < 2000; k++) { p.weapons = p.weapons.map(() => 0); p.weapons[0] = p.weapons[5] = 5; if (them) p.weapons[11] = 1; p.stats = { dmg: 1 }; p.truot = truot; n += g.boThe(p).some((c) => c.ghep); } return n / 2000; };
   const a = lay(0), b = lay(4), c = lay(0, 1); assert.ok(a > 0.2 && a < 0.3, `lần đầu ${a}`); assert.ok(b > 0.5, `trượt bốn lần ${b}`); assert.ok(c < a - 0.02, `đã có một món ${c}`);
+});
+
+const mot = (seed, vk, bac) => { const g = new Game({ seed }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); p.weapons = p.weapons.map((_, i) => (i === vk ? bac : 0)); g.obstacles = []; g.nen.clear(); p.x = p.z = 0; p.safe = 0; for (let i = 0; i < 3; i++) g.step(); g.enemies = []; return [g, p]; };
+const quai = (g, x, z, hp = 1e6) => { const e = g.spawn(E.YEUTINH, x, z); e.state = ST.MOVE; e.hp = e.maxHp = hp; e.def = { ...e.def, speed: 0, range: 0 }; return e; };
+
+test("Khiên Oan Hồn, Susano'o: đỡ trọn một đòn, hết khiên thì mất máu, khiên tự mọc lại", () => {
+  for (const [vk, bac] of [[18, 1], [22, 1]]) {
+    const [g, p] = mot(5, vk, bac), so = p.khien, hp = p.hp; assert.ok(so >= 1, `vũ khí ${vk} có sẵn khiên`); const e = quai(g, 1.5, 0); for (let i = 0; i < so; i++) { p.safe = 0; g.hurtPlayer(p, 20, 1, 0); } assert.equal(p.hp, hp, 'khiên đỡ hết'); assert.equal(p.khien, 0); for (let i = 0; i < 40; i++) g.step(); assert.ok(e.hp < e.maxHp, 'khiên vỡ thì trả đòn');
+    p.safe = 0; const truoc = p.hp; if (p.khien === 0) { g.hurtPlayer(p, 20, 1, 0); assert.ok(p.hp < truoc, 'hết khiên thì đau'); } for (let i = 0; i < 70 / TICK && !p.khien; i++) { g.enemies = []; g.spawnT = 9; g.left = 30; g.xp = g.pending = 0; p.hp = p.maxHp; p.safe = 1; g.step(); } assert.ok(p.khien >= 1, 'khiên mọc lại');
+  }
+});
+
+test('Trống Da Quỷ phá đạn quanh người; Sương Ôn Dịch chết thì lây; Đầu Lâu Cười nảy qua nhiều con', () => {
+  { const [g, p] = mot(6, 19, 3); quai(g, 1.2, 0); p.cd[19] = 0; g.shots.push({ id: 9001, x: 1, z: 1, vx: 0, vz: 0, r: 0.2, dmg: 1, life: 5, type: 0 }); let con = 1; for (let i = 0; i < 6; i++) { g.step(); con = Math.min(con, g.shots.filter((q) => q.id === 9001).length); } assert.equal(con, 0, 'đạn bị phá'); }
+  { const [g, p] = mot(7, 20, 1); const a = quai(g, 2, 0), b = quai(g, 3.5, 0); p.cd[20] = 0; for (let i = 0; i < 10 && !(a.benhDen > g.time || b.benhDen > g.time); i++) g.step(); const n = a.benhDen > g.time ? a : b, k = n === a ? b : a; assert.ok(n.benhDen > g.time, 'có con nhiễm'); assert.ok(!(k.benhDen > g.time), 'con kia chưa nhiễm'); p.weapons[20] = 0; g.hurtEnemy(n, 1e9, p, 0, 1, 0); assert.ok(k.benhDen > g.time, 'chết thì lây'); }
+  { const [g, p] = mot(8, 21, 5); const L = [quai(g, 2, 0), quai(g, 4, 0.5), quai(g, 5.8, -0.5), quai(g, 7.4, 0.4)]; p.cd[21] = 0; for (let i = 0; i < 2 / TICK; i++) g.step(); assert.ok(L.filter((e) => e.hp < e.maxHp).length >= 3, 'trúng ít nhất ba con'); }
 });
 
 test('Lời Nguyền: cộng dồn theo bậc, thưởng thêm Xu Cổ, sang map chỉ hồi một phần máu', () => {

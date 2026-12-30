@@ -1,6 +1,6 @@
 // Vệt vũ khí: dải lưới nối các vị trí đã qua của lưỡi, nên cong đúng theo cú vung.
 import * as THREE from 'three';
-const DAI = 14, SO = 28;
+const DAI = 30, SO = 28;
 export class Vet {
   constructor() {
     const g = this.g = new THREE.BufferGeometry(), n = SO * DAI * 2; this.p = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage); this.c = new THREE.BufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.p); g.setAttribute('mau', this.c); const I = []; for (let s = 0; s < SO; s++) for (let i = 0; i < DAI - 1; i++) { const a = (s * DAI + i) * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(I); g.setDrawRange(0, 0);

@@ -54,11 +54,12 @@ export const LOI = [
 ];
 export const LA_MA = ['0', 'I', 'II', 'III', 'IV', 'V'];
 /** Hiểm họa của ba khu sau (luật ở hiem.js), tính bằng giây và mét. dmg: sát thương gốc, nhân theo đợt như quái. */
-export const DAT = { dmg: 14, dau: 6, lut: 0.68, trieu: { nghi: 19, cho: 2.4, dai: 7, r: 2.1, tay: 1.5 }, dan: { nghi: 9, nhip: 4, cach: 0.6 }, den: { dai: 7 }, khe: { nghi: 5.5, dai: 5, o: 7 }, lua: { r: 6.8, dai: 7 } };
+export const DAT = { dmg: 14, dau: 6, lut: 0.84, trieu: { nghi: 19, cho: 2.4, dai: 7, r: 3.1, tay: 1.6 }, dan: { nghi: 9, nhip: 4, cach: 0.6 }, den: { dai: 7 }, khe: { nghi: 5.5, dai: 5, o: 7 }, lua: { r: 6.8, dai: 7 } };
 export const khuCua = (w) => Math.max(0, KHU.findIndex((k) => w <= k.den));
 // trạng thái quái
 export const ST = { RISE: 0, MOVE: 1, WIND: 2, HIT: 3, REST: 4, STUN: 5 };
-export const KHE = 0.46; // nửa bề rộng khe hở của vòng âm (radian)
+export const KHE = 0.42; // nửa bề rộng khe hở giữa ba vùng đỏ của chiêu chuông (radian)
+export const TAM_CHUONG = 6.4; // sóng chuông chạy xa chừng này mét rồi tắt
 // chiêu của trùm, gửi kèm trạng thái
 export const SK = { NONE: 0, NEN: 1, CHUONG: 2, LUA: 3, GIAM: 4, QUAT: 5, XOAY: 6, MUA: 7, GOI: 8, TIA: 9, HO: 10, LAN: 11, VONG: 12, TRAO: 13, PHIM: 14, NGUYET: 15, KEO: 16, LO: 17 };
 /** Dáng của từng chiêu trên hình. */
@@ -84,6 +85,12 @@ export const WEAPONS = [
   { name: 'Gai Máu', desc: 'Gai nhọn đâm lên thành hàng, ghim chân quái', color: '#c81a44' },
   { name: 'Thiên Thạch Băng Hỏa', desc: 'Gọi thiên thạch lửa và băng rơi xuống đầu quái', color: '#ff9ad5', leg: true, a: 12, b: 13, can: 'area' },
   { name: 'Bầy Quạ Huyết Lôi', desc: 'Thả bầy quạ đuổi theo quái, cắn xé và giật sét', color: '#ff6a8a', leg: true, a: 14, b: 15, can: 'speed' },
+  { name: 'Khiên Oan Hồn', desc: 'Khiên hồn đỡ trọn một đòn rồi vỡ, hất văng quái, sau đó tự mọc lại', color: '#6fd8ff' },
+  { name: 'Trống Da Quỷ', desc: 'Nện trống hất văng quái và phá tan đạn xung quanh, nhịp thứ ba mạnh nhất', color: '#ff7d6a' },
+  { name: 'Sương Ôn Dịch', desc: 'Quái nhiễm bệnh mất máu dần, chết thì lây sang con bên cạnh', color: '#b4e04a' },
+  { name: 'Đầu Lâu Cười', desc: 'Ném đầu lâu nảy từ con này sang con khác, càng nảy nổ càng to', color: '#7dffb0' },
+  { name: "Susano'o Giáng Thế", desc: 'Chiến thần samurai chém quái bằng trường đao, đỡ đòn thay bạn', color: '#8f7bff', leg: true, a: 18, b: 19, can: 'armor' },
+  { name: 'Cốt Long Ôn Dịch', desc: 'Gọi rồng xương lượn xuyên đám đông, gieo dịch bệnh khắp nơi', color: '#9dff6a', leg: true, a: 20, b: 21, can: 'xp' },
 ];
 /** Tên và mảnh bay thẳng: tốc độ theo loại (1 nỏ, 4 tên băng, 5 lông quạ, 7 mảnh băng). Hình và luật dùng chung. */
 export const V_TEN = { 1: 27, 4: 17, 5: 15, 7: 13 };
@@ -94,13 +101,14 @@ export const XUONG = { con: [0, 1, 1, 2, 2, 3], song: [0, 3, 3.5, 4, 4.5, 5], nh
 export const WEAPON_MAX = 5; // vũ khí thường và huyền thoại đều có 5 bậc
 export const O_VK = 6, O_TT = 6; // sáu ô vũ khí, sáu ô thuộc tính
 /** Sáu nhân vật: vũ khí khởi đầu và điểm riêng, theo bản Godot. */
+/** dac: đặc tính riêng của từng người, hiện ở màn chọn nhân vật. Số liệu nằm ngay cạnh: power sát thương, rate tốc đánh, area tầm đánh, xuong sát thương lính xương, chiu phần sát thương phải nhận. */
 export const HEROES = [
-  { id: 'kael', name: 'Kael', title: 'Kiếm Sĩ Tro Tàn', weapon: 0, hp: 50, speed: 1, truyen: 'Bảy lần xuống vực, bảy lần bò lên từ tro. Lần này hắn xuống để đòi nợ.', color: '#ff8a3d' },
-  { id: 'seraphine', name: 'Seraphine', title: 'Pháp Sư Hư Không', weapon: 2, hp: 42, speed: 1.02, power: 1, orb: 1, no: 0.9, truyen: 'Nàng bán chiếc bóng của mình cho Hư Không, đổi lấy thứ quyền năng không ai dám gọi tên.', color: '#a45cff' },
-  { id: 'vesna', name: 'Vesna', title: 'Thợ Săn Huyết Nguyệt', weapon: 4, hp: 44, speed: 1.06, crit: 0.1, truyen: 'Người sống sót cuối cùng của ngôi làng dưới trăng máu. Nàng chưa từng bắn trượt hai lần.', color: '#e0304a' },
-  { id: 'morthis', name: 'Morthis', title: 'Kẻ Gọi Hồn', weapon: 6, hp: 48, speed: 1, truyen: 'Ông đổi mạng sống lấy một cái nhìn vào vực thẳm. Vực thẳm đã nhìn lại.', color: '#d9d2c0' },
-  { id: 'aldric', name: 'Aldric', title: 'Hiệp Sĩ Thánh Sa Ngã', weapon: 5, hp: 58, speed: 0.92, stats: { armor: 1 }, truyen: 'Vị thánh bị trục xuất, vẫn tin nhát búa của mình là lời phán xét.', color: '#ffe9a8' },
-  { id: 'khongten', name: 'Vô Danh', title: 'Kẻ Gặt Vực Thẳm', weapon: 7, hp: 42, speed: 1.02, reap: true, truyen: 'Không ai còn nhớ tên hắn, kể cả những kẻ hắn đã gặt.', color: '#7dffb0' },
+  { id: 'kael', name: 'Kael', title: 'Kiếm Sĩ Tro Tàn', weapon: 0, hp: 50, speed: 1, power: 1.25, rate: -0.1, dac: ['Đòn Nặng', '+25% sát thương, chậm tay hơn 10%'], truyen: 'Bảy lần xuống vực, bảy lần bò lên từ tro. Lần này hắn xuống để đòi nợ.', color: '#ff8a3d' },
+  { id: 'seraphine', name: 'Seraphine', title: 'Pháp Sư Hư Không', weapon: 2, hp: 42, speed: 1.02, area: 0.2, orb: 1, no: 0.9, dac: ['Phép Lan', '+20% tầm đánh, thêm một cầu phép và cầu nổ lan'], truyen: 'Nàng bán chiếc bóng của mình cho Hư Không, đổi lấy thứ quyền năng không ai dám gọi tên.', color: '#a45cff' },
+  { id: 'vesna', name: 'Vesna', title: 'Thợ Săn Huyết Nguyệt', weapon: 4, hp: 44, speed: 1.06, crit: 0.05, power: 0.88, rate: 0.2, dac: ['Nhanh Tay', '+20% tốc đánh, chạy nhanh, mỗi đòn nhẹ hơn 12%'], truyen: 'Người sống sót cuối cùng của ngôi làng dưới trăng máu. Nàng chưa từng bắn trượt hai lần.', color: '#e0304a' },
+  { id: 'morthis', name: 'Morthis', title: 'Kẻ Gọi Hồn', weapon: 6, hp: 48, speed: 1, xuong: 1.4, dac: ['Chủ Nhân Hài Cốt', 'Lính xương đánh đau hơn 40% và đỡ bớt đòn cho chủ'], truyen: 'Ông đổi mạng sống lấy một cái nhìn vào vực thẳm. Vực thẳm đã nhìn lại.', color: '#d9d2c0' },
+  { id: 'aldric', name: 'Aldric', title: 'Hiệp Sĩ Thánh Sa Ngã', weapon: 5, hp: 58, speed: 0.92, stats: { armor: 1 }, chiu: 0.94, dac: ['Thành Lũy', 'Nhiều máu nhất, nhận ít hơn 6% sát thương, đi chậm'], truyen: 'Vị thánh bị trục xuất, vẫn tin nhát búa của mình là lời phán xét.', color: '#ffe9a8' },
+  { id: 'khongten', name: 'Vô Danh', title: 'Kẻ Gặt Vực Thẳm', weapon: 7, hp: 42, speed: 1.02, reap: true, dac: ['Gặt Hồn', 'Mỗi quái hạ được +0,3% sát thương, tối đa 50%'], truyen: 'Không ai còn nhớ tên hắn, kể cả những kẻ hắn đã gặt.', color: '#7dffb0' },
 ];
 export const STATS = [
   { id: 'dmg', name: 'Lưỡi Tế', desc: '+14% sát thương', max: 5 },
@@ -154,7 +162,7 @@ const DAN = [
 ];
 export const dan = (w) => Object.entries(DAN.filter((d) => d[0] <= w).at(-1)[1]).map(([k, v]) => [+k, v]);
 export const hpScale = (w, n) => (1 + (w - 1) * 0.55 + Math.max(0, w - 7) ** 2 * 0.32 + Math.max(0, w - 16) ** 2 * 0.55) * (1 + (n - 1) * 0.55);
-export const dmgScale = (w) => 1 + Math.min(w - 1, 8) * 0.085 + Math.max(0, w - 9) * 0.125 + Math.max(0, w - 18) * 0.09;
+export const dmgScale = (w) => 1 + Math.min(w - 1, 8) * 0.085 + Math.max(0, w - 9) * 0.125 + Math.max(0, w - 18) * 0.17;
 /** Hồn rơi ra đáng giá hơn ở đợt sau, để cuối ván đủ cấp hoàn thành bộ đồ. */
 export const xpScale = (w) => 1 + Math.max(0, w - 4) * 0.045;
 export const spawnRate = (w, n) => Math.min(1.05 + w * 0.2, 3.2) * (1 + (n - 1) * 0.65);
@@ -174,5 +182,5 @@ export const CHIEU = [
 export const EV = {
   SWING: 1, HURT_E: 2, KILL: 3, HURT_P: 4, DROP: 6, TAKE: 7, SHOT: 8, SHOT_END: 9, RING: 10, WARN: 11, BOLT: 12, ZAP: 13,
   LEVEL: 14, WAVE: 15, DOWN: 16, REVIVE: 17, SLAM: 18, BOSS: 19, CLEAR: 20, BOLT_END: 21, BLOCK: 22, HEAL: 23, LINE: 24, CAST: 25, CALL: 27, KHE: 28, BURST: 29, FUSE: 30, ZONE: 31, SPIKE: 32, METEOR: 33,
-  CHIEU: 34, CHIEU_NO: 35, DAU: 36, TEN_MAU: 37, TIA: 38, HO: 39, AN: 40, LO: 41, KEO: 42, HOA: 43, KHU: 44, RUONG: 45, RUONG_MO: 46, CONG: 47, QUA: 48, DO: 49, HON: 50, PHAN: 51, NEN: 52, MON: 53, ROI: 54, DONG: 55, GAT: 56, MAT: 57, BAYQUA: 58, CHAY: 59, BANG: 60, TRIEU: 61, DENTAT: 62,
+  CHIEU: 34, CHIEU_NO: 35, DAU: 36, TEN_MAU: 37, TIA: 38, HO: 39, AN: 40, LO: 41, KEO: 42, HOA: 43, KHU: 44, RUONG: 45, RUONG_MO: 46, CONG: 47, QUA: 48, DO: 49, HON: 50, PHAN: 51, NEN: 52, MON: 53, ROI: 54, DONG: 55, GAT: 56, MAT: 57, BAYQUA: 58, CHAY: 59, BANG: 60, TRIEU: 61, DENTAT: 62, KHIEN: 63, TRONG: 64, BENH: 65, DAULAU: 66, DAM: 67, RONG: 68,
 };
