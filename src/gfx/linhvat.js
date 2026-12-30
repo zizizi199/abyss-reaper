@@ -1,4 +1,4 @@
-// Linh vật 3D của ba vũ khí: rồng châu Á (Cốt Long Ôn Dịch), đầu lâu (Đầu Lâu Cười), khiên và tường khiên (Khiên Oan Hồn). Dựng hoàn toàn bằng khối trong mã, không tải tệp nào.
+// Linh vật 3D của ba vũ khí: rồng châu Á (Cốt Long Ôn Dịch), đầu lâu (Đầu Lâu Cười), khiên và tường khiên (Khiên Thánh). Dựng hoàn toàn bằng khối trong mã, không tải tệp nào.
 import * as THREE from 'three';
 import { at } from './arena.js';
 import { F } from './fx.js';
@@ -63,13 +63,21 @@ function hinhDauLau() {
 // ---- khiên ----
 const VIEN = (k, d = 0) => { const P = [], w = 0.40 * k, t = 0.44 * k; P.push([0, t + 0.12 * k - d]); P.push([w * 0.55, t - 0.02 * k - d], [w, t + 0.02 * k - d], [w, 0]); for (let i = 1; i <= 6; i++) { const u = i / 6; P.push([w * Math.cos(u * PI / 2) ** 0.8 * (1 - 0.05 * u), -0.62 * k * Math.sin(u * PI / 2)]); } P.pop(); P.push([0, -0.66 * k]); const Q = P.slice(1, -1).reverse().map(([x, y]) => [-x, y]); return [...P, ...Q]; };
 function motKhien(A, b) {
-  A.add(b, phang(VIEN(1), 0.08, 0.025), '#9fc3dc', at(0, 0, -0.06), VANG); A.add(b, phang(VIEN(0.86, 0.01), 0.02), '#0b1f45', at(0, 0, 0.035), DAC); A.add(b, phang(VIEN(0.80, 0.01), 0.05, 0.015), '#1c56a0', at(0, 0, 0.03), DAC); const m = (g, c, x, y, z, v, r = 0, o) => A.add(b, g, c, at(x, y, z, 0, 0, r), v, o), g = 0.02;
-  for (let i = 0; i < 4; i++) { const r = i * PI / 2, d = i === 2 ? 0.40 : 0.24; A.add(b, phang([[-0.055, 0.06], [0.055, 0.06], [0.075, 0.13], [0, 0.10 + d], [-0.075, 0.13]], 0.05, 0.01), '#d6e8f4', at(0, g, 0.075, 0, 0, r), VANG); } // bốn mũi thép tỏa từ ngọc
-  m(new THREE.TorusGeometry(0.135, 0.032, 5, 14), '#d6e8f4', 0, g, 0.11, VANG); m(new THREE.OctahedronGeometry(0.12).scale(0.85, 1.15, 0.6), '#5fe6ff', 0, g, 0.13, SANG); for (const s of [-1, 1]) { for (const y of [0.24, -0.17]) m(box(0.022, 0.13, 0.02), '#4fd8ff', s * 0.17, y, 0.10, SANG, s * (y > 0 ? 0.75 : -0.6)); A.add(b, ong([[s * 0.24, 0.45, 0], [s * 0.40, 0.56, 0], [s * 0.44, 0.72, 0.02]], 0.055, 0.006, 5, 6), '#d6e8f4', null, VANG, { muot: 1 }); }
+  A.add(b, phang(VIEN(1), 0.08, 0.025), '#9fc3dc', at(0, 0, -0.06), VANG); A.add(b, phang(VIEN(0.86, 0.01), 0.02), '#0b1f45', at(0, 0, 0.035), DAC); A.add(b, phang(VIEN(0.80, 0.01), 0.05, 0.015), '#0f5fe0', at(0, 0, 0.03), DAC); const m = (g, c, x, y, z, v, r = 0, o) => A.add(b, g, c, at(x, y, z, 0, 0, r), v, o), g = 0.02;
+  for (let i = 0; i < 4; i++) { const r = i * PI / 2, d = i % 2 ? 0.20 : 0.30; A.add(b, phang([[-0.055, 0.06], [0.055, 0.06], [0.075, 0.13], [0, 0.10 + d], [-0.075, 0.13]], 0.05, 0.01), '#d6e8f4', at(0, g, 0.075, 0, 0, r), VANG); } // bốn mũi thép tỏa từ ngọc
+  m(new THREE.CylinderGeometry(0.19, 0.20, 0.05, 8).rotateY(PI / 8).rotateX(PI / 2), '#12061c', 0, g, 0.095, TOI); m(new THREE.CylinderGeometry(0.105, 0.165, 0.07, 8).rotateY(PI / 8).rotateX(PI / 2), '#1c86ff', 0, g, 0.13, VANG); m(new THREE.CylinderGeometry(0.10, 0.10, 0.02, 8).rotateY(PI / 8).rotateX(PI / 2), '#22eaff', 0, g, 0.168, SANG); for (const s of [-1, 1]) { for (const y of [0.24, -0.17]) m(box(0.022, 0.13, 0.02), '#4fd8ff', s * 0.17, y, 0.10, SANG, s * (y > 0 ? 0.75 : -0.6)); A.add(b, ong([[s * 0.24, 0.45, 0], [s * 0.40, 0.56, 0], [s * 0.44, 0.72, 0.02]], 0.055, 0.006, 5, 6), '#d6e8f4', null, VANG, { muot: 1 }); }
   for (const [x, y] of [[-0.35, 0.36], [0.35, 0.36], [-0.345, 0.05], [0.345, 0.05], [-0.22, -0.40], [0.22, -0.40]]) A.add(b, cau(0.045, 8), '#eaf6ff', at(x, y, 0.055), VANG, { muot: 1 });
   for (let i = 0; i < 3; i++) A.add(b, ong([[(i - 1) * 0.16, -0.42 + Math.abs(i - 1) * 0.12, -0.05], [(i - 1) * 0.21, -0.72, -0.12], [(i - 1) * 0.16, -0.98, -0.10]], 0.085, 0.004, 7, 5), '#3aa8ff', null, LUA, { muot: 1, pha: i * 2.1 });
 }
 function hinhKhien() { const A = new Nan(); motKhien(A, 0); motKhien(A, 1); return A.geo(); }
+/** Trống quỷ: tang trống đỏ, mặt da vẽ mặt quỷ, hai sừng, sáu đai. Khúc: trống, dùi trái, dùi phải. */
+function hinhTrong() {
+  const A = new Nan(), mu = { muot: 1 }, D = '#1a0c12'; A.add(0, lat([[-0.42, 0, 0.50, 0.50], [-0.22, 0, 0.60, 0.60], [0.02, 0, 0.63, 0.63], [0.22, 0, 0.60, 0.60], [0.36, 0, 0.545, 0.545]], 20, 1), '#b3202f', null, DAC, mu); A.add(0, new THREE.CylinderGeometry(0.50, 0.50, 0.05, 22).rotateX(PI / 2), '#f3dcb8', at(0, 0, 0.375), XUONG); A.add(0, new THREE.TorusGeometry(0.525, 0.055, 6, 22), '#d8323f', at(0, 0, 0.365), DAC, mu);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; A.add(0, box(0.13, 0.17, 0.72), '#4a3548', at(Math.sin(a) * 0.575, Math.cos(a) * 0.575, 0.0, 0, 0, -a), DAC); A.add(0, cau(0.035, 6), '#f0b53a', at(Math.sin(a) * 0.575, Math.cos(a) * 0.575, 0.375), VANG, mu); } for (let i = 0; i < 18; i++) { const a = (i + 0.5) / 18 * TAU; A.add(0, cau(0.026, 5), '#f0b53a', at(Math.sin(a) * 0.605, Math.cos(a) * 0.605, 0.23), VANG, mu); }
+  for (const s of [-1, 1]) { A.add(0, phang([[-0.16, 0.10], [-0.11, -0.05], [0.10, -0.09], [0.06, 0.01]].map(([x, y]) => [-x * s, y]), 0.02), D, at(s * 0.19, 0.12, 0.395), TOI); A.add(0, cau(0.028, 6), '#ff9a3c', at(s * 0.20, 0.09, 0.425), SANG, mu); A.add(0, ong([[s * 0.36, 0.42, 0.05], [s * 0.66, 0.60, 0.05], [s * 0.78, 0.92, 0.05], [s * 0.60, 1.16, 0.08]], 0.15, 0.012, 9, 7), '#f3dcb8', null, XUONG, mu); A.add(0, new THREE.TorusGeometry(0.135, 0.03, 5, 10), '#f0b53a', at(s * 0.50, 0.50, 0.05, 0, 0, 0).multiply(new THREE.Matrix4().makeRotationZ(s * -0.95)).multiply(new THREE.Matrix4().makeRotationX(PI / 2)), VANG, mu); }
+  A.add(0, phang([[-0.30, -0.06], [-0.18, -0.13], [-0.11, -0.06], [-0.04, -0.14], [0.04, -0.06], [0.11, -0.14], [0.18, -0.06], [0.30, -0.06], [0.17, -0.26], [0.10, -0.20], [0.0, -0.30], [-0.10, -0.20], [-0.17, -0.26]], 0.02), D, at(0, -0.04, 0.395), TOI);
+  for (const b of [1, 2]) { A.add(b, new THREE.CylinderGeometry(0.030, 0.036, 0.78, 7).rotateX(PI / 2), '#7a4a2c', at(0, 0, -0.39), DAC, mu); A.add(b, cau(0.095, 9), '#ffe2b0', at(0, 0, -0.80), XUONG, mu); A.add(b, new THREE.CylinderGeometry(0.045, 0.045, 0.16, 7).rotateX(PI / 2), '#d8323f', at(0, 0, -0.06), DAC, mu); } return A.geo();
+}
 /** Kết giới: hai mươi mảnh kính hồn ghép thành vòm, mỗi mảnh một khúc để vỡ văng ra được. */
 const MANH = [];
 function hinhVom() {
@@ -180,17 +188,19 @@ const MT = (out, x, y, z, ry, rx, rz, s) => out.compose(v1.set(x, y, z), q1.setF
 
 /** Hàm dưới của đầu lâu; k: độ há 0..1, há thì trễ hẳn xuống cho nhìn rõ từ trên cao. */
 const haMieng = (k) => MT(new THREE.Matrix4(), 0, HAM[1] - 0.27 * k, HAM[2] + 0.04 * k, 0, 0.42 * k, 0, 1);
+const VETK = C('#8fd6ff');
 export class LinhVat {
-  constructor(scene, phep, vet, view) { this.phep = phep; this.vet = vet; this.rong_ = new Kho3(scene, view, hinhRong, NR, '#22d07a', '#c4ff66', false, 0.74); this.so = new Kho3(scene, view, hinhDauLau, 2, '#19d488', '#b6ffd8', false, 0.7); this.kh = new Kho3(scene, view, hinhKhien, 2, '#2f9dff', '#c4f0ff', false, 0.8); this.vom = new Kho3(scene, view, hinhVom, 20, '#3fb4ff', '#d8f6ff', false); this.kho = [this.rong_, this.so, this.kh, this.vom]; this.xoa(); }
-  xoa() { this.laus = new Map(); this.lon = []; this.tuong = []; }
+  constructor(scene, phep, vet, view) { this.phep = phep; this.vet = vet; this.rong_ = new Kho3(scene, view, hinhRong, NR, '#22d07a', '#c4ff66', false, 0.74); this.so = new Kho3(scene, view, hinhDauLau, 2, '#19d488', '#b6ffd8', false, 0.7); this.kh = new Kho3(scene, view, hinhKhien, 2, '#2f9dff', '#c4f0ff', false, 0.8); this.vom = new Kho3(scene, view, hinhVom, 20, '#3fb4ff', '#d8f6ff', false); this.tr = new Kho3(scene, view, hinhTrong, 3, '#ff5a4a', '#ffd9a8', false, 0.9); this.kho = [this.rong_, this.so, this.kh, this.vom, this.tr]; this.xoa(); }
+  xoa() { this.laus = new Map(); this.lon = []; this.tuong = []; this.go = []; }
   lamNong() { for (const k of this.kho) if (!k.L.length) k.L.push(k.tao()); }
   begin() { for (const k of this.kho) k.begin(); }
   end() { for (const k of this.kho) k.end(this.phep.nhe); }
 
-  // ---- khiên oan hồn ----
+  // ---- khiên thánh ----
   khien(h, o, T, dt) {
-    const ph = this.phep, m = o.m, x = h.x, z = h.z; ph.dat(K.AN, x, z, 1.25, M.oan, 0.55 * m, { q: 0.6, w: 5, seed: 0.9, op: 0.05 }); o.hienN = (o.hienN ?? 0) + (o.n - (o.hienN ?? 0)) * Math.min(1, dt * 7); if (o.hienN < 0.05) return;
-    const k = this.kh.lay(0, 1, 0); for (let i = 0; i < 2; i++) { const s = cl(o.hienN - i) * m, a = T * 1.5 + i * PI, sx = x + Math.sin(a) * 1.15, sz = z + Math.cos(a) * 1.15, y = 0.98 + Math.sin(T * 2.6 + i * 2) * 0.10; dat(k.B, i, MT(m1, sx, y, sz, a, -0.10, Math.sin(T * 2 + i) * 0.08, Math.max(0.001, 1.02 * s))); if (s > 0.5 && Math.random() < dt * 9) ph.parts.add({ x: sx, y: y - 0.5, z: sz, vy: -0.3, g: -0.5, life: 0.7, size: 0.08, col: M.oan }); }
+    const ph = this.phep, m = o.m, x = h.x, z = h.z; o.hienN = (o.hienN ?? 0) + ((o.n ? 1 : 0) - (o.hienN ?? 0)) * Math.min(1, dt * 7); o.huc = Math.max(0, (o.huc || 0) - dt * 2.6); ph.dat(K.AN, x, z, 1.25, M.oan, (0.2 + 0.35 * o.hienN) * m, { q: 0.6, w: 5, seed: 0.9, op: 0.05 });
+    const bung = Math.sin(o.huc * PI), k = this.kh.lay(0, 0.68 + 0.32 * Math.max(o.hienN, bung), 0); o.goc = (o.goc || 0) + dt * (2.3 + 9 * bung); for (let i = 0; i < 2; i++) { const a = o.goc + i * PI, R = 1.15 + 1.15 * bung, sx = x + Math.sin(a) * R, sz = z + Math.cos(a) * R, y = 0.98 + Math.sin(T * 2.6 + i * 2) * 0.10; dat(k.B, i, MT(m1, sx, y, sz, a, -0.10, Math.sin(T * 2 + i) * 0.08, Math.max(0.001, (0.98 + 0.12 * bung) * m))); this.vet.them(`kh${h.p?.slot ?? h.slot ?? 0}_${i}`, [sx, y + 0.45, sz], [sx, y - 0.55, sz], VETK, bung > 0.15 ? bung * 0.8 : 0); if (m > 0.5 && Math.random() < dt * 7) ph.parts.add({ x: sx, y: y - 0.5, z: sz, vy: -0.3, g: -0.5, life: 0.7, size: 0.08, col: M.oan }); }
+    if (o.hienN < 0.05) return;
     const c = cl(o.hienN) * m, v = this.vom.lay(0, 0.55 * c, 0); m2.makeRotationY(T * 0.35); for (let f = 0; f < 20; f++) { v1.copy(MANH[f]).applyMatrix4(m2).multiplyScalar(1.28); m1.copy(m2).scale(v2.set(1.28, 1.28, 1.28)).setPosition(x + v1.x, 0.95 + v1.y, z + v1.z); dat(v.B, f, m1); }
   }
   /** Đỡ đòn: sáu tấm khiên dựng lên thành vòng, đẩy ra ngoài rồi tan. */
@@ -201,6 +211,15 @@ export class LinhVat {
     for (const o of this.tuong) { o.t += dt; const t = o.t, len = ra(t / 0.12), day = ra((t - 0.07) / 0.30), tan = sm((t - 0.36) / 0.30), R = mix(0.85, o.r * 0.92, day), S = 1.18 * len;
       for (let q = 0; q < 3; q++) { const k = this.kh.lay(tan, 1 - 0.3 * tan, 0); for (let i = 0; i < 2; i++) { const a = o.a + (q * 2 + i) / 6 * TAU; dat(k.B, i, MT(m1, o.x + Math.sin(a) * R, 0.80 * S - 0.10 * (1 - len), o.z + Math.cos(a) * R, a, -0.12 + 0.22 * day, 0, Math.max(0.001, S))); } } }
     this.tuong = this.tuong.filter((o) => o.t < 0.66);
+  }
+
+  // ---- trống da quỷ ----
+  /** Một hồi trống. h: người đánh; to: nhịp thứ ba, trống lớn hơn. */
+  danhTrong(h, to) { this.go = this.go.filter((o) => o.h !== h); this.go.push({ h, to, t: 0 }); }
+  stepTrong(T, dt) {
+    for (const o of this.go) { o.t += dt; const t = o.t, n = o.to ? 3 : 2, nh = 0.13, dai = o.to ? 0.95 : 0.75, tan = sm((t - dai + 0.26) / 0.26), S = (o.to ? 1.10 : 0.86) * (0.6 + 0.4 * ra(t / 0.09)), i = Math.floor(t / nh), dap = i < n ? Math.exp(-(t - i * nh) * 22) : Math.exp(-(t - (n - 1) * nh) * 14), x = o.h.x - Math.sin(YAW) * 1.5, z = o.h.z - Math.cos(YAW) * 1.5, y = (o.to ? 1.95 : 1.70) + 0.06 * Math.sin(T * 4), k = this.tr.lay(tan, 1, dap); MT(m2, x, y, z, YAW, -0.38 - 0.10 * dap, 0, S * (1 + 0.13 * dap)); dat(k.B, 0, m2);
+      for (const s of [-1, 1]) { const luot = (i % 2 ? 1 : -1) === s || i >= n, gan = i < n && luot ? Math.abs(Math.cos(cl((t - i * nh) / nh) * PI / 2)) : 0.12; dat(k.B, s < 0 ? 1 : 2, m1.copy(m2).multiply(MT(new THREE.Matrix4(), s * 0.62, 0.34 + 0.42 * (1 - gan), 1.02, s * 0.52, mix(0.75, -0.42, gan), 0, 1.05))); } }
+    this.go = this.go.filter((o) => o.t < (o.to ? 0.95 : 0.75));
   }
 
   // ---- đầu lâu cười ----

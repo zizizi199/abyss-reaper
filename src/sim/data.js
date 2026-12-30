@@ -85,7 +85,7 @@ export const WEAPONS = [
   { name: 'Gai Máu', desc: 'Gai nhọn đâm lên thành hàng, ghim chân quái', color: '#c81a44' },
   { name: 'Thiên Thạch Băng Hỏa', desc: 'Gọi thiên thạch lửa và băng rơi xuống đầu quái', color: '#ff9ad5', leg: true, a: 12, b: 13, can: 'area' },
   { name: 'Bầy Quạ Huyết Lôi', desc: 'Thả bầy quạ đuổi theo quái, cắn xé và giật sét', color: '#ff6a8a', leg: true, a: 14, b: 15, can: 'speed' },
-  { name: 'Khiên Oan Hồn', desc: 'Khiên hồn đỡ trọn một đòn rồi vỡ, hất văng quái, sau đó tự mọc lại', color: '#6fd8ff' },
+  { name: 'Khiên Thánh', desc: 'Khiên bay quanh húc quái, đỡ trọn một đòn rồi hất văng cả đám, lớp chắn tự mọc lại', color: '#4fb8ff' },
   { name: 'Trống Da Quỷ', desc: 'Nện trống hất văng quái và phá tan đạn xung quanh, nhịp thứ ba mạnh nhất', color: '#ff7d6a' },
   { name: 'Sương Ôn Dịch', desc: 'Quái nhiễm bệnh mất máu dần, chết thì lây sang con bên cạnh', color: '#b4e04a' },
   { name: 'Đầu Lâu Cười', desc: 'Ném đầu lâu nảy từ con này sang con khác, càng nảy nổ càng to', color: '#7dffb0' },
@@ -107,7 +107,7 @@ export const HEROES = [
   { id: 'seraphine', name: 'Seraphine', title: 'Pháp Sư Hư Không', weapon: 2, hp: 42, speed: 1.02, area: 0.2, orb: 1, no: 0.9, dac: ['Phép Lan', '+20% tầm đánh, thêm một cầu phép và cầu nổ lan'], truyen: 'Nàng bán chiếc bóng của mình cho Hư Không, đổi lấy thứ quyền năng không ai dám gọi tên.', color: '#a45cff' },
   { id: 'vesna', name: 'Vesna', title: 'Thợ Săn Huyết Nguyệt', weapon: 4, hp: 44, speed: 1.06, crit: 0.05, power: 0.88, rate: 0.2, dac: ['Nhanh Tay', '+20% tốc đánh, chạy nhanh, mỗi đòn nhẹ hơn 12%'], truyen: 'Người sống sót cuối cùng của ngôi làng dưới trăng máu. Nàng chưa từng bắn trượt hai lần.', color: '#e0304a' },
   { id: 'morthis', name: 'Morthis', title: 'Kẻ Gọi Hồn', weapon: 6, hp: 48, speed: 1, noXac: 0.3, dac: ['Nổ Xác', 'Quái chết bởi mọi vũ khí có 30% nổ tung, gây sát thương quanh xác'], truyen: 'Ông đổi mạng sống lấy một cái nhìn vào vực thẳm. Vực thẳm đã nhìn lại.', color: '#d9d2c0' },
-  { id: 'aldric', name: 'Aldric', title: 'Hiệp Sĩ Thánh Sa Ngã', weapon: 5, hp: 58, speed: 0.92, stats: { armor: 1 }, chiu: 0.94, dac: ['Thành Lũy', 'Nhiều máu nhất, nhận ít hơn 6% sát thương, đi chậm'], truyen: 'Vị thánh bị trục xuất, vẫn tin nhát búa của mình là lời phán xét.', color: '#ffe9a8' },
+  { id: 'aldric', name: 'Aldric', title: 'Hiệp Sĩ Thánh Sa Ngã', weapon: 18, hp: 58, speed: 0.92, stats: { armor: 1 }, chiu: 0.94, dac: ['Thành Lũy', 'Nhiều máu nhất, nhận ít hơn 6% sát thương, đi chậm'], truyen: 'Vị thánh bị trục xuất, vẫn giơ khiên che cho những kẻ đã nguyền rủa mình.', color: '#ffe9a8' },
   { id: 'khongten', name: 'Vô Danh', title: 'Kẻ Gặt Vực Thẳm', weapon: 7, hp: 42, speed: 1.02, reap: true, dac: ['Gặt Hồn', 'Mỗi quái hạ được, mọi vũ khí +0,3% sát thương, tối đa 50%'], truyen: 'Không ai còn nhớ tên hắn, kể cả những kẻ hắn đã gặt.', color: '#7dffb0' },
 ];
 export const STATS = [

@@ -5,7 +5,7 @@ import { F, Quads } from './fx.js';
 import { HASH_TOON } from './toon.js';
 import { rng } from '../sim/map.js';
 
-export const K = { CHEM: 0, AN: 1, SONG: 2, NUT: 3, TIA: 4, COT: 5, KIEM: 6, BUA: 7, TINH: 8, GAI: 9, QUA: 10, XOAY: 11, MAT: 12, SET: 13, LUA: 14, NO: 15, LONG: 16, SAO: 17, TRANG: 18, KHIEN: 19 };
+export const K = { CHEM: 0, AN: 1, SONG: 2, NUT: 3, TIA: 4, COT: 5, KIEM: 6, BUA: 7, TINH: 8, GAI: 9, QUA: 10, XOAY: 11, MAT: 12, SET: 13, LUA: 14, NO: 15, LONG: 16, SAO: 17, TRANG: 18, KHIEN: 19, SUONG: 20 };
 
 /** Ảnh nhiễu lặp liền mép 128×128: đỏ là mây, lục là gân, lam là ô vỡ. */
 export function anhNhieu() {
@@ -79,6 +79,8 @@ void main() {
     float y = u.y, x = abs(u.x), hw = y > 0. ? .66 : .66 * pow(max(0., 1. + y / .94), .62), d = max(x - hw, y - .74 + .16 * x * x * 2.); vec3 n = N(u * .5 + s + vec2(0., -T * .25)); if (d > .035) { a = exp(-6. * d) * .65 * smoothstep(1., .75, r); op = 0.; } else {
       c = mix(vC.rgb * .22, vC.rgb * .75, .5 * n.r + .35 * (y * .5 + .5)); if (u.x < 0.) c *= .78; vec2 p = (u - vec2(0., .10)) / .50; float so = max(length((p - vec2(0., .20)) / vec2(.72, .66)) - 1., -9.), ham = max(abs(p.x) - .40, abs(p.y + .55) - .26); if (min(so, ham) < 0.) { c = mix(vC.rgb, vec3(1.), .55); vec2 m = vec2(abs(p.x) - .28, p.y - .10); if (length(m / vec2(.21, .20)) < 1. || (abs(p.x) * 1.6 + p.y + .16 < .12 && p.y > -.34 && p.y < -.06) || (p.y < -.44 && abs(fract(p.x * 4.2) - .5) > .40)) c = vC.rgb * .10; }
       c = mix(c, mix(vC.rgb, vec3(1.), .7), smoothstep(-.13, -.10, d)); if (d > -.045) c = vC.rgb * .16; a = .92 * step(q * 1.1, n.b + .06); op = .75; }
+  } else if (k == 20) { // sương độc: q độ tan
+    vec3 n = N(u * .34 + s + vec2(T * .045, -T * .03)), m = N(u * .78 - s * 1.7 - vec2(T * .06, T * .08)); float d = r + (n.r - .5) * .95 + (m.g - .5) * .40 + q * .75, v = n.g * .55 + m.r * .45; a = smoothstep(.98, .52, d) * .74; float b = smoothstep(.40, .44, v) * .5 + smoothstep(.54, .58, v) * .5; c = mix(vC.rgb * vec3(.10, .20, .12), mix(vC.rgb * vec3(.28, .42, .30), vC.rgb * vec3(.70, .82, .70), b), .35 + .65 * b); c += vC.rgb * .40 * smoothstep(.20, .0, abs(d - .74)); a *= .45 + .55 * b; op = .80;
   } else { // thiên thạch: đầu ở dưới, đuôi lửa phía trên
     vec2 p = vec2(u.x, (u.y + .62) * L * .5); float R = length(p); vec3 n = N(p * .35 + s); if (R < .5 + (n.b - .5) * .10) { float l = dot(normalize(p + .001), normalize(vec2(-.5, .8))); c = mix(vec3(.10, .05, .10), vC.rgb * .55, step(.1, l + (n.r - .5))); c = mix(c, mix(vC.rgb, vec3(1.), .55), smoothstep(.16, .05, n.b)); c = mix(c, vec3(1., .95, .8), smoothstep(.30, .52, R) * step(p.y, .1)); a = 1.; }
     else { float y = (u.y + .62) / 1.62; vec3 m = N(vec2(u.x * .35 + s, y * .7 - T * 2.4)); float lw = .66 * pow(max(0., 1. - max(0., y)), .8) * smoothstep(-.42, -.1, y), v = lw - abs(u.x + (m.r - .5) * .5 * y); a = smoothstep(0., .08, v + (m.g - .5) * .25); c = nac(vC.rgb, clamp(v * 2.4 + (1. - y) * .25, 0., 1.)); op = .4; }
@@ -235,7 +237,6 @@ export class Phep {
     this.cao.put(K.MAT, x, y + nh, z, 0.55 + 0.12 * m.ban, M.mau, 1, { q: 0.25 + 0.75 * m.mo, seed: lech, op: 1 });
   }
   // ---------------------------------------------------------------- sáu vũ khí thêm ngày 30/12
-  /** Khiên Oan Hồn: n tấm khiên lượn quanh người. */
   /** Đòn đao của Susano'o (hình vẽ ở quyvuong.js). tay: 0, 1 đòn thường, 2 đòn trả quanh người. */
   dam(x, z, r, cho, tay) {
     const tra = tay === 2, n = tra ? 9 : 5, s0 = (x * 3.1 + z * 1.7) % TAU; this.them(cho + 0.08, (u, t) => this.dat(K.AN, x, z, r, M.quy, Math.min(1, t * 9) * 0.8, { q: Math.min(0.6, t / cho * 0.6), w: 6, seed: 1.1, op: 0.15 }));
@@ -253,12 +254,18 @@ export class Phep {
     for (let i = 0; i < (to ? 4 : 3); i++) this.them(0.44, (u) => { this.dat(K.SONG, x, z, r * (0.18 + 0.98 * ra(u)), i % 2 ? M.trang : c, i % 2 ? 0.7 : 1, { q: u, w: 0.34 - i * 0.05, seed: i * 1.7 }); this.cao.put(K.SONG, x, 0.55 + i * 0.3, z, r * (0.15 + 0.85 * ra(u)), c, 0.55 * (1 - u), { flat: 1, q: u, w: 0.16, seed: i, op: 0 }); }, i * 0.075);
     if (to) { this.them(1.1, (u) => this.dat(K.NUT, x, z, r * 0.95, c, 1, { q: u, seed: 3.3, op: 1 })); this.them(0.4, (u) => this.dung(K.COT, x, 0, z, r * 0.42, 2.6, c, 1, { q: u, op: 0 })); } const n = to ? 26 : 16; for (let i = 0; i < n; i++) { const a = i / n * TAU; this.parts.add({ kind: F.PUFF, x: x + Math.sin(a) * r * 0.35, y: 0.12, z: z + Math.cos(a) * r * 0.35, vx: Math.sin(a) * r * 3, vz: Math.cos(a) * r * 3, vy: 0.4, g: 0, drag: 3.4, size: 0.24, grow: 0.7, life: 0.55, col: BUI, op: 1, alpha: 0.75 }); } if (to) this.tan(14, { kind: F.SHARD, x, y: 0.2, z, col: DA, size: 0.13, life: 0.8, g: 15, op: 1, spin: 9 }, r * 1.7, 5);
   }
-  /** Nhiễm bệnh: khói độc quấn quanh con quái, và vệt khói bay từ con lây sang. */
-  benh(theo, s, tu) {
-    this.them(s, (u, t) => { const f = theo(); if (!f) return; const m = Math.min(1, t * 5, (s - t) * 3), o = f.id * 1.7; for (let i = 0; i < 2; i++) { const a = t * 2.6 + o + i * Math.PI; this.dung(K.LUA, f.x + Math.sin(a) * 0.24, 0.05, f.z + Math.cos(a) * 0.24, 0.36, 1.9, M.doc, 0.62 * m, { seed: o + i * 2.3, op: 0.25 }); } this.dat(K.NUT, f.x, f.z, 0.62, M.doc, 0.75 * m, { q: 0.12, seed: o % 7, op: 0.4 }); if (Math.random() < 0.16) this.parts.add({ x: f.x + (Math.random() - 0.5) * 0.7, y: 0.4 + Math.random() * 0.9, z: f.z + (Math.random() - 0.5) * 0.7, vy: 1, g: -0.5, drag: 0.8, life: 0.8, size: 0.09, col: M.doc }); });
-    if (tu) this.them(0.3, (u) => { const f = theo(); if (!f) return; const x = tu.x + (f.x - tu.x) * u, z = tu.z + (f.z - tu.z) * u, y = 0.9 + Math.sin(u * Math.PI) * 0.8; this.cao.put(K.NO, x, y, z, 0.42, M.doc, 0.95, { q: 0.28, seed: tu.x, op: 0.35 }); this.parts.add({ x, y, z, g: 0.5, life: 0.35, size: 0.12, col: M.doc }); });
+  /** Nhiễm bệnh. tu: nơi bệnh bay tới; nem: người chơi vừa phả sương ra (không phải lây từ con vừa chết). */
+  benh(theo, s, tu, nem) {
+    this.them(s, (u, t) => { const f = theo(); if (!f) return; const m = Math.min(1, t * 4, (s - t) * 2.5), o = f.id * 1.7; this.dat(K.SUONG, f.x, f.z, 1.05 * (0.6 + 0.4 * m), M.doc, 0.85 * m, { q: 0.1 * (1 - m), seed: o % 9, op: 0.8 }); this.cao.put(K.SUONG, f.x, 0.55, f.z, 0.72, M.doc, 0.42 * m, { q: 0.12, seed: o % 5 + 2, op: 0.7 }); for (let i = 0; i < 2; i++) { const a = t * 2.6 + o + i * Math.PI; this.dung(K.LUA, f.x + Math.sin(a) * 0.24, 0.05, f.z + Math.cos(a) * 0.24, 0.26, 1.7, M.doc, 0.5 * m, { seed: o + i * 2.3, op: 0.25 }); }
+      for (let i = 0; i < 3; i++) { const a = t * (4.5 + i) + o + i * 2.1, y = 0.75 + i * 0.22 + 0.12 * Math.sin(t * 7 + i); this.lop2?.(f.x + Math.sin(a) * 0.52, y, f.z + Math.cos(a) * 0.52, 0.055, M.doc, m); } });
+    if (!tu) return; const f0 = theo(); if (!f0) return; const { x, z } = tu, gx = f0.x, gz = f0.z, d = Math.hypot(gx - x, gz - z), nx = -(gz - z) / (d || 1), nz = (gx - x) / (d || 1);
+    if (nem) for (let i = 0; i < 6; i++) { const v = (i + 0.4) / 6, l = (i % 2 ? 1 : -1) * 0.28, X = x + (gx - x) * v + nx * l, Z = z + (gz - z) * v + nz * l; this.them(1.15, (u) => { const a = Math.min(1, u * 7) * (1 - u ** 3); this.dat(K.SUONG, X + (gx - x) / (d || 1) * u * 0.7, Z + (gz - z) / (d || 1) * u * 0.7, (0.55 + v * 0.35) * (0.6 + 0.75 * ra(u)), M.doc, a, { q: u * 0.55, seed: i * 1.9 + x, op: 0.85 }); this.cao.put(K.SUONG, X, 0.42 + 0.25 * u, Z, (0.46 + v * 0.22) * (0.7 + 0.6 * ra(u)), M.doc, a * 0.75, { q: 0.05 + u * 0.6, seed: i * 2.7 + z, op: 0.8 }); }, v * 0.24); } // làn sương cuộn lăn từ người chơi ra
+    else { this.them(0.8, (u) => { this.dat(K.SUONG, x, z, 1.5 * (0.5 + 0.6 * ra(u)), M.doc, 1 - u * u, { q: u * 0.6, seed: x, op: 0.85 }); this.dat(K.SONG, x, z, 1.4 * ra(u), M.doc, 0.7, { q: u, w: 0.22, seed: 3 }); }); this.them(0.42, (u) => { const f = theo() || f0; for (let k = -1; k < 2; k++) for (let i = 0; i < 4; i++) { const v = cl(u * 1.15 - i * 0.07), b = Math.sin(v * Math.PI), X = x + (f.x - x) * v + nx * k * 0.7 * b, Z = z + (f.z - z) * v + nz * k * 0.7 * b; this.cao.put(K.NO, X, 0.6 + b * (0.55 + 0.25 * k), Z, 0.26 - i * 0.045, M.doc, 0.9 - i * 0.2, { q: 0.2 + i * 0.1, seed: k * 3 + i, op: 0.35 }); } }); } // xác vỡ thành sương, ba luồng bệnh bay sang con kế
   }
-  /** Một lần nhảy của Đầu Lâu Cười. n: đã nảy mấy lần. */
+  /** Khiên quét rộng ở nhịp thứ ba. */
+  huc(x, z) { this.them(0.36, (u) => this.dat(K.SONG, x, z, 2.7 * (0.35 + 0.7 * ra(u)), M.oan, 0.8, { q: u, w: 0.24, seed: 5 })); }
+  /** Viên đạn bị sóng trống hay khiên đánh vỡ. */
+  voDan(x, z, c) { this.them(0.3, (u) => { this.cao.put(K.NO, x, 0.9, z, 0.55 * (0.5 + ra(u)), c, 1 - u, { q: 0.1 + u * 0.8, seed: x, op: 0.1 }); this.cao.put(K.SONG, x, 0.9, z, 0.75 * ra(u), M.trang, 1 - u, { q: u, w: 0.3, seed: z, op: 0 }); }); this.tan(9, { x, y: 0.9, z, col: c, size: 0.12, life: 0.45, g: 5, stretch: 2.6 }, 5.5, 3); }
   /** Bóng mềm dưới đất. */
   phu(x, z, r, a) { this.lop?.(F.GLOW, x, z, r, DEN, a * 1.7, 0); }
   /** Rồng chui từ đất lên hoặc lặn xuống. */

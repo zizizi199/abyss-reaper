@@ -196,7 +196,7 @@ test('ghép huyền thoại: đủ hai vũ khí bậc V và thuộc tính thì t
 
 test('tên hiển thị: đúng danh sách người dùng chốt, vũ khí, thuộc tính, thánh vật, món rơi không trùng nhau, công thức ghép giữ nguyên', async () => {
   const { MON, STATS, WEAPONS } = await import('../src/sim/data.js'), { THANH_VAT, THO } = await import('../src/sim/thanhvat.js');
-  assert.deepEqual(WEAPONS.map((w) => w.name), ['Kiếm Tro', 'Băng Luân', 'Cầu Hư Không', 'Trượng Dẫn Sét', 'Nỏ Máu', 'Búa Hành Lễ', 'Kinh Gọi Hồn', 'Lưỡi Hái Linh Hồn', 'Đại Kiếm Phán Quyết', 'Bão Từ Băng Giá', 'Đạo Quân Tử Thần', 'Mắt Vực Thẳm', 'Bình Hỏa Ngục', 'Cung Sương Giá', 'Lông Quạ Gọi Sét', 'Gai Máu', 'Thiên Thạch Băng Hỏa', 'Bầy Quạ Huyết Lôi', 'Khiên Oan Hồn', 'Trống Da Quỷ', 'Sương Ôn Dịch', 'Đầu Lâu Cười', "Susano'o Giáng Thế", 'Cốt Long Ôn Dịch']);
+  assert.deepEqual(WEAPONS.map((w) => w.name), ['Kiếm Tro', 'Băng Luân', 'Cầu Hư Không', 'Trượng Dẫn Sét', 'Nỏ Máu', 'Búa Hành Lễ', 'Kinh Gọi Hồn', 'Lưỡi Hái Linh Hồn', 'Đại Kiếm Phán Quyết', 'Bão Từ Băng Giá', 'Đạo Quân Tử Thần', 'Mắt Vực Thẳm', 'Bình Hỏa Ngục', 'Cung Sương Giá', 'Lông Quạ Gọi Sét', 'Gai Máu', 'Thiên Thạch Băng Hỏa', 'Bầy Quạ Huyết Lôi', 'Khiên Thánh', 'Trống Da Quỷ', 'Sương Ôn Dịch', 'Đầu Lâu Cười', "Susano'o Giáng Thế", 'Cốt Long Ôn Dịch']);
   assert.deepEqual(STATS.map((s) => [s.id, s.name]), [['dmg', 'Lưỡi Tế'], ['rate', 'Nhịp Trống Trận'], ['hp', 'Tim Đá'], ['speed', 'Gót Quạ'], ['armor', 'Da Sắt'], ['reach', 'Tay Dài'], ['crit', 'Ấn Sát Thủ'], ['area', 'Nhẫn Khổng Lồ'], ['xp', 'Hũ Linh Hồn'], ['gai', 'Tim Gai Sắt'], ['trum', 'Sừng Diệt Chúa'], ['day', 'Mặt Nạ Điên']]);
   assert.deepEqual(WEAPONS.map((w, i) => w.leg && [i, w.a, w.b, w.can]).filter(Boolean), [[8, 0, 5, 'dmg'], [9, 1, 3, 'rate'], [10, 7, 6, 'hp'], [11, 4, 2, 'crit'], [16, 12, 13, 'area'], [17, 14, 15, 'speed'], [22, 18, 19, 'armor'], [23, 20, 21, 'xp']]);
   assert.deepEqual(THO.slice(0, 8).map((t) => t.name), ['Tim Đá', 'Lưỡi Tế', 'Nhịp Trống Trận', 'Da Sắt', 'Máu Đặc', 'Gót Quạ', 'Mắt Tử Thần', 'Tay Dài'], 'Điện Thờ giữ tên cũ');
@@ -211,11 +211,15 @@ test('huyền thoại khó ra: lần đầu đủ điều kiện chỉ khoảng 
 const mot = (seed, vk, bac) => { const g = new Game({ seed }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); p.weapons = p.weapons.map((_, i) => (i === vk ? bac : 0)); g.obstacles = []; g.nen.clear(); p.x = p.z = 0; p.safe = 0; for (let i = 0; i < 3; i++) g.step(); g.enemies = []; return [g, p]; };
 const quai = (g, x, z, hp = 1e6) => { const e = g.spawn(E.YEUTINH, x, z); e.state = ST.MOVE; e.hp = e.maxHp = hp; e.def = { ...e.def, speed: 0, range: 0 }; return e; };
 
-test("Khiên Oan Hồn, Susano'o: đỡ trọn một đòn, hết khiên thì mất máu, khiên tự mọc lại", () => {
+test("Khiên Thánh, Susano'o: đỡ trọn một đòn, hết khiên thì mất máu, khiên tự mọc lại", () => {
   for (const [vk, bac] of [[18, 1], [22, 1]]) {
     const [g, p] = mot(5, vk, bac), so = p.khien, hp = p.hp; assert.ok(so >= 1, `vũ khí ${vk} có sẵn khiên`); const e = quai(g, 1.5, 0); for (let i = 0; i < so; i++) { p.safe = 0; g.hurtPlayer(p, 20, 1, 0); } assert.equal(p.hp, hp, 'khiên đỡ hết'); assert.equal(p.khien, 0); for (let i = 0; i < 40; i++) g.step(); assert.ok(e.hp < e.maxHp, 'khiên vỡ thì trả đòn');
     p.safe = 0; const truoc = p.hp; if (p.khien === 0) { g.hurtPlayer(p, 20, 1, 0); assert.ok(p.hp < truoc, 'hết khiên thì đau'); } for (let i = 0; i < 70 / TICK && !p.khien; i++) { g.enemies = []; g.spawnT = 9; g.left = 30; g.xp = g.pending = 0; p.hp = p.maxHp; p.safe = 1; g.step(); } assert.ok(p.khien >= 1, 'khiên mọc lại');
   }
+});
+
+test('Aldric khởi đầu bằng Khiên Thánh, khiên vẫn húc quái khi lớp chắn đã vỡ', () => {
+  const g = new Game({ seed: 4 }); g.addPlayer(0, 'a', 4); g.start(); const p = g.players.get(0); assert.equal(p.weapons[18], 1); assert.equal(p.weapons[5], 0); g.obstacles = []; g.nen.clear(); for (let i = 0; i < 3; i++) g.step(); g.enemies = []; p.khien = 0; p.khienMoc = 1; const e = quai(g, 1.2, 0); for (let i = 0; i < 60; i++) { p.safe = 1; g.step(); } assert.ok(e.hp < e.maxHp);
 });
 
 test('Trống Da Quỷ phá đạn quanh người; Sương Ôn Dịch chết thì lây; Đầu Lâu Cười nảy qua nhiều con', () => {

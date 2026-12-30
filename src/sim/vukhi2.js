@@ -1,4 +1,4 @@
-// Sáu vũ khí thêm ngày 30/12. Cặp phòng thủ: Khiên Oan Hồn (18), Trống Da Quỷ (19), ghép thành Susano'o Giáng Thế (22). Cặp dịch bệnh: Sương Ôn Dịch (20), Đầu Lâu Cười (21), ghép thành Cốt Long Ôn Dịch (23).
+// Sáu vũ khí thêm ngày 30/12. Cặp phòng thủ: Khiên Thánh (18), Trống Da Quỷ (19), ghép thành Susano'o Giáng Thế (22). Cặp dịch bệnh: Sương Ôn Dịch (20), Đầu Lâu Cười (21), ghép thành Cốt Long Ôn Dịch (23).
 import { EV, ST } from './data.js';
 import { ARENA } from './physics.js';
 
@@ -30,7 +30,7 @@ function stepKhien(g, p, kh, qu, A) {
   const max = khienToiDa(kh, qu); if (qu && !p.khienQuy) { p.khien = max; p.khienMax = max; p.khienBao = 0; p.khienMoc = 1; } p.khienQuy = qu; if (p.khienMax !== max) { p.khien = Math.max(1, Math.min(max, (p.khien || 0) + (p.khienMax ? 0 : 1))); p.khienMax = max; p.khienMoc = 1; p.khienBao = 0; }
   const v = g.nhip * g.haste(p); if (p.khien < max) { p.khienMoc -= v / (qu ? 27 - qu * 1.4 : 30 - kh * 1.2); if (p.khienMoc <= 0) { p.khien++; p.khienMoc = 1; p.khienBao = 0; } }
   p.khienBao -= g.nhip; if (p.khienBao <= 0) { p.khienBao = 2; g.ev(EV.KHIEN, p.slot, p.x, p.z, p.khien, qu ? 1 : 0, 0); }
-  if (kh && p.khien) { p.khienHuc = (p.khienHuc || 0) - v; if (p.khienHuc <= 0) { p.khienHuc = 0.75; g.vong(p, p.x, p.z, 1.55 * A, (7 + kh * 5) * yeu(kh), { day: 5 }); } }
+  if (kh) { p.khienHuc = (p.khienHuc || 0) - v; if (p.khienHuc <= 0) { p.khienHuc = 0.62; p.khienDem = ((p.khienDem || 0) + 1) % 3; const to = p.khienDem === 0; g.vong(p, p.x, p.z, (to ? 2.7 : 1.75) * A, (18 + kh * 15) * yeu(kh) * (to ? 1.25 : 1), { day: to ? 10 : 5 }); if (to) g.ev(EV.KHIEN, p.slot, p.x, p.z, p.khien, qu ? 1 : 0, -1); } } // khiên luôn húc quái, kể cả lúc lớp chắn chưa mọc lại; nhịp thứ ba quét rộng
 }
 /** Gọi khi người chơi sắp ăn đòn. Trả về true nếu khiên đã đỡ thay. */
 export function doDon(g, p) {
