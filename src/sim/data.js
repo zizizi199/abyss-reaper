@@ -54,7 +54,7 @@ export const LOI = [
 ];
 export const LA_MA = ['0', 'I', 'II', 'III', 'IV', 'V'];
 /** Hiểm họa của ba khu sau (luật ở hiem.js), tính bằng giây và mét. dmg: sát thương gốc, nhân theo đợt như quái. */
-export const DAT = { dmg: 14, dau: 6, lut: 0.84, trieu: { nghi: 19, cho: 2.4, dai: 7, r: 3.1, tay: 1.6 }, dan: { nghi: 9, nhip: 4, cach: 0.6 }, den: { dai: 7 }, khe: { nghi: 5.5, dai: 5, o: 7 }, lua: { r: 6.8, dai: 7 } };
+export const DAT = { dmg: 14, dau: 6, lut: 0.9, trieu: { nghi: 19, cho: 2.4, dai: 7, r: 3.1, tay: 1.6 }, dan: { nghi: 9, nhip: 4, cach: 0.6 }, den: { dai: 7 }, khe: { nghi: 5.5, dai: 5, o: 7 }, lua: { r: 6.8, dai: 7 } };
 export const khuCua = (w) => Math.max(0, KHU.findIndex((k) => w <= k.den));
 // trạng thái quái
 export const ST = { RISE: 0, MOVE: 1, WIND: 2, HIT: 3, REST: 4, STUN: 5 };
@@ -85,8 +85,8 @@ export const WEAPONS = [
   { name: 'Gai Máu', desc: 'Gai nhọn đâm lên thành hàng, ghim chân quái', color: '#c81a44' },
   { name: 'Thiên Thạch Băng Hỏa', desc: 'Gọi thiên thạch lửa và băng rơi xuống đầu quái', color: '#ff9ad5', leg: true, a: 12, b: 13, can: 'area' },
   { name: 'Bầy Quạ Huyết Lôi', desc: 'Thả bầy quạ đuổi theo quái, cắn xé và giật sét', color: '#ff6a8a', leg: true, a: 4, b: 14, can: 'speed' },
-  { name: 'Khiên Thánh', desc: 'Khiên bay quanh húc quái, đỡ trọn một đòn rồi hất văng cả đám, lớp chắn tự mọc lại', color: '#4fb8ff' },
-  { name: 'Trống Da Quỷ', desc: 'Nện trống hất văng quái và phá tan đạn xung quanh, nhịp thứ ba mạnh nhất', color: '#ff7d6a' },
+  { name: 'Khiên Thánh', desc: 'Khiên bay quanh húc quái, định kỳ dựng lớp chắn vài giây, đỡ trọn một đòn', color: '#4fb8ff' },
+  { name: 'Trống Da Quỷ', desc: 'Nện trống đẩy lùi quái xung quanh, nhịp thứ ba mạnh nhất và gây choáng', color: '#ff7d6a' },
   { name: 'Sương Ôn Dịch', desc: 'Quái nhiễm bệnh mất máu dần, chết thì lây sang con bên cạnh', color: '#b4e04a' },
   { name: 'Đầu Lâu Cười', desc: 'Ném đầu lâu nảy từ con này sang con khác, càng nảy nổ càng to', color: '#7dffb0' },
   { name: "Susano'o Giáng Thế", desc: 'Chiến thần samurai chém quái bằng trường đao, đỡ đòn thay bạn', color: '#8f7bff', leg: true, a: 18, b: 19, can: 'armor' },

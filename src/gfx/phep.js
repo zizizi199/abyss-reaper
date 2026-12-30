@@ -263,8 +263,8 @@ export class Phep {
     else { this.them(0.8, (u) => { this.dat(K.SUONG, x, z, 1.5 * (0.5 + 0.6 * ra(u)), M.doc, 1 - u * u, { q: u * 0.6, seed: x, op: 0.85 }); this.dat(K.SONG, x, z, 1.4 * ra(u), M.doc, 0.7, { q: u, w: 0.22, seed: 3 }); }); this.them(0.42, (u) => { const f = theo() || f0; for (let k = -1; k < 2; k++) for (let i = 0; i < 4; i++) { const v = cl(u * 1.15 - i * 0.07), b = Math.sin(v * Math.PI), X = x + (f.x - x) * v + nx * k * 0.7 * b, Z = z + (f.z - z) * v + nz * k * 0.7 * b; this.cao.put(K.NO, X, 0.6 + b * (0.55 + 0.25 * k), Z, 0.26 - i * 0.045, M.doc, 0.9 - i * 0.2, { q: 0.2 + i * 0.1, seed: k * 3 + i, op: 0.35 }); } }); } // xác vỡ thành sương, ba luồng bệnh bay sang con kế
   }
   /** Khiên quét rộng ở nhịp thứ ba. */
-  huc(x, z) { this.them(0.36, (u) => this.dat(K.SONG, x, z, 2.7 * (0.35 + 0.7 * ra(u)), M.oan, 0.8, { q: u, w: 0.24, seed: 5 })); }
-  /** Viên đạn bị sóng trống hay khiên đánh vỡ. */
+  huc(x, z) { this.them(0.36, (u) => this.dat(K.SONG, x, z, 2.4 * (0.35 + 0.7 * ra(u)), M.oan, 0.8, { q: u, w: 0.24, seed: 5 })); }
+  /** Viên đạn bị khiên đánh vỡ. */
   voDan(x, z, c) { this.them(0.3, (u) => { this.cao.put(K.NO, x, 0.9, z, 0.55 * (0.5 + ra(u)), c, 1 - u, { q: 0.1 + u * 0.8, seed: x, op: 0.1 }); this.cao.put(K.SONG, x, 0.9, z, 0.75 * ra(u), M.trang, 1 - u, { q: u, w: 0.3, seed: z, op: 0 }); }); this.tan(9, { x, y: 0.9, z, col: c, size: 0.12, life: 0.45, g: 5, stretch: 2.6 }, 5.5, 3); }
   /** Bóng mềm dưới đất. */
   phu(x, z, r, a) { this.lop?.(F.GLOW, x, z, r, DEN, a * 1.7, 0); }
