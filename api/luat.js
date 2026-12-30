@@ -42,3 +42,5 @@ export function nhap(a, b) {
 }
 export const doc = (r) => ({ ...r, cap: sachTho(r.cap), so_ha: Number(r.so_ha), han_muc: Number(r.han_muc), han_luc: new Date(r.han_luc).getTime() });
 export const xem = (n) => ({ ten: n.ten, xu: n.xu, cap: n.cap, quai: n.quai, vk: n.vk, do: n.thanh_vat, van: n.so_van, xa: n.xa_nhat, thang: n.so_thang, ha: n.so_ha, loi: n.bac_loi });
+/** Người chơi này đã có gì đáng giữ chưa. */
+export const coGi = (n) => n.xu > 0 || daTieu(n.cap) > 0 || n.so_van > 0 || n.so_ha > 0 || n.xa_nhat > 0;

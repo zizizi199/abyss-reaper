@@ -5,8 +5,8 @@ import { daMo } from '../mokhoa.js';
 import { art, dong, el } from './hud.js';
 import { vachMo } from './menu.js';
 
-const xu = (n) => el('span.xu', { title: 'Xu Cổ' }, el('i'), String(n));
-function man(ten, phai, than, dong_) {
+export const xu = (n) => el('span.xu', { title: 'Xu Cổ' }, el('i'), String(n));
+export function man(ten, phai, than, dong_) {
   const e = el('div.man', { role: 'dialog', 'aria-label': ten }, el('div.dau_', {}, el('h2', {}, ten), phai, el('button.vuong', { 'aria-label': 'Đóng', onclick: dong_ }, '✕')), than);
   e.addEventListener('keydown', (k) => { if (k.key === 'Escape') dong_(); }); return e;
 }

@@ -88,7 +88,7 @@ test('đầu trận: máu quanh 50, vũ khí bậc I yếu hơn bậc II', () =>
   for (let i = 0; i < 6; i++) { const g = new Game({ seed: 1 }), p = g.addPlayer(0, 'a', i); assert.ok(p.maxHp >= 42 && p.maxHp <= 58, `${p.H.name} ${p.maxHp}`); }
   const g = new Game({ seed: 1 }), p = g.addPlayer(0, 'a'); g.level = 24; g.gain(0); g.xp = 1e3; g.gain(0); assert.ok(g.level > 25); assert.equal(p.maxHp, 50 + Math.floor((g.level - 25) * 0.8), 'máu thêm theo cấp từ cấp 25');
   const danh = (bac) => { const g = new Game({ seed: 4 }); g.addPlayer(0, 'a'); g.start(); const p = g.players.get(0); g.crit = () => 0; g.R = () => 0.5; p.weapons[0] = bac; const e = g.spawn(E.LINH, p.x, p.z + 1.5); e.state = ST.STUN; e.dur = 99; const hp = e.hp; for (let k = 0; k < 20 && e.hp === hp; k++) g.stepWeapons(TICK); return hp - e.hp; };
-  assert.equal(danh(1), 14); assert.equal(danh(2), 23);
+  assert.ok(danh(1) >= 5 && danh(2) > danh(1) * 1.3 && danh(5) > danh(2) * 1.3, [1, 2, 5].map(danh).join());
 });
 
 test('số sát thương lớn đi qua gói tin không bị cắt', () => {
@@ -291,10 +291,8 @@ test('thánh vật kén vũ khí chỉ hiện khi đang cầm món hợp', async
   const sam = THANH_VAT.findIndex((d) => d.name === 'Ngọc Sấm'), dongHo = THANH_VAT.findIndex((d) => d.name === 'Đồng Hồ Ngược'), a = ra([0]), b = ra([3, 12]); assert.ok(!a.has(sam) && !a.has(dongHo)); assert.ok(b.has(sam) && b.has(dongHo));
 });
 
-test('huyền thoại bậc I mạnh hơn hai vũ khí bậc V sinh ra nó cộng lại', async () => {
-  const { Game } = await import('../src/sim/game.js'), { ENEMIES, ST, WEAPONS } = await import('../src/sim/data.js'), T = [0, 1, 5, 3, 2], TRUM = ENEMIES.findIndex((e) => e.boss);
-  const do_ = (L, n) => { let S = 0; for (let r = 0; r < 10; r++) {
-    const g = new Game({ seed: r * 7 + 3 }); g.addPlayer(0, 'a', 0); g.start(); g.wave = 20; g.obstacles = []; g.nen.clear(); g.enemies = []; const p = g.players.get(0); p.x = p.z = 0; p.weapons = p.weapons.map((_, i) => L[i] || 0); p.H = { ...p.H, power: 1, rate: 0, area: 0, crit: 0 }; g.tinhDo(p);
-    for (let k = 0; k < 600; k++) { while (g.enemies.filter((e) => e.alive).length < n) { const a = g.R() * 6.28, d = n < 2 ? 4 : 4 + g.R() * 5, e = g.spawn(n < 2 ? TRUM : T[(g.R() * 5) | 0], p.x + Math.sin(a) * d, p.z + Math.cos(a) * d); e.state = ST.MOVE; if (n < 2) { e.hp = e.maxHp = 1e7; e.def = { ...e.def, speed: 0.9 }; } } g.acc = -1e9; g.xp = -1e9; g.pending = 0; g.left = 1e9; p.safe = 0; p.hp = p.maxHp = 1e6; p.nl = p.khien = 0; g.input(0, { seq: k, mx: Math.sin(k * 0.03) * 0.9, mz: Math.cos(k * 0.03) * 0.9 }); if (n < 2) for (const e of g.enemies) if (e.state !== ST.MOVE && e.state !== ST.RISE) e.state = ST.MOVE; const B = g.enemies.map((e) => [e, Math.max(0, e.hp)]); g.step(); for (const [e, h] of B) S += Math.max(0, h - Math.max(0, e.hp)); } } return S; };
-  const kem = []; WEAPONS.forEach((W, i) => { if (W.leg) for (const [ten, n] of [['đám đông', 36], ['ít quái', 8], ['một trùm', 1]]) { const v = do_({ [i]: 1 }, n) / do_({ [W.a]: 5, [W.b]: 5 }, n); if (v < 1.02) kem.push(`${W.name} – ${ten}: ${v.toFixed(2)}`); } }); assert.deepEqual(kem, []);
+test('huyền thoại bậc I mạnh hơn hai vũ khí bậc V sinh ra nó cộng lại, và vũ khí cùng loại mạnh ngang nhau', async () => {
+  const { BOT, CANH, chay, diem } = await import('../tools/can-bang.mjs'), { WEAPONS } = await import('../src/sim/data.js'), do3 = (L, n = 8) => Object.fromEntries(Object.keys(CANH).map((k) => [k, chay(L, k, n)])), D = WEAPONS.map((W, i) => do3({ [i]: W.leg ? 1 : 5 })), kem = [];
+  WEAPONS.forEach((W, i) => { if (!W.leg) return; const c = do3({ [W.a]: 5, [W.b]: 5 }); for (const k in CANH) if (D[i][k] < c[k] * 1.02) kem.push(`${W.name} – ${k}: ${(D[i][k] / c[k]).toFixed(2)}`); }); assert.deepEqual(kem, [], 'huyền thoại thua cặp gốc');
+  for (const leg of [false, true]) { const L = WEAPONS.map((W, i) => i).filter((i) => !!WEAPONS[i].leg === leg).map((i) => [diem(D[i]) / (BOT[i] || 1), WEAPONS[i].name]).sort((a, b) => a[0] - b[0]); assert.ok(L.at(-1)[0] < L[0][0] * 1.25, `lệch quá: ${L[0]} và ${L.at(-1)}. Chạy lại tools/can-bang.mjs`); }
 });

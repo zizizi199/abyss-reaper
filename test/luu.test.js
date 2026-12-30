@@ -26,3 +26,14 @@ test('Lời Nguyền: máy chủ chưa biết thì không mất, biết rồi th
   const cu = { xu: 5, cap: [1, 2], quai: [], vk: [2, 10], do: [], van: 0, xa: 0, thang: 3, ha: 0 }; l.nhan(cu); assert.equal(l.bacLoi, 2, 'API cũ không trả về loi'); assert.equal(l.doi.length, 0);
   l.nhan({ ...cu, loi: 0 }); assert.equal(l.bacLoi, 2); assert.deepEqual(l.doi.map((o) => o.loi), [2]); l.nhan({ ...cu, loi: 0 }); assert.equal(l.doi.length, 1); l.doi = []; l.nhan({ ...cu, loi: 2 }); assert.equal(l.doi.length, 0); l.nhan({ ...cu, loi: 4 }); assert.equal(l.bacLoi, 4, 'nhận bậc từ máy khác');
 });
+
+/** Máy chủ thật (API Express trên CSDL thử) để chạy trọn đường đăng nhập từ phía trình duyệt. */
+test('đăng nhập: vàng đi theo tài khoản, đăng xuất thì máy sạch, hỏi khi có hai tiến trình', async (t) => {
+  let api; try { api = await Promise.all([import('../api/kho.js'), import('../api/ung-dung.js')]); } catch { t.skip('chưa cài thư viện của api'); return; } const [{ moKho }, { taoUngDung }] = api; let csdl; try { csdl = await moKho(''); } catch { t.skip('chưa cài thư viện của api'); return; }
+  await csdl.dungBang(); const s = taoUngDung(csdl).listen(0); await new Promise((ok) => s.once('listening', ok)); const goc = `http://127.0.0.1:${s.address().port}`, may = (o) => { const kho = khoTam(o), l = new Luu(kho), m = new MayLuu(l, kho, goc); m.hen = () => {}; return { kho, l, m }; };
+  try {
+    const A = may(); A.l.them(80); await A.m.dangKyTk('Nguoi_Choi', 'mat khau dai'); assert.equal(A.m.tk, 'Nguoi_Choi'); assert.equal(A.l.xu, 80); A.l.them(20); await A.m.dangXuat(); assert.equal(A.l.xu, 0, 'đăng xuất thì máy trống'); assert.equal(A.m.tk, ''); assert.equal(A.kho.get('abyss-khoa'), '');
+    const B = may(); await B.m.dangNhap('nguoi_choi', 'mat khau dai'); assert.equal(B.l.xu, 100, 'phần nhặt trước khi đăng xuất không mất'); const C = may(); C.l.them(30); await assert.rejects(C.m.dangNhap('nguoi_choi', 'mat khau dai'), (e) => e.than.canChon === true && e.than.may.xu === 30); assert.equal(C.l.xu, 30); await C.m.dangNhap('nguoi_choi', 'mat khau dai', false); assert.equal(C.l.xu, 100); assert.equal(C.l.doi.length, 0);
+    B.l.them(7); await C.m.doiMatKhau('mat khau moi nua'); assert.ok(!await B.m.gui()); assert.equal(B.m.tk, ''); assert.equal(B.l.xu, 0, 'hết phiên thì không giữ bản sao vàng'); assert.equal(B.m.het, 'Nguoi_Choi'); await assert.rejects(B.m.dangNhap('nguoi_choi', 'mat khau dai'), /Sai tên/); await B.m.dangNhap('nguoi_choi', 'mat khau moi nua'); await B.m.gui(); assert.equal(B.l.xu, 107, 'phần chưa kịp gửi được gửi lại, không nhân đôi'); await C.m.gui(); assert.equal(C.l.xu, 107);
+  } finally { s.close(); s.closeAllConnections?.(); await csdl.dong(); }
+});

@@ -12,6 +12,7 @@ import { chanCuChi } from './ui/cham.js';
 import { Controls } from './ui/controls.js';
 import { Hud, art, el, taiHinh } from './ui/hud.js';
 import { HieuNang } from './ui/hieunang.js';
+import { nutTaiKhoan, taiKhoan } from './ui/taikhoan.js';
 import { canhNen, chonLoi, chonNhanVat, logo, menuChinh } from './ui/menu.js';
 
 const root = document.getElementById('ui'), canvas = document.getElementById('san'), base = import.meta.env.BASE_URL, ask = new URLSearchParams(location.search);
@@ -49,13 +50,13 @@ function home() {
     ['Điện Thờ', press(() => dienTho(root, luu, sound, lai)), el('span.xu', {}, el('i'), xuMenu)], ['Sổ tay', press(() => soTay(root, luu, sound, () => {}))],
     ['Cách chơi', press(() => tam_('Cách chơi', el('div.cach', {}, el('p', {}, el('b', {}, 'Đi: '), 'W A S D, phím mũi tên, hoặc kéo ngón tay trên màn hình. Vũ khí tự đánh.'), el('p', {}, el('b', {}, 'Chiêu: '), 'Space, chuột phải, hoặc nút tròn khi vòng đã đầy.'), el('p', {}, el('b', {}, 'Nến xanh: '), 'chạm vào hoặc đánh vỡ để lấy đồ.'), el('div.mon_', {}, ...MON.map((m, i) => m && el('div', { style: { '--m': m.mau } }, el('img', { src: art('mon' + i), alt: '' }), el('b', {}, m.ten), el('span', {}, m.mo)))), hud.congThuc())))],
     ['Cài đặt', press(() => tam_('Cài đặt', hud.volumes(), [['Đo hiệu năng', doMuot], ...(may ? [['Chuyển máy', () => chuyenMay(root, may, sound, lai)]] : [])]))],
-  ]);
+  ], may && nutTaiKhoan(luu, may, press(() => taiKhoan(root, luu, may, sound, () => { view.chon = nvCu(); lai(); }))));
 }
 /** Chọn nhân vật rồi vào thẳng ván một mình. */
 function chonMotMinh() { thayMan(); view.giua = true; const dot = +ask.get('dot') || 0; menu = chonNhanVat(root, luu, view, { dau: 'Chọn nhân vật', loi: bacLoi, nghe: () => sound.play('click'), luuChon: (i) => store.set('nv', i), ve: press(home), di: press(() => { thuDot = dot > 0; play(new LocalSession(store.get('ten') || HEROES[view.chon].name, { wave: dot, hero: view.chon, tho: luu.cap, loi: luu.bacLoi ? bacLoi.bac : 0 })); }) }); }
 /** Chọn nhân vật, rồi tạo phòng hoặc nhập mã. */
 function chonCungBan(why = '') {
-  thayMan(); view.giua = false; const name = el('input.o', { maxLength: 14, value: store.get('ten'), placeholder: 'Tên', autocomplete: 'off', 'aria-label': 'Tên của bạn' }), code = el('input.o.ma', { maxLength: 5, value: (ask.get('phong') || '').toUpperCase(), placeholder: 'MÃ', autocomplete: 'off', autocapitalize: 'characters', 'aria-label': 'Mã phòng' }), err = el('div.loi', { role: 'alert' }, why);
+  thayMan(); view.giua = false; const name = el('input.o', { maxLength: 14, value: store.get('ten') || (may?.tk || '').slice(0, 14), placeholder: 'Tên', autocomplete: 'off', 'aria-label': 'Tên của bạn' }), code = el('input.o.ma', { maxLength: 5, value: (ask.get('phong') || '').toUpperCase(), placeholder: 'MÃ', autocomplete: 'off', autocapitalize: 'characters', 'aria-label': 'Mã phòng' }), err = el('div.loi', { role: 'alert' }, why);
   const vao = async (c) => {
     if (!daMo(luu, view.chon)) return; if (c !== null && c.length !== 5) { err.textContent = 'Mã phòng có 5 ký tự'; code.focus(); return; } const nay = menu, b = nay.querySelectorAll('button'); b.forEach((x) => { x.disabled = true; }); err.textContent = 'Đang kết nối…'; const ten = name.value.trim(); store.set('ten', ten); may?.tenMoi(ten);
     try { const s = new OnlineSession(); await s.join(c, ten || HEROES[view.chon].name, view.chon, luu.cap, luu.bacLoi ? bacLoi.bac : 0); play(s); } catch (e) { err.textContent = e.message; b.forEach((x) => { x.disabled = false; }); }

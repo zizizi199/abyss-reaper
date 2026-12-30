@@ -43,6 +43,11 @@ export const KHU = [{ den: 8, ten: 'Hầm Mộ' }, { den: 15, ten: 'Thánh Đư�
 export const CAP_CHAM = 0.45;
 /** Tốc độ hồi chiêu của vũ khí theo bậc, nhân vào thời gian chờ gốc: bậc I chỉ còn 0,6 (chờ gấp 1,67 lần), nâng bậc thì nhanh dần. leg: huyền thoại, tính theo bậc của chính nó. Lính xương có nhịp gọi riêng ở XUONG. */
 export const TOC_VK = { dau: 0.6, them: 0.06, leg: 0.8, legThem: 0.03 };
+/** Bảng cân bằng, mỗi vũ khí ba số: sức ở bậc I, sức ở bậc V (các bậc giữa nội suy), và hệ số tập trung (nhân thêm khi quanh người còn ít quái).
+ * Do máy dò bằng tools/can-bang.mjs để các vũ khí cùng loại mạnh ngang nhau. Đổi công thức hay thêm vũ khí thì chạy lại, đừng sửa tay. */
+export const SUC = [[0.53, 0.44, 1.37], [4.53, 3.56, 0.44], [4.91, 1.94, 0.4], [2.28, 2.09, 0.99], [0.85, 0.4, 0.94], [0.29, 0.45, 2.83], [0.76, 0.92, 0.87], [0.9, 0.83, 1.45], [0.48, 0.48, 3.2], [0.92, 0.91, 2.25], [0.69, 0.92, 2.7], [0.91, 0.85, 1.54], [0.45, 0.64, 3.2], [2.09, 1.43, 0.44], [0.76, 0.93, 0.6], [0.63, 1.02, 1.42], [0.57, 0.46, 2.3], [0.61, 0.64, 1.2], [0.81, 1.99, 0.54], [0.75, 0.84, 2.2], [1.62, 1.6, 0.7], [0.7, 0.49, 1.42], [0.96, 1.16, 3.03], [0.41, 0.6, 3.09]];
+/** p.it: 1 khi quanh người chỉ còn một con, 0 khi từ 20 con trở lên. */
+export const suc = (i, lv, p) => (SUC[i][0] + (SUC[i][1] - SUC[i][0]) * (Math.max(1, lv) - 1) / 4) * SUC[i][2] ** (p?.it || 0);
 export const tocVk = (lv, leg) => (leg ? TOC_VK.leg + TOC_VK.legThem * (lv - 1) : TOC_VK.dau + TOC_VK.them * (Math.max(1, lv) - 1));
 /** Sang khu mới hồi lại chừng này phần máu tối đa. */
 export const HOI_KHU = 0.2;
@@ -163,8 +168,8 @@ const DAN = [
   [24, { 11: 4, 10: 3, 5: 3, 24: 1.4, 25: 2 }], [25, { 11: 3, 10: 3, 9: 1.5, 2: 1.5, 5: 2, 22: 1.6, 23: 0.9 }], [27, { 11: 4, 10: 2, 8: 2 }], [28, { 11: 3, 10: 3, 9: 2, 7: 1.2, 6: 2, 21: 1.2, 26: 1.4, 24: 1.2 }], [30, { 11: 3, 10: 1, 5: 4 }],
 ];
 export const dan = (w) => Object.entries(DAN.filter((d) => d[0] <= w).at(-1)[1]).map(([k, v]) => [+k, v]);
-export const hpScale = (w, n) => (1 + (w - 1) * 0.55 + Math.max(0, w - 7) ** 2 * 0.46 + Math.max(0, w - 14) ** 2 * 1.3) * (1 + (n - 1) * 0.55);
-export const dmgScale = (w) => 1 + Math.min(w - 1, 8) * 0.085 + Math.max(0, w - 9) * 0.125 + Math.max(0, w - 16) * 0.24;
+export const hpScale = (w, n) => (1 + (w - 1) * 0.55 + Math.max(0, w - 7) ** 2 * 0.36 + Math.max(0, w - 14) ** 2 * 1.0) * (1 + (n - 1) * 0.55);
+export const dmgScale = (w) => 1 + Math.min(w - 1, 8) * 0.085 + Math.max(0, w - 9) * 0.125 + Math.max(0, w - 16) * 0.17;
 /** Hồn rơi ra đáng giá hơn ở đợt sau, để cuối ván đủ cấp hoàn thành bộ đồ. */
 export const xpScale = (w) => 1 + Math.max(0, w - 4) * 0.045;
 export const spawnRate = (w, n) => Math.min(1.05 + w * 0.2, 3.2) * (1 + (n - 1) * 0.65);

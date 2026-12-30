@@ -51,3 +51,26 @@ test('nâng bảng cũ: thêm cột bac_loi mà không mất dữ liệu, chạy
   const { khoa } = await moi({ xu: 77, cap: [3], thang: 2, van: 5 }); await kho.hoi('ALTER TABLE nguoi_choi DROP COLUMN bac_loi'); await kho.dungBang(); await kho.dungBang(); const r = await dongBo(khoa, []); assert.equal(r.than.luu.xu, 77); assert.equal(r.than.luu.cap[0], 3); assert.equal(r.than.luu.thang, 2); assert.equal(r.than.luu.loi, 0);
 });
 test('tạo người chơi hàng loạt từ một nơi thì bị chặn', async () => { let r; for (let k = 0; k < 25; k++) r = await goi('POST', '/api/nguoi-choi', { than: {} }); assert.equal(r.ma, 429); });
+
+const MK = 'mat khau rat dai', dk = (khoa, ten, matKhau = MK) => goi('POST', '/api/dang-ky', { khoa, than: { ten, matKhau } }), dn = (khoa, ten, matKhau = MK, gop_) => goi('POST', '/api/dang-nhap', { khoa, than: { ten, matKhau, ...(gop_ === undefined ? {} : { gop: gop_ }) } });
+/** Mở máy chủ mới trên cùng cơ sở dữ liệu: các bộ đếm chặn gọi nhanh bắt đầu lại từ đầu. */
+const mayMoi = async () => { may.close(); may = taoUngDung(kho, { nguon: 'https://game.test' }).listen(0); await new Promise((ok) => may.once('listening', ok)); goc = `http://127.0.0.1:${may.address().port}`; };
+test('tài khoản: tạo, đăng nhập máy khác, vàng theo người', async () => {
+  await mayMoi();
+  const a = await moi({ xu: 100 }); let r = await dk(a.khoa, 'Lam.Dang'); assert.equal(r.ma, 201); assert.equal(r.than.tk, 'Lam.Dang'); assert.notEqual(r.than.khoa, a.khoa); const k1 = r.than.khoa; assert.equal((await dongBo(a.khoa, [])).ma, 401, 'mã phiên cũ hết dùng'); r = await dongBo(k1, [gop({ xu: 50 })]); assert.equal(r.than.luu.xu, 150); assert.equal(r.than.tk, 'Lam.Dang');
+  const b = await moi({}); r = await dn(b.khoa, 'lam.dang'); assert.equal(r.ma, 200, 'máy trống thì vào thẳng'); assert.equal(r.than.luu.xu, 150); assert.equal(r.than.tk, 'Lam.Dang'); const k2 = r.than.khoa; assert.equal((await dongBo(k2, [gop({ xu: 5 })])).than.luu.xu, 155); assert.equal((await dongBo(k1, [])).than.luu.xu, 155, 'hai máy chung một túi');
+  assert.equal((await dk((await moi({})).khoa, 'LAM.dang')).ma, 409, 'trùng tên, khác chữ hoa'); assert.equal((await dk(k1, 'khac123')).ma, 409); r = await goi('POST', '/api/dang-xuat', { khoa: k2 }); assert.equal(r.ma, 204); assert.equal((await dongBo(k2, [])).ma, 401); assert.equal((await dongBo(k1, [])).ma, 200, 'máy kia vẫn vào được');
+  const h = (await kho.hoi('SELECT mat_khau FROM tai_khoan')).rows; assert.ok(h.every((x) => x.mat_khau.startsWith('scrypt$') && !x.mat_khau.includes(MK)));
+});
+test('máy khách đang có vàng: phải hỏi, gộp hoặc bỏ, không nhân đôi', async () => {
+  const a = await moi({ xu: 100 }), k = (await dk(a.khoa, 'gopvang')).than.khoa, b = await moi({ xu: 40, van: 2 }); let r = await dn(b.khoa, 'gopvang'); assert.equal(r.ma, 409); assert.equal(r.than.canChon, true); assert.equal(r.than.may.xu, 40); assert.equal(r.than.taiKhoan.xu, 100); assert.equal((await dongBo(b.khoa, [])).than.luu.xu, 40, 'chưa chọn thì chưa đổi gì');
+  r = await dn(b.khoa, 'gopvang', MK, true); assert.equal(r.than.luu.xu, 140); assert.equal((await dongBo(b.khoa, [])).ma, 401); const c = await moi({ xu: 70, van: 1 }); r = await dn(c.khoa, 'gopvang', MK, false); assert.equal(r.than.luu.xu, 140); assert.equal((await dongBo(k, [])).than.luu.xu, 140);
+  const d = await moi({ xu: 9 }), k2 = (await dk(d.khoa, 'nguoikhac')).than.khoa; r = await dn(k2, 'gopvang'); assert.equal(r.than.luu.xu, 140, 'đổi tài khoản thì không gộp'); const e = await moi({}); assert.equal((await dn(e.khoa, 'nguoikhac')).than.luu.xu, 9, 'tài khoản kia còn nguyên');
+});
+test('mật khẩu: sai thì báo chung chung, quá năm lần thì khoá, đổi thì máy khác bị đăng xuất', async () => {
+  const a = await moi({}), k = (await dk(a.khoa, 'khoathu')).than.khoa, b = await moi({}); for (const [t, m] of [['ab', MK], ['có dấu', MK], ['hople', 'ngan'], ['hople', '12345678'], ['hoplehople', 'hoplehople']]) assert.equal((await dk(b.khoa, t, m)).ma, 400, t + m);
+  const kb = (await dn(b.khoa, 'khoathu')).than.khoa, c = await moi({}), r = await goi('POST', '/api/doi-mat-khau', { khoa: k, than: { matKhau: 'mat khau moi hon' } }); assert.equal(r.ma, 200); assert.equal((await dongBo(kb, [])).ma, 401); assert.equal((await dongBo(k, [])).ma, 401); assert.equal((await dongBo(r.than.khoa, [])).ma, 200);
+  const s1 = await dn(c.khoa, 'khoathu'), s2 = await dn(c.khoa, 'khongcothat'); assert.equal(s1.ma, 401); assert.deepEqual(s1.than, s2.than, 'không lộ tên nào có thật'); for (let i = 0; i < 4; i++) assert.equal((await dn(c.khoa, 'khoathu', 'sai bet nhe')).ma, 401); assert.equal((await dn(c.khoa, 'khoathu', 'mat khau moi hon')).ma, 429, 'đã khoá thì mật khẩu đúng cũng phải đợi'); assert.equal((await goi('POST', '/api/doi-mat-khau', { khoa: c.khoa, than: { matKhau: 'mat khau moi hon' } })).ma, 409);
+  assert.equal((await goi('POST', '/api/dang-nhap', { khoa: c.khoa, than: { ten: { a: 1 }, matKhau: ['x'] } })).ma, 401);
+});
+test('đang đăng nhập thì không nhập mã chuyển máy được, khỏi mất tài khoản', async () => { const a = await moi({ xu: 5 }), k = (await dk(a.khoa, 'giutk')).than.khoa, b = await moi({ xu: 7 }), m = (await goi('POST', '/api/ma-chuyen', { khoa: b.khoa, than: {} })).than.ma; assert.equal((await goi('POST', '/api/nhan-ma', { khoa: k, than: { ma: m } })).ma, 409); assert.equal((await dongBo(k, [])).than.luu.xu, 5); });

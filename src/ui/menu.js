@@ -20,11 +20,11 @@ function nghePhim(root, e, viec) {
 /** Vạch tiến độ của một nhân vật còn khoá. */
 export function vachMo(luu, i) { const [a, b] = tienDo(luu, i); return el('div.mokhoa', {}, el('span', {}, MO_KHOA[i].chu), el('div', {}, el('i', { style: { width: `${a / b * 100}%` } })), el('small', {}, `${nghin(a)} / ${nghin(b)}`)); }
 
-/** Màn đầu. muc: [chữ, việc, phần phụ, nút chính?] */
-export function menuChinh(root, luu, muc) {
+/** Màn đầu. muc: [chữ, việc, phần phụ, nút chính?]. goc: nút ở góc phải (tài khoản), nếu có. */
+export function menuChinh(root, luu, muc, goc = null) {
   const nut = muc.filter(Boolean).map(([t, fn, phu, chinh]) => el('button' + (chinh ? '.dau1' : ''), { onclick: fn }, el('span.chu', {}, t, phu || null))), kl = el('p.kyluc');
-  const e = el('div.mo.menu', {}, el('div.cot', {}, logo(), el('nav', { 'aria-label': 'Màn đầu' }, ...nut), kl));
-  e.moi = () => { kl.textContent = luu.xa ? `Xa nhất đợt ${luu.xa} · ${nghin(luu.ha)} quái đã hạ · ${cacNvMo(luu).length}/${HEROES.length} nhân vật${luu.thang ? ` · ${luu.thang} lần phá đảo` : ''}` : ''; };
+  const e = el('div.mo.menu', {}, el('div.cot', {}, logo(), el('nav', { 'aria-label': 'Màn đầu' }, ...nut), kl), goc);
+  e.moi = () => { goc?.moi(); kl.textContent = luu.xa ? `Xa nhất đợt ${luu.xa} · ${nghin(luu.ha)} quái đã hạ · ${cacNvMo(luu).length}/${HEROES.length} nhân vật${luu.thang ? ` · ${luu.thang} lần phá đảo` : ''}` : ''; };
   const di = (d) => { const i = nut.indexOf(document.activeElement); nut[(i < 0 ? 0 : i + d + nut.length) % nut.length].focus({ preventScroll: true }); };
   nghePhim(root, e, { ArrowDown: () => di(1), ArrowUp: () => di(-1) }); e.moi(); root.append(e); nut[0].focus({ preventScroll: true }); return e;
 }

@@ -44,3 +44,13 @@ CREATE TABLE IF NOT EXISTS ma_chuyen (
   nguoi_choi  uuid NOT NULL REFERENCES nguoi_choi(id) ON DELETE CASCADE,
   het_han     timestamptz NOT NULL
 );
+
+-- 30/12/2026: tài khoản đăng nhập. Mỗi người chơi có tối đa một tài khoản; ai chưa tạo thì vẫn chơi kiểu khách như cũ.
+CREATE TABLE IF NOT EXISTS tai_khoan (
+  nguoi_choi  uuid PRIMARY KEY REFERENCES nguoi_choi(id) ON DELETE CASCADE,
+  ten_dn      text NOT NULL,                            -- đúng như người chơi gõ
+  ten_khoa    text NOT NULL UNIQUE,                     -- viết thường, để Lam và lam là một
+  mat_khau    text NOT NULL,                            -- scrypt$...: bản băm có muối, không phải mật khẩu
+  tao_luc     timestamptz NOT NULL DEFAULT now(),
+  doi_luc     timestamptz NOT NULL DEFAULT now()
+);

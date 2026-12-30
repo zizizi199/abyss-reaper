@@ -24,6 +24,8 @@ export class Luu {
     if (l.loi !== undefined && cu > loi && !this.doi.some((o) => o.loi >= cu)) this.viec('gop', { loi: cu }); // bậc mở lúc máy chủ chưa biết lưu: gửi bù
     this.ghi();
   }
+  /** Thay hẳn bằng một tiến trình khác (đăng nhập, đăng xuất): bỏ hết thứ đang có trên máy, giữ lại các thao tác doi nếu có. */
+  thay(l = {}, doi = []) { this.doi = doi; this.loi = 0; this.nhan(l); }
   goi() { return { xu: this.xu, cap: this.cap, quai: [...this.quai], vk: [...this.vk], do: [...this.do], van: this.van, xa: this.xa, thang: this.thang, ha: this.ha, loi: this.loi }; }
   /** Bậc Lời Nguyền cao nhất chọn được: phá đảo một lần là có bậc I. */
   get bacLoi() { return Math.max(this.loi, this.thang > 0 ? 1 : 0); }
