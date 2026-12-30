@@ -102,6 +102,7 @@ const TAU = Math.PI * 2, cl = (t) => Math.min(1, Math.max(0, t)), ra = (t) => 1 
 const mau = (h) => new THREE.Color(h);
 export const M = { lua: mau('#ff7a1e'), bang: mau('#7fd8ff'), toi: mau('#9a4dff'), set: mau('#ffd93a'), mau: mau('#e8173f'), thanh: mau('#ffb936'), hon: mau('#45f0b8'), than: mau('#ff4a0a'), trang: mau('#ffffff'), dien: mau('#8fb4ff'), tim: mau('#c04dff'), doc: mau('#8fe83a'), lucdiep: mau('#2fd06a'), trong: mau('#ff6f5a'), oan: mau('#5fd2ff'), quy: mau('#7d66ff') };
 
+const XUONG_VO = mau('#e9dfc8');
 export class Phep {
   constructor(scene, parts) {
     const n = { uN: { value: anhNhieu() } }; this.cao = new Quads(420, TO, n); this.thap = new Quads(260, TO, n); this.thap.mesh.renderOrder = -4; this.cao.mesh.renderOrder = 6; scene.add(this.cao.mesh, this.thap.mesh); this.parts = parts; this.list = [];
@@ -262,6 +263,10 @@ export class Phep {
     this.them(0.55, (u) => { this.dat(K.SONG, x, z, r * (0.35 + 1.05 * ra(u)), M.quy, 1, { q: u, w: 0.42, seed: 2 }); this.dat(K.SONG, x, z, r * (0.2 + (tra ? 1.35 : 0.85) * ra(u)), M.lua, 0.8, { q: u, w: 0.18, seed: 5 }); }, cho, () => { this.cham(x, z, r, M.quy, { nut: 1.1, manh: tra ? 2.4 : 1.2 }); this.rung?.(tra ? 0.85 : 0.35); this.tieng?.(tra ? 'sap' : 'dam', tra ? 1 : 0.8); this.tan(tra ? 30 : 12, { x, y: 0.5, z, col: M.lua, size: 0.12, life: 0.8, g: 7, stretch: 2.6 }, r * 2.4, 6); });
     this.them(0.42, (u) => { this.dung(K.COT, x, 0, z, r * (tra ? 0.5 : 0.42) * (1 - 0.5 * u), tra ? 3 : 2.4, M.quy, 1, { q: u, op: 0 }); this.cao.put(K.NO, x, 0.6, z, r * 0.72, M.quy, 0.95, { q: 0.06 + u * 0.9, seed: 3, op: 0.4 }); }, cho);
     for (let v = 0; v < (tra ? 2 : 1); v++) for (let i = 0; i < n; i++) { const a = s0 + (i + v * 0.5) / n * TAU, d = r * (tra ? 0.55 + v * 0.42 : 0.62), X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d, R = r * (tra ? 0.25 : 0.36) * (0.8 + 0.4 * ((i * 7) % 5) / 5); this.them(0.6, (u) => this.dung(K.LUA, X, 0, Z, R * Math.min(1, u * 9) * (1 - 0.3 * u), 1.55, i % 3 === 2 ? M.lua : M.quy, 1, { q: u * 0.95, seed: i * 1.7 + v }), cho + v * 0.09 + i * 0.012); } // cột lửa hồn phụt lên quanh chỗ đấm
+  }
+  /** Morthis: xác nổ tung, mảnh xương văng ra cùng hồn xanh. */
+  noXac(x, z, r) {
+    this.them(0.42, (u) => { this.cao.put(K.NO, x, 0.55, z, r * 0.62, M.hon, 1, { q: 0.08 + u * 0.9, seed: x + z, op: 0.45 }); this.dat(K.SONG, x, z, r * (0.3 + 0.8 * ra(u)), M.hon, 0.9, { q: u, w: 0.35, seed: 3 }); }, 0, () => { this.tan(7, { x, y: 0.5, z, col: XUONG_VO, size: 0.13, life: 0.7, g: 12, stretch: 1.6 }, r * 2.6, 5); this.tieng?.('sap', 0.25); });
   }
   /** Trống Da Quỷ. to: nhịp mạnh. */
   trong(x, z, r, to) {

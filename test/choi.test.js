@@ -73,6 +73,12 @@ test('đặc tính: mỗi người một kiểu, có tên và mô tả', () => {
   assert.ok(g.power(k) > g.power(s) * 1.15 && g.haste(k) < g.haste(s), 'Kael đánh đau, chậm tay'); assert.ok(g.haste(v) > g.haste(s) * 1.15 && g.power(v) < g.power(s), 'Vesna nhanh tay, đòn nhẹ'); a.safe = s.safe = 0; a.hp = s.hp = 1000; a.stats.armor = 0; g.hurtPlayer(a, 100, 9, 9); g.hurtPlayer(s, 100, 9, 9); assert.equal(1000 - a.hp, 94); assert.equal(1000 - s.hp, 100);
 });
 
+test('Morthis nổ xác, Vô Danh gặt hồn: có tác dụng với mọi vũ khí', () => {
+  const choi = (h) => { const g = new Game({ seed: 3 }); g.addPlayer(0, 'a', h); g.start(); g.nen.clear(); g.enemies = []; const p = g.players.get(0); p.weapons = p.weapons.map(() => 0); return [g, p]; };
+  { const [g, p] = choi(3); let no = 0; for (let i = 0; i < 400; i++) { g.enemies = []; const a = g.spawn(E.YEUTINH, 5, 5), b = g.spawn(E.YEUTINH, 6, 5), c = g.spawn(E.YEUTINH, 12, 5); for (const e of [a, b, c]) { e.state = ST.MOVE; e.hp = e.maxHp = 1000; } g.hurtEnemy(a, 1e6, p, 0, 1, 0); if (b.hp < 1000) no++; assert.equal(c.hp, 1000, 'xa thì không trúng'); } assert.ok(no > 90 && no < 150, `nổ ${no}/400`); }
+  { const [g, p] = choi(5), truoc = g.power(p); p.kills = 100; assert.ok(Math.abs(g.power(p) / truoc - 1.3) < 0.01); p.kills = 9999; assert.ok(Math.abs(g.power(p) / truoc - 1.5) < 0.01); }
+});
+
 test('tim rơi thưa: quanh 2% số quái thường', () => {
   const g = new Game({ seed: 9 }), p = g.addPlayer(0, 'a'); g.start(); g.pending = 0; let tim = 0; const goc = g.drop.bind(g); g.drop = (k, ...r) => { if (k) tim++; return goc(k, ...r); };
   for (let i = 0; i < 4000; i++) { const e = g.spawn(E.YEUTINH, 5, 5); e.state = ST.MOVE; g.hurtEnemy(e, 1e6, p, 0, 1, 0); g.enemies = []; g.drops.clear(); } assert.ok(tim > 45 && tim < 120, `rơi ${tim} tim`);

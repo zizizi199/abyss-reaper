@@ -106,9 +106,9 @@ export const HEROES = [
   { id: 'kael', name: 'Kael', title: 'Kiếm Sĩ Tro Tàn', weapon: 0, hp: 50, speed: 1, power: 1.25, rate: -0.1, dac: ['Đòn Nặng', '+25% sát thương, chậm tay hơn 10%'], truyen: 'Bảy lần xuống vực, bảy lần bò lên từ tro. Lần này hắn xuống để đòi nợ.', color: '#ff8a3d' },
   { id: 'seraphine', name: 'Seraphine', title: 'Pháp Sư Hư Không', weapon: 2, hp: 42, speed: 1.02, area: 0.2, orb: 1, no: 0.9, dac: ['Phép Lan', '+20% tầm đánh, thêm một cầu phép và cầu nổ lan'], truyen: 'Nàng bán chiếc bóng của mình cho Hư Không, đổi lấy thứ quyền năng không ai dám gọi tên.', color: '#a45cff' },
   { id: 'vesna', name: 'Vesna', title: 'Thợ Săn Huyết Nguyệt', weapon: 4, hp: 44, speed: 1.06, crit: 0.05, power: 0.88, rate: 0.2, dac: ['Nhanh Tay', '+20% tốc đánh, chạy nhanh, mỗi đòn nhẹ hơn 12%'], truyen: 'Người sống sót cuối cùng của ngôi làng dưới trăng máu. Nàng chưa từng bắn trượt hai lần.', color: '#e0304a' },
-  { id: 'morthis', name: 'Morthis', title: 'Kẻ Gọi Hồn', weapon: 6, hp: 48, speed: 1, xuong: 1.4, dac: ['Chủ Nhân Hài Cốt', 'Lính xương đánh đau hơn 40% và đỡ bớt đòn cho chủ'], truyen: 'Ông đổi mạng sống lấy một cái nhìn vào vực thẳm. Vực thẳm đã nhìn lại.', color: '#d9d2c0' },
+  { id: 'morthis', name: 'Morthis', title: 'Kẻ Gọi Hồn', weapon: 6, hp: 48, speed: 1, noXac: 0.3, dac: ['Nổ Xác', 'Quái chết bởi mọi vũ khí có 30% nổ tung, gây sát thương quanh xác'], truyen: 'Ông đổi mạng sống lấy một cái nhìn vào vực thẳm. Vực thẳm đã nhìn lại.', color: '#d9d2c0' },
   { id: 'aldric', name: 'Aldric', title: 'Hiệp Sĩ Thánh Sa Ngã', weapon: 5, hp: 58, speed: 0.92, stats: { armor: 1 }, chiu: 0.94, dac: ['Thành Lũy', 'Nhiều máu nhất, nhận ít hơn 6% sát thương, đi chậm'], truyen: 'Vị thánh bị trục xuất, vẫn tin nhát búa của mình là lời phán xét.', color: '#ffe9a8' },
-  { id: 'khongten', name: 'Vô Danh', title: 'Kẻ Gặt Vực Thẳm', weapon: 7, hp: 42, speed: 1.02, reap: true, dac: ['Gặt Hồn', 'Mỗi quái hạ được +0,3% sát thương, tối đa 50%'], truyen: 'Không ai còn nhớ tên hắn, kể cả những kẻ hắn đã gặt.', color: '#7dffb0' },
+  { id: 'khongten', name: 'Vô Danh', title: 'Kẻ Gặt Vực Thẳm', weapon: 7, hp: 42, speed: 1.02, reap: true, dac: ['Gặt Hồn', 'Mỗi quái hạ được, mọi vũ khí +0,3% sát thương, tối đa 50%'], truyen: 'Không ai còn nhớ tên hắn, kể cả những kẻ hắn đã gặt.', color: '#7dffb0' },
 ];
 export const STATS = [
   { id: 'dmg', name: 'Lưỡi Tế', desc: '+14% sát thương', max: 5 },
@@ -182,5 +182,5 @@ export const CHIEU = [
 export const EV = {
   SWING: 1, HURT_E: 2, KILL: 3, HURT_P: 4, DROP: 6, TAKE: 7, SHOT: 8, SHOT_END: 9, RING: 10, WARN: 11, BOLT: 12, ZAP: 13,
   LEVEL: 14, WAVE: 15, DOWN: 16, REVIVE: 17, SLAM: 18, BOSS: 19, CLEAR: 20, BOLT_END: 21, BLOCK: 22, HEAL: 23, LINE: 24, CAST: 25, CALL: 27, KHE: 28, BURST: 29, FUSE: 30, ZONE: 31, SPIKE: 32, METEOR: 33,
-  CHIEU: 34, CHIEU_NO: 35, DAU: 36, TEN_MAU: 37, TIA: 38, HO: 39, AN: 40, LO: 41, KEO: 42, HOA: 43, KHU: 44, RUONG: 45, RUONG_MO: 46, CONG: 47, QUA: 48, DO: 49, HON: 50, PHAN: 51, NEN: 52, MON: 53, ROI: 54, DONG: 55, GAT: 56, MAT: 57, BAYQUA: 58, CHAY: 59, BANG: 60, TRIEU: 61, DENTAT: 62, KHIEN: 63, TRONG: 64, BENH: 65, DAULAU: 66, DAM: 67, RONG: 68,
+  CHIEU: 34, CHIEU_NO: 35, DAU: 36, TEN_MAU: 37, TIA: 38, HO: 39, AN: 40, LO: 41, KEO: 42, HOA: 43, KHU: 44, RUONG: 45, RUONG_MO: 46, CONG: 47, QUA: 48, DO: 49, HON: 50, PHAN: 51, NEN: 52, MON: 53, ROI: 54, DONG: 55, GAT: 56, MAT: 57, BAYQUA: 58, CHAY: 59, BANG: 60, TRIEU: 61, DENTAT: 62, KHIEN: 63, TRONG: 64, BENH: 65, DAULAU: 66, DAM: 67, RONG: 68, XAC: 69,
 };

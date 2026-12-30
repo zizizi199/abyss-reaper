@@ -141,6 +141,7 @@ export class View {
       case EV.CONG: this.cong = { khu: Math.min(3, Math.max(1, a)), x, z, t: 0 }; this.sound.play('cong'); break;
       case EV.QUA: this.sound.play('qua'); if (this.cong) this.cong.qua = 0; this.temp.push({ k: 'shock', x, z, r: 3.4, t: 0, life: 0.6, col: this.cong ? this.do.cong(this.cong.khu).userData.mau : COL.void }); this.onQua?.(); break;
       case EV.DO: this.temp.push({ k: 'pillar', slot: a, t: 0, life: 0.8, col: COL.gold }); this.parts.burst(12, { x, y: 1.4, z, col: COL.gold, size: 0.09, life: 0.6, g: 4 }, 2.4, 3); this.sound.play('take', 1); if (a === S.slot) this.onDo?.(Math.round(b)); break;
+      case EV.XAC: this.phep.noXac(x, z, b); break;
       case EV.PHAN: { const f = this.foes.get(a); if (f) f.flash = 0.6; this.temp.push({ k: 'star', x, z, y: 1.05, t: 0, life: 0.22, size: 0.95 }); this.parts.burst(8, { x, y: 1.05, z, col: COL.ice, size: 0.09, life: 0.4, g: 3, stretch: 2.4 }, 5, 3); this.sound.play('zap', 0.5); break; }
       case EV.HON: this.num.add(x, 2.3, z, '+' + Math.round(b), COL.soul, 0.24); this.parts.burst(10, { x, y: 1, z, col: COL.soul, size: 0.1, life: 0.6, g: 2 }, 2.6, 3); this.sound.play('take', 1); break;
       case EV.LEVEL: this.sound.play('level'); for (const h of this.heroes.values()) this.temp.push({ k: 'pillar', slot: h.slot, t: 0, life: 0.9 }); break;

@@ -404,6 +404,8 @@ export class Game {
   }
 
   // ---------------------------------------------------------------- vũ khí
+  /** Đặc tính của Morthis: xác nổ tung, không nổ dây chuyền. */
+  noXac(e, p) { const r = 1.7 + e.r * 0.5, d = Math.min(e.maxHp * 0.3, 300) * this.power(p) + 10; this.dangXac = true; this.ev(EV.XAC, e.id, e.x, e.z, r); for (const q of this.enemies) if (q !== e && q.alive && Math.hypot(q.x - e.x, q.z - e.z) - q.r < r) this.hurtEnemy(q, d, p, q.x - e.x, q.z - e.z, 4); this.dangXac = false; }
   hurtEnemy(e, dmg, p, kx, kz, push, crit = false) {
     if (!e.alive || e.state === ST.RISE) return; if (e.dau > this.time && !crit) { dmg *= 2; crit = true; } // đang bị Vesna đánh dấu: mọi đòn đều chí mạng
     dmg = Math.max(1, Math.round(dmg * (e.mass > 3 ? 1 + (p.stats.trum || 0) * 0.09 : 1))); push *= 1 + (p.stats.day || 0) * 0.15;
@@ -417,6 +419,7 @@ export class Game {
     if (e.hp > 0) return;
     e.alive = false; if (e.benhDen > this.time) lanBenh(this, e); this.kills++; p.kills++; napThem(p); if (p.m.giet) p.giet += 0.4 * p.m.giet; if (e.def.chay && !this.dangChuong) this.ho(e.x, e.z, 1.25, 0.5, 2.6, e.def.dmg * dmgScale(this.wave) * 0.45, 1);
     this.ev(EV.KILL, e.id, e.x, e.z, e.kx + kx / l * 4, e.kz + kz / l * 4, e.type);
+    if (p.H.noXac && !this.dangXac && !this.dangChuong && this.R() < p.H.noXac) this.noXac(e, p);
     if (e.def.tach !== undefined && !this.dangChuong) for (const k of [-1, 1]) { const q = this.spawn(e.def.tach, e.x + k * 0.5, e.z); q.dur = 0.35; q.kx = k * 5; }
     if (e.def.bay && !this.dangChuong) for (const q of this.enemies) if (q !== e && q.alive && q.type === e.type && Math.hypot(q.x - e.x, q.z - e.z) < 6) { q.dien = this.time + 3; q.skill = 1; } // chết một con, cả bầy nổi điên
     const B = e.def.boss, tong = e.def.xp * (B ? 1 : xpScale(this.wave)), n = B ? 14 : Math.min(4, Math.max(1, Math.round(e.def.xp))), xa = B ? 4 : 0.9;
@@ -630,7 +633,7 @@ export class Game {
       let vx = 0, vz = 0;
       if (m.state === ST.RISE) { if (m.t >= m.dur) { m.state = ST.MOVE; m.t = 0; } }
       else if (m.state === ST.HIT) {
-        if (!m.done && m.t > 0.16) { m.done = true; for (const e of this.enemies) { const dx = e.x - m.x, dz = e.z - m.z; if (e.alive && Math.hypot(dx, dz) - e.r < 1.35 && Math.abs(angDiff(m.face, Math.atan2(dx, dz))) < 1.1) this.hurtEnemy(e, (m.p.weapons[10] ? 34 + m.p.weapons[10] * 11 : (30 + m.p.weapons[6] * 9) * yeu(m.p.weapons[6])) * this.power(m.p) * (m.p.H.xuong || 1) * (0.9 + this.R() * 0.2), m.p, dx, dz, 5); } }
+        if (!m.done && m.t > 0.16) { m.done = true; for (const e of this.enemies) { const dx = e.x - m.x, dz = e.z - m.z; if (e.alive && Math.hypot(dx, dz) - e.r < 1.35 && Math.abs(angDiff(m.face, Math.atan2(dx, dz))) < 1.1) this.hurtEnemy(e, (m.p.weapons[10] ? 34 + m.p.weapons[10] * 11 : (30 + m.p.weapons[6] * 9) * yeu(m.p.weapons[6])) * this.power(m.p) * (0.9 + this.R() * 0.2), m.p, dx, dz, 5); } }
         if (m.t >= m.dur) { m.state = ST.MOVE; m.t = 0; m.cd = 0.45; }
       } else {
         const gx = t ? t.x : m.p.x + Math.sin(m.seed) * 1.7, gz = t ? t.z : m.p.z + Math.cos(m.seed) * 1.7, dx = gx - m.x, dz = gz - m.z, d = Math.hypot(dx, dz) || 1e-3, far = Math.hypot(m.p.x - m.x, m.p.z - m.z);
