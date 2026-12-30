@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { decodeInput, decodeSnap, encodeInput, encodeSnap } from '../src/net/protocol.js';
-import { E, EV, HEROES, ST, TICK } from '../src/sim/data.js';
+import { WEAPONS, E, EV, HEROES, ST, TICK } from '../src/sim/data.js';
 import { Game, PH } from '../src/sim/game.js';
 import { buildMap } from '../src/sim/map.js';
 import { ARENA, PLAYER, stepPlayer } from '../src/sim/physics.js';
@@ -198,7 +198,7 @@ test('tên hiển thị: đúng danh sách người dùng chốt, vũ khí, thu�
   const { MON, STATS, WEAPONS } = await import('../src/sim/data.js'), { THANH_VAT, THO } = await import('../src/sim/thanhvat.js');
   assert.deepEqual(WEAPONS.map((w) => w.name), ['Kiếm Tro', 'Băng Luân', 'Cầu Hư Không', 'Trượng Dẫn Sét', 'Nỏ Máu', 'Búa Hành Lễ', 'Kinh Gọi Hồn', 'Lưỡi Hái Linh Hồn', 'Đại Kiếm Phán Quyết', 'Bão Từ Băng Giá', 'Đạo Quân Tử Thần', 'Mắt Vực Thẳm', 'Bình Hỏa Ngục', 'Cung Sương Giá', 'Lông Quạ Gọi Sét', 'Gai Máu', 'Thiên Thạch Băng Hỏa', 'Bầy Quạ Huyết Lôi', 'Khiên Thánh', 'Trống Da Quỷ', 'Sương Ôn Dịch', 'Đầu Lâu Cười', "Susano'o Giáng Thế", 'Cốt Long Ôn Dịch']);
   assert.deepEqual(STATS.map((s) => [s.id, s.name]), [['dmg', 'Lưỡi Tế'], ['rate', 'Nhịp Trống Trận'], ['hp', 'Tim Đá'], ['speed', 'Gót Quạ'], ['armor', 'Da Sắt'], ['reach', 'Tay Dài'], ['crit', 'Ấn Sát Thủ'], ['area', 'Nhẫn Khổng Lồ'], ['xp', 'Hũ Linh Hồn'], ['gai', 'Tim Gai Sắt'], ['trum', 'Sừng Diệt Chúa'], ['day', 'Mặt Nạ Điên']]);
-  assert.deepEqual(WEAPONS.map((w, i) => w.leg && [i, w.a, w.b, w.can]).filter(Boolean), [[8, 0, 5, 'dmg'], [9, 1, 3, 'rate'], [10, 7, 6, 'hp'], [11, 4, 2, 'crit'], [16, 12, 13, 'area'], [17, 14, 15, 'speed'], [22, 18, 19, 'armor'], [23, 20, 21, 'xp']]);
+  assert.deepEqual(WEAPONS.map((w, i) => w.leg && [i, w.a, w.b, w.can]).filter(Boolean), [[8, 0, 5, 'dmg'], [9, 1, 3, 'rate'], [10, 7, 6, 'hp'], [11, 2, 15, 'crit'], [16, 12, 13, 'area'], [17, 4, 14, 'speed'], [22, 18, 19, 'armor'], [23, 20, 21, 'xp']]);
   assert.deepEqual(THO.slice(0, 8).map((t) => t.name), ['Tim Đá', 'Lưỡi Tế', 'Nhịp Trống Trận', 'Da Sắt', 'Máu Đặc', 'Gót Quạ', 'Mắt Tử Thần', 'Tay Dài'], 'Điện Thờ giữ tên cũ');
   const L = [...WEAPONS, ...STATS, ...THANH_VAT, ...MON.filter(Boolean)].map((x) => x.name || x.ten); assert.equal(new Set(L).size, L.length, 'tên trùng: ' + L.filter((x, i) => L.indexOf(x) !== i));
 });
@@ -216,6 +216,11 @@ test("Khiên Thánh, Susano'o: đỡ trọn một đòn, hết khiên thì mất
     const [g, p] = mot(5, vk, bac), so = p.khien, hp = p.hp; assert.ok(so >= 1, `vũ khí ${vk} có sẵn khiên`); const e = quai(g, 1.5, 0); for (let i = 0; i < so; i++) { p.safe = 0; g.hurtPlayer(p, 20, 1, 0); } assert.equal(p.hp, hp, 'khiên đỡ hết'); assert.equal(p.khien, 0); for (let i = 0; i < 40; i++) g.step(); assert.ok(e.hp < e.maxHp, 'khiên vỡ thì trả đòn');
     p.safe = 0; const truoc = p.hp; if (p.khien === 0) { g.hurtPlayer(p, 20, 1, 0); assert.ok(p.hp < truoc, 'hết khiên thì đau'); } for (let i = 0; i < 70 / TICK && !p.khien; i++) { g.enemies = []; g.spawnT = 9; g.left = 30; g.xp = g.pending = 0; p.hp = p.maxHp; p.safe = 1; g.step(); } assert.ok(p.khien >= 1, 'khiên mọc lại');
   }
+});
+
+test('mỗi nhân vật một vũ khí khởi đầu, ghép ra một huyền thoại riêng', () => {
+  const L = HEROES.map((h) => WEAPONS.findIndex((w) => w.leg && (w.a === h.weapon || w.b === h.weapon))); assert.ok(L.every((i) => i > 0)); assert.equal(new Set(L).size, HEROES.length);
+  const dung = WEAPONS.filter((w) => w.leg).flatMap((w) => [w.a, w.b]); assert.equal(new Set(dung).size, WEAPONS.length - WEAPONS.filter((w) => w.leg).length, 'mỗi vũ khí thường nằm trong đúng một công thức');
 });
 
 test('Aldric khởi đầu bằng Khiên Thánh, khiên vẫn húc quái khi lớp chắn đã vỡ', () => {
