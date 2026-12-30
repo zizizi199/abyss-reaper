@@ -3,6 +3,7 @@
 // greed hồn nhặt được, luck may mắn, dodge né, regen máu mỗi giây, proj số đạn, chain số lần sét nảy, minion lính xương, dur thời gian hiệu ứng, slow cơ hội làm chậm, boom cơ hội nổ lan.
 export const HIEM = ['Thường', 'Hiếm', 'Sử thi', 'Huyền thoại'];
 export const HIEM_MAU = ['#c9c4d6', '#5fa8ff', '#c06bff', '#ffcc4d'];
+/** hop: chỉ có tác dụng với những vũ khí này; người chơi không cầm món nào trong đó thì thánh vật không hiện ra. */
 export const THANH_VAT = [
   { name: 'Nhẫn Xương Cũ', m: { armor: 3, speed: -0.03 }, gia: 18, bac: 0 },
   { name: 'Sừng Quỷ', m: { dmg: 0.12, armor: -2 }, gia: 24, bac: 0 },
@@ -15,9 +16,9 @@ export const THANH_VAT = [
   { name: 'Trái Tim Băng', m: { slow: 0.12, speed: -0.03 }, gia: 30, bac: 1 },
   { name: 'Vòng Thiết Ngục', m: { area: 0.14, speed: -0.03 }, gia: 34, bac: 1 },
   { name: 'Tim Sắt', m: { hp: 25, regen: 0.3 }, gia: 32, bac: 1 },
-  { name: 'Đồng Hồ Ngược', m: { dur: 0.2, rate: 0.05 }, gia: 34, bac: 1 },
-  { name: 'Đá Hư Không', m: { proj: 1, rate: -0.08 }, gia: 55, bac: 2 },
-  { name: 'Ngọc Sấm', m: { chain: 1, slow: 0.05 }, gia: 40, bac: 2 },
+  { name: 'Đồng Hồ Ngược', m: { dur: 0.2, rate: 0.05 }, gia: 34, bac: 1, hop: [6, 8, 10, 12, 16, 17] },
+  { name: 'Đá Hư Không', m: { proj: 1, rate: -0.08 }, gia: 55, bac: 2, them: 'Vũ khí cận chiến đánh thêm một đòn vọng' },
+  { name: 'Ngọc Sấm', m: { chain: 1, slow: 0.05 }, gia: 40, bac: 2, hop: [3, 9, 17] },
   { name: 'Khế Ước Quỷ', m: { dmg: 0.3, regen: -0.5 }, gia: 55, bac: 2 },
   { name: 'Lõi Hỗn Mang', m: { boom: 0.1 }, gia: 48, bac: 2 },
   { name: 'Sáo Xương', m: { minion: 1 }, gia: 45, bac: 2 },
@@ -34,7 +35,7 @@ const CHU = {
 const RIENG = { minion: '+1 lính xương (tối đa ba), xương sống lâu hơn', giet: 'Hạ 10 quái hồi 4 máu', slow: (v) => `${Math.round(v * 100)}% đòn đánh làm chậm quái`, boom: '10% đòn đánh nổ lan một nửa sát thương', phan: 'Bị đánh thì dội sát thương lại kẻ địch', hut: 'Mỗi 10 giây hút hết hồn trên sân', phuong: 'Đứng dậy một lần với nửa máu' };
 const so = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 /** Các dòng tác dụng của một thánh vật: [chữ, tốt hay xấu]. */
-export const dongDo = (i) => Object.entries(THANH_VAT[i].m).map(([k, v]) => { const r = RIENG[k]; if (r) return [typeof r === 'function' ? r(v) : r, true]; const [t, n] = CHU[k]; return [`${v > 0 ? '+' : '−'}${so(Math.abs(v * n))}${t}`, v > 0]; });
+export const dongDo = (i) => Object.entries(THANH_VAT[i].m).map(([k, v]) => { const r = RIENG[k]; if (r) return [typeof r === 'function' ? r(v) : r, true]; const [t, n] = CHU[k]; return [`${v > 0 ? '+' : '−'}${so(Math.abs(v * n))}${t}`, v > 0]; }).flatMap((d, k) => (k === 0 && THANH_VAT[i].them ? [d, [THANH_VAT[i].them, true]] : [d]));
 
 /** Điện Thờ: mua bằng Xu Cổ, giữ mãi. Giá mỗi cấp nhân 1,32. */
 export const THO = [
@@ -70,7 +71,7 @@ export function tongDo(rel, L) {
 export const DOT_CHO = [2, 4, 7, 11, 14, 18, 22, 26, 29], DOT_RUONG = [3, 6, 10, 13, 17, 21, 25, 28];
 export const giaCho = (w) => 1 + (w - 1) * 0.19;
 /** Bốc một thánh vật: đợt càng sâu và càng may thì càng dễ ra đồ hiếm. toi: độ hiếm thấp nhất. */
-export function bocDo(R, w, luck, co, toi = 0, bo = []) {
+export function bocDo(R, w, luck, co, toi = 0, bo = [], vk = null) {
   const k = w + luck * 0.25, tl = [Math.max(12, 70 - k * 2), 28 + k * 0.4, 4 + k * 0.9, 0.4 + k * 0.22].map((v, b) => (b < toi ? 0 : v)); let q = R() * tl.reduce((a, b) => a + b, 0), b = 0; while (b < 3 && q >= tl[b]) q -= tl[b++];
-  const con = (b) => THANH_VAT.map((_, i) => i).filter((i) => THANH_VAT[i].bac === b && !bo.includes(i) && !(THANH_VAT[i].mot && co[i])); let L = con(b); for (let d = 1; !L.length && d < 4; d++) L = [...con(b - d), ...con(b + d)]; return L[(R() * L.length) | 0];
+  const con = (b) => THANH_VAT.map((_, i) => i).filter((i) => THANH_VAT[i].bac === b && !bo.includes(i) && !(THANH_VAT[i].mot && co[i]) && (!vk || !THANH_VAT[i].hop || THANH_VAT[i].hop.some((w) => vk[w]))); let L = con(b); for (let d = 1; !L.length && d < 4; d++) L = [...con(b - d), ...con(b + d)]; return L[(R() * L.length) | 0];
 }

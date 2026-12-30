@@ -28,7 +28,7 @@ const NET_CHIEU = [
   'M12 42L30 8M30 8c10 1 13 9 11 17-3-6-9-8-15-8',
 ];
 /** Tác dụng của thánh vật, mỗi dòng một ý; dòng xấu tô đỏ. */
-export const dong = (i) => el('span.dong', {}, ...dongDo(i).map(([t, tot]) => el('span' + (tot ? '' : '.xau'), {}, t)));
+export const dong = (i, vk) => { const L = vk && THANH_VAT[i].hop?.filter((w) => vk[w]); return el('span.dong', {}, ...dongDo(i).map(([t, tot]) => el('span' + (tot ? '' : '.xau'), {}, t)), L ? el('span.hop' + (L.length ? '' : '.xau'), {}, L.length ? 'Hợp với ' : 'Chưa có vũ khí hợp', ...L.map((w) => el('img', { src: art('v' + w), alt: WEAPONS[w].name, title: WEAPONS[w].name }))) : null); };
 export class Hud {
   constructor(root, sound) {
     this.root = root; this.sound = sound; const bar = () => { const u = el('u'), i = el('i'), b = el('b'); return { box: el('div.thanh', {}, u, i, b), u, i, b }; };
@@ -76,7 +76,7 @@ export class Hud {
   cards(list, pick, doi = null) {
     this.the?.remove(); this.the = null; if (!list) return; const vat = list[0]?.r !== undefined;
     const la = list.map((c, i) => {
-      const nhan = () => { this.sound.play('pick'); pick(i); }; if (vat) { const d = THANH_VAT[c.r]; return el('button.la.tv', { style: { '--m': HIEM_MAU[d.bac] }, onclick: nhan }, el('span.loai', {}, 'Thánh vật'), el('img', { src: art('r' + c.r), alt: '' }), el('b', {}, d.name), dong(c.r), el('em', { style: { color: HIEM_MAU[d.bac] } }, HIEM[d.bac])); }
+      const nhan = () => { this.sound.play('pick'); pick(i); }; if (vat) { const d = THANH_VAT[c.r]; return el('button.la.tv', { style: { '--m': HIEM_MAU[d.bac] }, onclick: nhan }, el('span.loai', {}, 'Thánh vật'), el('img', { src: art('r' + c.r), alt: '' }), el('b', {}, d.name), dong(c.r, this.me?.weapons), el('em', { style: { color: HIEM_MAU[d.bac] } }, HIEM[d.bac])); }
       const w = c.w !== undefined, d = w ? WEAPONS[c.w] : STATS[c.s]; return el('button.la' + (c.ghep || d.leg ? '.leg' : w ? '.vk' : '.tt'), { style: { '--m': w ? d.color : '#8f7fb0' }, onclick: nhan }, el('span.loai', {}, c.ghep || d.leg ? 'Vũ khí huyền thoại' : w ? 'Vũ khí' : 'Thuộc tính'), el('img', { src: art((w ? 'v' : 's') + (w ? c.w : c.s)), alt: '' }), el('b', {}, d.name), el('small', {}, d.desc), this.goiY(c), el('em', {}, c.ghep ? 'Ghép' : c.lv === 1 ? 'Mới' : `Bậc ${ROMAN[c.lv - 1]} → ${ROMAN[c.lv]}`));
     }), ten = vat ? 'Chọn thánh vật' : 'Lên cấp';
     this.the = el('div.the' + (vat ? '.vat' : ''), { role: 'dialog', 'aria-label': ten }, el('h2', {}, ten), vat ? el('p.giai', {}, 'Báu vật trùm để lại. Có tác dụng ngay, giữ hết ván, không chiếm ô vũ khí hay thuộc tính.') : null, el('div.bo', {}, ...la), vat ? null : el('div.nuts', {}, el('button.nut', { onclick: () => { this.sound.play('click'); this.moCongThuc(); } }, 'Công thức ghép'), doi?.con > 0 ? el('button.nut.doi_', { onclick: () => { this.sound.play('click'); doi.goi(); } }, `Đổi thẻ (còn ${doi.con})`) : null)); this.the.style.pointerEvents = 'auto'; this.root.append(this.the);
@@ -87,7 +87,7 @@ export class Hud {
     const me = this.me, mon = c.hang.map((h, i) => {
       const V = h.k === 'do' ? THANH_VAT[h.i] : null, v = h.k === 'mai' ? me?.weapons[h.i] || 1 : 0, het = h.mua || (h.k === 'mau' && c.day), dat = c.hon < h.gia, mua = v && h.mua ? v - 1 : v;
       return el('button.mon' + (h.mua ? '.roi' : dat || het ? '.dat' : ''), { style: { '--m': V ? HIEM_MAU[V.bac] : h.k === 'mau' ? '#e0304a' : WEAPONS[h.i].color }, onclick: () => { if (h.mua) return; this.sound.play(dat || het ? 'khong' : 'mua'); if (!dat && !het) g.mua(i); } },
-        el('img', { src: art(V ? 'r' + h.i : h.k === 'mau' ? 'binhmau' : 'v' + h.i), alt: '' }), el('b', {}, el('span.nhan_' + (V ? '.tv' : h.k === 'mau' ? '.hm' : '.vk'), {}, V ? 'Thánh vật' : h.k === 'mau' ? 'Hồi máu' : 'Vũ khí'), V ? V.name : h.k === 'mau' ? 'Bình Máu' : WEAPONS[h.i].name), V ? dong(h.i) : el('span.dong', {}, el('span', {}, h.k === 'mau' ? 'Hồi 40% máu' : `Nâng bậc ${ROMAN[mua]} → ${ROMAN[mua + 1]}`)), el('em', {}, h.mua ? 'Đã mua' : het ? 'Máu đang đầy' : el('i'), h.mua || het ? null : String(h.gia)));
+        el('img', { src: art(V ? 'r' + h.i : h.k === 'mau' ? 'binhmau' : 'v' + h.i), alt: '' }), el('b', {}, el('span.nhan_' + (V ? '.tv' : h.k === 'mau' ? '.hm' : '.vk'), {}, V ? 'Thánh vật' : h.k === 'mau' ? 'Hồi máu' : 'Vũ khí'), V ? V.name : h.k === 'mau' ? 'Bình Máu' : WEAPONS[h.i].name), V ? dong(h.i, me?.weapons) : el('span.dong', {}, el('span', {}, h.k === 'mau' ? 'Hồi 40% máu' : `Nâng bậc ${ROMAN[mua]} → ${ROMAN[mua + 1]}`)), el('em', {}, h.mua ? 'Đã mua' : het ? 'Máu đang đầy' : el('i'), h.mua || het ? null : String(h.gia)));
     });
     this.hang = el('div.the.cho' + (cu ? '.yen' : ''), { role: 'dialog', 'aria-label': 'Chợ' }, el('div.dau_', {}, el('h2', {}, 'Chợ Vực Thẳm'), el('div.hon', {}, el('i'), el('b', {}, String(c.hon)))), el('div.quay', {}, ...mon), this.doDaCo(me?.rel), el('div.hai', {}, el('button.nut', { disabled: c.hon < c.doi, onclick: () => { this.sound.play('click'); g.doi(); } }, 'Đổi hàng ', el('span.gia', {}, el('i'), String(c.doi))), el('button.nut.chinh', { onclick: () => { this.sound.play('click'); g.xong(); } }, 'Đi tiếp')));
     this.hang.style.pointerEvents = 'auto'; this.root.append(this.hang);

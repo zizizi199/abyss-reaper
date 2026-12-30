@@ -277,3 +277,16 @@ test('bảy loại quái mới: mỗi con ra đúng chiêu của nó', () => {
   { const { g, p, e } = san(E.SONGSINH); g.hurtEnemy(e, 1e6, p, 0, 1, 0); assert.equal(g.enemies.filter((q) => q.alive && q.type === E.DENLONG).length, 2); }
   { const { g, p, e } = san(E.GUONG, 0, 4); e.state = ST.REST; e.dur = 99; const hp = e.hp; g.ten(p, 0, 10, 1, 0, 4); for (let k = 0; k < 12; k++) g.stepWeapons(1 / 30); assert.equal(e.hp, hp, 'bắn trước mặt bị dội'); assert.equal(g.shots.length, 1); e.face = 0; g.ten(p, 0, 10, 1, 0, 4); for (let k = 0; k < 12; k++) g.stepWeapons(1 / 30); assert.ok(e.hp < hp, 'bắn sau lưng thì trúng'); }
 });
+
+test('mọi thuộc tính đánh và thánh vật thêm đạn đều có tác dụng với cả 24 vũ khí', async () => {
+  const { Game } = await import('../src/sim/game.js'), { ST, WEAPONS } = await import('../src/sim/data.js'), T = [0, 1, 5, 3, 2];
+  const do_ = (w, st, m = {}, N = 8, K = 360) => { let S = 0; for (let r = 0; r < N; r++) {
+    const g = new Game({ seed: r * 7 + 3 }); g.addPlayer(0, 'a', 0); g.start(); g.wave = 10; g.obstacles = []; g.nen.clear(); g.enemies = []; const p = g.players.get(0); p.x = p.z = 0; p.weapons = p.weapons.map((_, i) => (i === w ? 3 : 0)); p.H = { ...p.H, power: 1, rate: 0, area: 0 }; p.stats = { ...st }; for (const k in m) p.m[k] += m[k];
+    for (let k = 0; k < K; k++) { while (g.enemies.length < 22) { const a = g.R() * 6.28, d = 3 + g.R() * 5, e = g.spawn(T[(g.R() * 5) | 0], p.x + Math.sin(a) * d, p.z + Math.cos(a) * d); e.state = ST.MOVE; e.hp = e.maxHp = 1e6; e.tuoi = 0; } g.acc = -1e9; g.xp = -1e9; g.pending = 0; g.left = 1e9; p.safe = 0; p.hp = p.maxHp = 1e6; p.nl = 0; g.input(0, { seq: k, mx: Math.sin(k * 0.03) * 0.9, mz: Math.cos(k * 0.03) * 0.9 }); const L = g.enemies.map((e) => [e, e.hp]); g.step(); for (const [e, h] of L) { S += Math.max(0, h - e.hp); if (++e.tuoi > 150) e.alive = false; } g.enemies = g.enemies.filter((e) => e.alive); } } return S; };
+  const hut = []; WEAPONS.forEach((W, w) => { const n = do_(w, {}); for (const [ten, st, m] of [['sát thương', { dmg: 5 }], ['tốc đánh', { rate: 5 }], ['chí mạng', { crit: 5 }], ['tầm đánh', { area: 5 }], ['thêm đạn', {}, { proj: 1 }]]) { let v = do_(w, st, m) / n; if (v < 1.05) v = do_(w, st, m, 40, 600) / do_(w, {}, {}, 40, 600); /* mẫu ngắn còn may rủi: ô nào thấp thì đo lại kỹ hơn */ if (v < 1.03) hut.push(`${W.name} – ${ten}: ${v.toFixed(2)}`); } }); assert.deepEqual(hut, []);
+});
+
+test('thánh vật kén vũ khí chỉ hiện khi đang cầm món hợp', async () => {
+  const { THANH_VAT, bocDo } = await import('../src/sim/thanhvat.js'), vk = (L) => Array.from({ length: 24 }, (_, i) => (L.includes(i) ? 1 : 0)), ra = (L) => { const S = new Set(); for (let i = 0; i < 4000; i++) S.add(bocDo(Math.random, 15, 0, [], 0, [], vk(L))); return S; };
+  const sam = THANH_VAT.findIndex((d) => d.name === 'Ngọc Sấm'), dongHo = THANH_VAT.findIndex((d) => d.name === 'Đồng Hồ Ngược'), a = ra([0]), b = ra([3, 12]); assert.ok(!a.has(sam) && !a.has(dongHo)); assert.ok(b.has(sam) && b.has(dongHo));
+});

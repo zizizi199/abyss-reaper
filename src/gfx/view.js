@@ -11,7 +11,7 @@ import { LinhVat } from './linhvat.js';
 import { QuyVuong } from './quyvuong.js';
 import { Nuoc } from './nuoc.js';
 import { PITCH, RIGHT, TOWARD, YAW, time } from './toon.js';
-import { DANG_SK, E, ENEMIES, EV, HEROES, LUA_XA, MON, ST, VONG_VE, V_TEN, TAM_CHUONG } from '../sim/data.js';
+import { bayNhanh, DANG_SK, E, ENEMIES, EV, HEROES, LUA_XA, MON, ST, VONG_VE, V_TEN, TAM_CHUONG } from '../sim/data.js';
 import { angDiff } from '../sim/physics.js';
 
 const C = (h) => new THREE.Color(h), TAU = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, cl = (t) => Math.min(1, Math.max(0, t)), out = (t) => 1 - (1 - cl(t)) ** 3, sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); };
@@ -111,7 +111,7 @@ export class View {
       case EV.TAKE: { const p = this.drops.get(a); if (p) { p.to = Math.round(b); p.v = 4; } break; }
       case EV.SHOT: this.shots.set(a, { x, z, vx: b, vz: c, kind: Math.round(d), t: 0 }); this.sound.play('shot', d < 0.5 ? 1 : 0.6); break;
       case EV.SHOT_END: { const s = this.shots.get(a); if (s) { this.shots.delete(a); const P = this.pha; if (P && time.value - P.t < 0.2 && Math.hypot(s.x - P.x, s.z - P.z) < P.r) this.phep.voDan(s.x, s.z, MAU_DAN[s.kind] || COL.lava); this.parts.burst(4, { x: s.x, y: 0.9, z: s.z, col: MAU_DAN[s.kind] || COL.lava, size: 0.09, life: 0.3, g: 3 }, 3, 2); } break; }
-      case EV.BOLT: this.bolts.set(a, { x, z, a: b, t: 0, slot: c, kind: d }); this.sound.play(d ? 'shot' : 'bolt', d ? 0.5 : 0.8); break;
+      case EV.BOLT: { const P = S.last?.players?.find((q) => q.slot === c), f = bayNhanh(P?.nhip || 1), A = P?.tam || 1; this.bolts.set(a, { x, z, a: b, t: 0, slot: c, kind: d, f, A, vong: VONG_VE * A / f }); } this.sound.play(d ? 'shot' : 'bolt', d ? 0.5 : 0.8); break;
       case EV.BOLT_END: { this.bolts.delete(a); const m = b === 1 ? COL.blood : b === 4 || b === 7 ? COL.ice : b === 5 ? COL.bolt : COL.void; this.parts.burst(b === 7 ? 2 : 5, { x, y: 1, z, col: m, size: 0.1, life: 0.3, g: 2, stretch: 2 }, 3.4, 2); if (b === 4) { this.phep.them(0.3, (u) => this.phep.cao.put(2, x, 0.95, z, 0.9 * out(u), M.bang, 1, { q: u, w: 0.5, op: 0 })); this.sound.play('bang', 0.35); } else if (!b) this.phep.them(0.28, (u) => this.phep.cao.put(11, x, 1, z, 0.95 * (1 - out(u) * 0.8), M.toi, 1, { q: 0.4 + u * 0.5, w: 3, seed: -1, op: 0.4 })); break; }
       case EV.BURST: this.temp.push({ k: 'shock', x, z, r: b * 0.8, t: 0, life: 0.26, col: COL.void }); break;
       case EV.ZAP: this.phep.set(x, z, b, c, a); if (!a) this.sound.play('zap'); break;
@@ -207,7 +207,7 @@ export class View {
       } else h.luaT = 0, h.luaA = undefined;
       // vòng dưới chân, băng luân
       low.put(F.AURA, p.x, 0.04, p.z, 0.58, SLOTC[p.slot], p.online ? 0.85 : 0.3, { flat: 1, op: 0.3, w: p.down ? Math.max(0.002, pb.revive) : 0 });
-      const bao = pb.weapons[9], v = pb.weapons[1], tam = 1 + (pb.stats[7] || 0) * 0.06 + (pb.rel?.[9] || 0) * 0.14; if ((v || bao) && !p.down) { const n = bao ? 6 + bao : 1 + v, R = (bao ? 2.7 + bao * 0.1 : 2.05 + v * 0.08) * tam, a0 = this.simTime * (bao ? 3.3 : 2.7); this.phep.vanh(h, n, R, a0, !!bao, time.value); } else if (pb.weapons[11] && !h.mat) h.mat = { a: p.face, dich: p.face, mo: 0.2, ban: 0, L: 10, w: 0.5 };
+      const bao = pb.weapons[9], v = pb.weapons[1], tam = pb.tam || 1; if ((v || bao) && !p.down) { const n = (bao ? 6 + bao : 1 + v) + (pb.rel?.[12] || 0), R = (bao ? 2.7 + bao * 0.1 : 2.05 + v * 0.08) * tam, a0 = this.simTime * (bao ? 3.3 : 2.7) * (pb.nhip || 1); this.phep.vanh(h, n, R, a0, !!bao, time.value); } else if (pb.weapons[11] && !h.mat) h.mat = { a: p.face, dich: p.face, mo: 0.2, ban: 0, L: 10, w: 0.5 };
       if (h.khien) { const o = h.khien, co = pb.weapons[18] || pb.weapons[22]; o.quy = !!pb.weapons[22]; o.m = Math.max(0, Math.min(1, o.m + (co && !p.down ? dt * 3 : -dt * 4))); o.gam = Math.max(0, o.gam - dt * 1.8); if (!co && !o.m) h.khien = null; else if (o.quy) this.quy.ve(h, o, time.value, dt, p.face, p.slot); else this.linh.khien(h, o, time.value, dt); }
       if (h.mat) { const m = h.mat; if (!pb.weapons[11]) h.mat = null; else { m.a += angDiff(m.a, m.dich) * Math.min(1, dt * 14); if (m.con > 0) m.con -= dt; if (m.cho > 0) m.cho -= dt; const on = m.con > 0; m.ban = Math.max(0, Math.min(1, m.ban + (on ? dt * 9 : -dt * 5))); m.mo = Math.max(0.12, Math.min(1, m.mo + (on || m.cho > 0 ? dt * 6 : -dt * 2.4))); if (!on && !(m.cho > 0)) m.dich = p.face; if (!p.down) this.phep.mat(h, m, time.value); if (on && (m.keu = (m.keu || 0) - dt) < 0) { m.keu = 0.12; this.sound.play('tia', mine ? 1 : 0.4); } } }
       if (pb.weapons[11] && !p.down) q.put(F.ORB, p.x - RIGHT.x * 0.45, 2.0 + Math.sin(time.value * 2.4) * 0.08, p.z - RIGHT.z * 0.45, 0.26, COL.blood, 0.95, {});
@@ -269,10 +269,10 @@ export class View {
     for (const [id, b] of this.bolts) {
       b.t += dt; if (b.t > 2.6) { this.bolts.delete(id); continue; }
       if (b.kind) { // tên và mảnh bay thẳng; lông quạ bay đi rồi quay về, tính y như luật chơi
-        let v = V_TEN[b.kind]; if (b.kind === 5) { if (b.t < VONG_VE) v *= 1 - b.t / VONG_VE * 0.85; else { const h = this.hero(b.slot); if (h) { b.a = Math.atan2(h.x - b.x, h.z - b.z); v = Math.min(20, 3 + (b.t - VONG_VE) * 34); if (Math.hypot(h.x - b.x, h.z - b.z) < 0.5) { this.bolts.delete(id); continue; } } } }
+        let v = V_TEN[b.kind] * b.f; if (b.kind === 5) { if (b.t < b.vong) v *= 1 - b.t / b.vong * 0.85; else { const h = this.hero(b.slot); if (h) { b.a = Math.atan2(h.x - b.x, h.z - b.z); v = Math.min(20, 3 + (b.t - b.vong) * 34) * b.f; if (Math.hypot(h.x - b.x, h.z - b.z) < 0.5) { this.bolts.delete(id); continue; } } } }
         b.x += Math.sin(b.a) * v * dt; b.z += Math.cos(b.a) * v * dt;
       } else {
-        let t = null, bd = 9; for (const f of this.foes.values()) { const d = Math.hypot(f.x - b.x, f.z - b.z); if (!f.ally && d < bd && f.state !== ST.RISE) { bd = d; t = f; } } if (t) b.a += Math.max(-7 * dt, Math.min(7 * dt, angDiff(b.a, Math.atan2(t.x - b.x, t.z - b.z)))); b.x += Math.sin(b.a) * 9 * dt; b.z += Math.cos(b.a) * 9 * dt; if (Math.random() < dt * 40) this.parts.add({ kind: F.GLOW, x: b.x, y: 1, z: b.z, size: 0.2, life: 0.3, g: 0, col: COL.void });
+        let t = null, bd = 9 * b.A; for (const f of this.foes.values()) { const d = Math.hypot(f.x - b.x, f.z - b.z); if (!f.ally && d < bd && f.state !== ST.RISE) { bd = d; t = f; } } if (t) b.a += Math.max(-7 * dt, Math.min(7 * dt, angDiff(b.a, Math.atan2(t.x - b.x, t.z - b.z)))); b.x += Math.sin(b.a) * 9 * b.f * dt; b.z += Math.cos(b.a) * 9 * b.f * dt; if (Math.random() < dt * 40) this.parts.add({ kind: F.GLOW, x: b.x, y: 1, z: b.z, size: 0.2, life: 0.3, g: 0, col: COL.void });
       }
       this.phep.dan(b, time.value);
     }

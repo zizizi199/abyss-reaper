@@ -96,6 +96,8 @@ export const WEAPONS = [
 export const V_TEN = { 1: 27, 4: 17, 5: 15, 7: 13 };
 /** Lông quạ: bay đi chừng này giây rồi quay về. */
 export const VONG_VE = 0.42;
+/** Đạn bay nhanh theo tốc đánh, có chặn hai đầu. */
+export const bayNhanh = (nhip) => Math.max(0.8, Math.min(1.8, nhip));
 /** Lính xương theo bậc sách: số con tối đa, số giây tồn tại, số giây giữa hai lần gọi. Sống ngắn hơn nhịp gọi nên luôn có lúc vắng xương. Mỗi người không bao giờ quá ba con. */
 export const XUONG = { con: [0, 1, 1, 2, 2, 3], song: [0, 3, 3.5, 4, 4.5, 5], nhip: [6, 5, 4.6, 3.4, 3.1, 2.5], max: 3 };
 export const WEAPON_MAX = 5; // vũ khí thường và huyền thoại đều có 5 bậc
@@ -161,7 +163,7 @@ const DAN = [
   [24, { 11: 4, 10: 3, 5: 3, 24: 1.4, 25: 2 }], [25, { 11: 3, 10: 3, 9: 1.5, 2: 1.5, 5: 2, 22: 1.6, 23: 0.9 }], [27, { 11: 4, 10: 2, 8: 2 }], [28, { 11: 3, 10: 3, 9: 2, 7: 1.2, 6: 2, 21: 1.2, 26: 1.4, 24: 1.2 }], [30, { 11: 3, 10: 1, 5: 4 }],
 ];
 export const dan = (w) => Object.entries(DAN.filter((d) => d[0] <= w).at(-1)[1]).map(([k, v]) => [+k, v]);
-export const hpScale = (w, n) => (1 + (w - 1) * 0.55 + Math.max(0, w - 7) ** 2 * 0.32 + Math.max(0, w - 16) ** 2 * 0.55) * (1 + (n - 1) * 0.55);
+export const hpScale = (w, n) => (1 + (w - 1) * 0.55 + Math.max(0, w - 7) ** 2 * 0.46 + Math.max(0, w - 16) ** 2 * 0.95) * (1 + (n - 1) * 0.55);
 export const dmgScale = (w) => 1 + Math.min(w - 1, 8) * 0.085 + Math.max(0, w - 9) * 0.125 + Math.max(0, w - 18) * 0.17;
 /** Hồn rơi ra đáng giá hơn ở đợt sau, để cuối ván đủ cấp hoàn thành bộ đồ. */
 export const xpScale = (w) => 1 + Math.max(0, w - 4) * 0.045;
