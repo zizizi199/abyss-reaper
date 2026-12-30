@@ -13,7 +13,7 @@ export function encodeSnap(g, events) {
   u8(g.phase); u8(g.wave); u16(Math.max(0, Math.round((g.phase === 2 || g.phase === 6 ? g.wait : g.left) * 10))); u16(g.level); u8(Math.min(255, g.xp / xpNeed(g.level) * 255)); u16(g.kills);
   u8(g.players.size);
   for (const p of g.players.values()) {
-    u8(p.slot); u8((p.down ? 1 : 0) | (p.safe > 0 ? 2 : 0) | (p.online ? 4 : 0) | (p.cards ? 8 : 0) | (p.chieu ? 16 : 0)); u8(Math.floor((p.nl || 0) * 255));
+    u8(p.slot); u8((p.down ? 1 : 0) | (p.safe > 0 ? 2 : 0) | (p.online ? 4 : 0) | (p.cards ? 8 : 0) | (p.chieu ? 16 : 0) | (p.daCuu ? 32 : 0)); u8(Math.floor((p.nl || 0) * 255));
     mm(p.x); mm(p.z); mm(p.vx); mm(p.vz); u8(ang(p.face)); u8(Math.min(255, Math.round(p.speed * 25)));
     u16(p.hp); u16(p.maxHp); u16(p.ack); u8(Math.min(255, p.revive * 255));
     u8(p.hero); u16(Math.min(65535, p.hon)); u16(Math.min(65535, p.xu)); u8(p.doi || 0); u8(g.trangThai(p)); u8(Math.min(255, Math.round(g.nhipTay(p) * 50))); u8(Math.min(255, Math.round(g.tam(p) * 100))); for (const L of [p.weapons, STATS.map((x) => p.stats[x.id] || 0), p.rel.map((v) => Math.min(15, v))]) for (let i = 0; i < L.length; i += 2) u8(L[i] | (L[i + 1] || 0) << 4); // bậc vũ khí và thuộc tính, nửa byte mỗi món
@@ -37,7 +37,7 @@ export function decodeSnap(ab) {
   const s = { tick: (o += 4, d.getUint32(o - 4, true)), time: (o += 4, d.getFloat32(o - 4, true)), phase: u8(), wave: u8(), left: u16() / 10, level: u16(), xp: u8() / 255, kills: u16(), players: [], enemies: [], events: [] };
   for (let n = u8(); n--;) {
     const p = { slot: u8() }, f = u8();
-    p.down = !!(f & 1); p.safe = !!(f & 2); p.online = !!(f & 4); p.choosing = !!(f & 8); p.dangChieu = !!(f & 16); p.nl = u8() / 255;
+    p.down = !!(f & 1); p.safe = !!(f & 2); p.online = !!(f & 4); p.choosing = !!(f & 8); p.dangChieu = !!(f & 16); p.daCuu = !!(f & 32); p.nl = u8() / 255;
     p.x = mm(); p.z = mm(); p.vx = mm(); p.vz = mm(); p.face = rad(); p.speed = u8() / 25;
     p.hp = u16(); p.maxHp = u16(); p.ack = u16(); p.revive = u8() / 255;
     p.hero = u8(); p.hon = u16(); p.xu = u16(); p.doi = u8(); p.tt = u8(); p.nhip = u8() / 50; p.tam = u8() / 100; [p.weapons, p.stats, p.rel] = [WEAPONS.length, STATS.length, THANH_VAT.length].map((n) => { const L = []; for (let i = 0; i < n; i += 2) { const v = u8(); L.push(v & 15, v >> 4); } L.length = n; return L; });

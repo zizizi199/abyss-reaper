@@ -22,11 +22,11 @@ export const ENEMIES = [
   { name: 'Táng Chủ Vạn Mộ', hp: 4200, speed: 2.5, dmg: 24, r: 1.0, mass: 60, xp: 45, boss: true, phu: true },
   { name: 'Ác Thần Thâm Uyên', hp: 36000, speed: 2.4, dmg: 31, r: 1.1, mass: 60, xp: 70, boss: true, phu: true },
   { name: 'Hắc Ảnh Vô Diện', hp: 210000, speed: 3.6, dmg: 42, r: 0.6, mass: 60, xp: 100, boss: true, phu: true, xa: 4.5 },
-  { name: 'Ngục Chủ Hỏa Luyện', hp: 900000, speed: 2.6, dmg: 58, r: 1.15, mass: 60, xp: 140, boss: true, phu: true },
+  { name: 'Ngục Chủ Hỏa Luyện', hp: 900000, speed: 2.6, dmg: 72, r: 1.15, mass: 60, xp: 140, boss: true, phu: true },
   { name: 'Nữ Hoàng Huyết Nguyệt', hp: 76000, speed: 2.7, dmg: 36, r: 0.9, mass: 60, xp: 90, boss: true, xa: 5.5 },
-  { name: 'Thánh Ca Tử Vong', hp: 460000, speed: 1.9, dmg: 50, r: 1.2, mass: 60, xp: 120, boss: true, xa: 4 },
-  { name: 'Chúa Tể Vực Thẳm', hp: 860000, speed: 2.6, dmg: 64, r: 1.2, mass: 60, xp: 0, boss: true, sau: 19 },
-  { name: 'Ma Thần Vực Thẳm', hp: 860000, speed: 3.4, dmg: 68, r: 1.0, mass: 60, xp: 0, boss: true },
+  { name: 'Thánh Ca Tử Vong', hp: 460000, speed: 1.9, dmg: 62, r: 1.2, mass: 60, xp: 120, boss: true, xa: 4 },
+  { name: 'Chúa Tể Vực Thẳm', hp: 860000, speed: 2.6, dmg: 80, r: 1.2, mass: 60, xp: 0, boss: true, sau: 19 },
+  { name: 'Ma Thần Vực Thẳm', hp: 860000, speed: 3.4, dmg: 85, r: 1.0, mass: 60, xp: 0, boss: true },
   // quái không mang dáng người. bay: đi theo bầy mấy con; phan: dội tên và cầu bay tới từ trước mặt; tach: chết thì tách ra hai con khác
   { name: 'Chuột Dịch Hạch', kieu: 'cao', hp: 13, speed: 4.2, dmg: 7, r: 0.32, mass: 0.6, xp: 0.5, range: 1.3, wind: 0.3, hit: 0.2, rest: 0.35, cd: 1, bay: 6 },
   { name: 'Nhện Khâu Xác', kieu: 'luoi', hp: 58, speed: 3, dmg: 13, r: 0.5, mass: 1.6, xp: 2, range: 7.5, wind: 0.7, hit: 0.2, rest: 0.6, cd: 3.4 },
@@ -49,7 +49,7 @@ export const CH = { quaiMau: 1, quaiDon: 1, quaiChay: 1, ra: 1, dong: 1, trumMau
 export const NHANH = Array.from({ length: 24 }, () => 1);
 /** Bảng cân bằng, mỗi vũ khí ba số: sức ở bậc I, sức ở bậc V (các bậc giữa nội suy), và hệ số tập trung (nhân thêm khi quanh người còn ít quái).
  * Do máy dò bằng tools/can-bang.mjs để các vũ khí cùng loại mạnh ngang nhau. Đổi công thức hay thêm vũ khí thì chạy lại, đừng sửa tay. */
-export const SUC = [[0.53, 0.44, 1.37], [4.53, 3.56, 0.44], [4.91, 1.94, 0.4], [2.28, 2.09, 0.99], [0.85, 0.4, 0.94], [0.29, 0.45, 2.83], [0.76, 0.92, 0.87], [0.9, 0.83, 1.45], [0.48, 0.48, 3.2], [0.92, 0.91, 2.25], [0.69, 0.92, 2.7], [0.91, 0.85, 1.54], [0.45, 0.64, 3.2], [2.09, 1.43, 0.44], [0.76, 0.93, 0.6], [0.63, 1.02, 1.42], [0.57, 0.46, 2.3], [0.61, 0.64, 1.2], [0.81, 1.99, 0.54], [0.75, 0.84, 2.2], [1.62, 1.6, 0.7], [0.7, 0.49, 1.42], [0.96, 1.16, 3.03], [0.41, 0.6, 3.09]];
+export const SUC = [[0.53, 0.37, 1.32], [4.34, 2.76, 0.48], [4.59, 1.21, 0.46], [2.17, 1.24, 1.11], [0.84, 0.27, 0.94], [0.32, 0.4, 2.22], [0.82, 0.65, 0.73], [0.83, 0.61, 1.72], [0.54, 0.38, 2.71], [0.84, 0.54, 3.2], [0.72, 0.58, 2.82], [1.14, 0.7, 1.4], [0.45, 0.61, 3.2], [2.11, 1.46, 0.41], [0.92, 0.85, 0.4], [0.62, 0.98, 1.42], [0.72, 0.44, 1.97], [0.73, 0.54, 0.9], [0.86, 2.25, 0.46], [0.75, 0.66, 2.16], [1.73, 1.78, 0.59], [0.75, 0.52, 1.21], [1.11, 0.95, 2.42], [0.47, 0.67, 2.59]];
 /** p.it: 1 khi quanh người chỉ còn một con, 0 khi từ 20 con trở lên. */
 export const suc = (i, lv, p) => (SUC[i][0] + (SUC[i][1] - SUC[i][0]) * (Math.max(1, lv) - 1) / 4) * SUC[i][2] ** (p?.it || 0);
 export const tocVk = (lv, leg) => (leg ? TOC_VK.leg + TOC_VK.legThem * (lv - 1) : TOC_VK.dau + TOC_VK.them * (Math.max(1, lv) - 1));
@@ -73,34 +73,34 @@ export const SK = { NONE: 0, NEN: 1, CHUONG: 2, LUA: 3, GIAM: 4, QUAT: 5, XOAY: 
 export const DANG_SK = ['', 'nen', 'nang', 'ran', 'nhay', 'phep', 'ran', 'giang', 'giang', 'nang', 'nen', 'lan', 'giang', 'nen', 'giang', 'ran', 'phep', 'ran'];
 
 export const WEAPONS = [
-  { name: 'Kiếm Tro', desc: 'Chém phía trước, nhát thứ ba rộng hơn và đốt cháy quái', color: '#ff8a3d' },
-  { name: 'Băng Luân', desc: 'Vòng băng xoay quanh người, làm chậm rồi đóng băng quái', color: '#9fe3ff' },
-  { name: 'Cầu Hư Không', desc: 'Bắn cầu bóng tối tự tìm mục tiêu, bậc cao nảy thêm nhiều con', color: '#a06bff' },
-  { name: 'Trượng Dẫn Sét', desc: 'Phóng tia sét lan từ con này sang con khác', color: '#ffe45a' },
-  { name: 'Nỏ Máu', desc: 'Bắn mũi tên xuyên thấu, nhắm vào con nhiều máu nhất', color: '#e0304a' },
-  { name: 'Búa Hành Lễ', desc: 'Giáng búa xuống nơi đông quái nhất, gây choáng', color: '#ffe9a8' },
-  { name: 'Kinh Gọi Hồn', desc: 'Triệu hồi lính xương, hết thời gian thì phát nổ', color: '#d9d2c0' },
-  { name: 'Lưỡi Hái Linh Hồn', desc: 'Quét một vòng, kéo quái lại gần và kết liễu con yếu máu', color: '#7dffb0' },
+  { name: 'Kiếm Tro', desc: 'Chém phía trước, nhát thứ ba rộng hơn và đốt cháy quái', v5: 'Nhát thứ ba phóng kiếm khí lửa bay xa', color: '#ff8a3d' },
+  { name: 'Băng Luân', desc: 'Vòng băng xoay quanh người, làm chậm rồi đóng băng quái', v5: 'Vành băng định kỳ bung rộng gấp rưỡi', color: '#9fe3ff' },
+  { name: 'Cầu Hư Không', desc: 'Bắn cầu bóng tối tự tìm mục tiêu, bậc cao nảy thêm nhiều con', v5: 'Cầu nổ thành hố đen kéo quái lại', color: '#a06bff' },
+  { name: 'Trượng Dẫn Sét', desc: 'Phóng tia sét lan từ con này sang con khác', v5: 'Con cuối chuỗi bị sét trời giáng và choáng', color: '#ffe45a' },
+  { name: 'Nỏ Máu', desc: 'Bắn mũi tên xuyên thấu, nhắm vào con nhiều máu nhất', v5: 'Mũi cuối mỗi loạt là đại tiễn, luôn chí mạng', color: '#e0304a' },
+  { name: 'Búa Hành Lễ', desc: 'Giáng búa xuống nơi đông quái nhất, gây choáng', v5: 'Dư chấn lan thêm một vòng rộng', color: '#ffe9a8' },
+  { name: 'Kinh Gọi Hồn', desc: 'Triệu hồi lính xương, hết thời gian thì phát nổ', v5: 'Lính xương chém trọn vòng, hết giờ nổ to gấp rưỡi', color: '#d9d2c0' },
+  { name: 'Lưỡi Hái Linh Hồn', desc: 'Quét một vòng, kéo quái lại gần và kết liễu con yếu máu', v5: 'Nhát thứ ba quét rộng gấp rưỡi, kết liễu mạnh hơn', color: '#7dffb0' },
   // huyền thoại: chỉ có khi ghép hai vũ khí bậc cao nhất (a, b) và đang có thuộc tính tương ứng (can)
-  { name: 'Đại Kiếm Phán Quyết', desc: 'Chém trọn một vòng, cứ hai nhát lại gọi thánh kiếm giáng xuống', color: '#ffc95c', leg: true, a: 0, b: 5, can: 'dmg' },
-  { name: 'Bão Từ Băng Giá', desc: 'Vành băng mang sét, định kỳ đóng băng mọi quái xung quanh', color: '#c8f4ff', leg: true, a: 1, b: 3, can: 'rate' },
-  { name: 'Đạo Quân Tử Thần', desc: 'Gọi Tử Thần lao vào đám đông, kết liễu những con yếu máu', color: '#b98cff', leg: true, a: 7, b: 6, can: 'hp' },
-  { name: 'Mắt Vực Thẳm', desc: 'Phóng tia huỷ diệt xuyên qua mọi quái trên đường', color: '#ff4a76', leg: true, a: 2, b: 15, can: 'crit' },
-  { name: 'Bình Hỏa Ngục', desc: 'Ném bình lửa, tạo vũng cháy thiêu đốt quái bên trong', color: '#ff5a1f' },
-  { name: 'Cung Sương Giá', desc: 'Bắn tên băng làm chậm, trúng đích thì vỡ thành nhiều mảnh', color: '#bfefff' },
-  { name: 'Lông Quạ Gọi Sét', desc: 'Phóng lông quạ bay đi rồi quay về, gây sát thương cả hai lượt', color: '#e6d64a' },
-  { name: 'Gai Máu', desc: 'Gai nhọn đâm lên thành hàng, ghim chân quái', color: '#c81a44' },
-  { name: 'Thiên Thạch Băng Hỏa', desc: 'Gọi thiên thạch lửa và băng rơi xuống đầu quái', color: '#ff9ad5', leg: true, a: 12, b: 13, can: 'area' },
-  { name: 'Bầy Quạ Huyết Lôi', desc: 'Thả bầy quạ đuổi theo quái, cắn xé và giật sét', color: '#ff6a8a', leg: true, a: 4, b: 14, can: 'speed' },
-  { name: 'Khiên Thánh', desc: 'Khiên bay quanh húc quái, định kỳ dựng lớp chắn vài giây, đỡ trọn một đòn', color: '#4fb8ff' },
-  { name: 'Trống Da Quỷ', desc: 'Nện trống đẩy lùi quái xung quanh, nhịp thứ ba mạnh nhất và gây choáng', color: '#ff7d6a' },
-  { name: 'Sương Ôn Dịch', desc: 'Quái nhiễm bệnh mất máu dần, chết thì lây sang con bên cạnh', color: '#b4e04a' },
-  { name: 'Đầu Lâu Cười', desc: 'Ném đầu lâu nảy từ con này sang con khác, càng nảy nổ càng to', color: '#7dffb0' },
-  { name: "Susano'o Giáng Thế", desc: 'Chiến thần samurai chém quái bằng trường đao, đỡ đòn thay bạn', color: '#8f7bff', leg: true, a: 18, b: 19, can: 'armor' },
-  { name: 'Cốt Long Ôn Dịch', desc: 'Gọi rồng xương lượn xuyên đám đông, gieo dịch bệnh khắp nơi', color: '#9dff6a', leg: true, a: 20, b: 21, can: 'xp' },
+  { name: 'Đại Kiếm Phán Quyết', desc: 'Chém trọn một vòng, cứ hai nhát lại gọi thánh kiếm giáng xuống', v5: 'Thánh kiếm toả bốn luồng kiếm khí', color: '#ffc95c', leg: true, a: 0, b: 5, can: 'dmg' },
+  { name: 'Bão Từ Băng Giá', desc: 'Vành băng mang sét, định kỳ đóng băng mọi quái xung quanh', v5: 'Sét giáng xuống những con vừa bị đóng băng', color: '#c8f4ff', leg: true, a: 1, b: 3, can: 'rate' },
+  { name: 'Đạo Quân Tử Thần', desc: 'Gọi Tử Thần lao vào đám đông, kết liễu những con yếu máu', v5: 'Quét thêm nhát thứ hai rộng hơn', color: '#b98cff', leg: true, a: 7, b: 6, can: 'hp' },
+  { name: 'Mắt Vực Thẳm', desc: 'Phóng tia huỷ diệt xuyên qua mọi quái trên đường', v5: 'Tia tắt thì con ngươi nổ tung ở đích', color: '#ff4a76', leg: true, a: 2, b: 15, can: 'crit' },
+  { name: 'Bình Hỏa Ngục', desc: 'Ném bình lửa, tạo vũng cháy thiêu đốt quái bên trong', v5: 'Vũng lửa khi tàn sẽ phun trào', color: '#ff5a1f' },
+  { name: 'Cung Sương Giá', desc: 'Bắn tên băng làm chậm, trúng đích thì vỡ thành nhiều mảnh', v5: 'Trúng đích là đóng băng, mảnh văng mọi phía', color: '#bfefff' },
+  { name: 'Lông Quạ Gọi Sét', desc: 'Phóng lông quạ bay đi rồi quay về, gây sát thương cả hai lượt', v5: 'Lông quay về gọi sét đánh theo', color: '#e6d64a' },
+  { name: 'Gai Máu', desc: 'Gai nhọn đâm lên thành hàng, ghim chân quái', v5: 'Cuối hàng nở một đoá gai khổng lồ', color: '#c81a44' },
+  { name: 'Thiên Thạch Băng Hỏa', desc: 'Gọi thiên thạch lửa và băng rơi xuống đầu quái', v5: 'Mỗi loạt kèm một thiên thạch khổng lồ', color: '#ff9ad5', leg: true, a: 12, b: 13, can: 'area' },
+  { name: 'Bầy Quạ Huyết Lôi', desc: 'Thả bầy quạ đuổi theo quái, cắn xé và giật sét', v5: 'Bầy quạ tan thành mưa lông máu', color: '#ff6a8a', leg: true, a: 4, b: 14, can: 'speed' },
+  { name: 'Khiên Thánh', desc: 'Khiên bay quanh húc quái, định kỳ dựng lớp chắn vài giây, đỡ trọn một đòn', v5: 'Lớp chắn tắt hay vỡ đều nổ sóng thánh', color: '#4fb8ff' },
+  { name: 'Trống Da Quỷ', desc: 'Nện trống đẩy lùi quái xung quanh, nhịp thứ ba mạnh nhất và gây choáng', v5: 'Nhịp thứ ba dội thêm hai vòng sóng', color: '#ff7d6a' },
+  { name: 'Sương Ôn Dịch', desc: 'Quái nhiễm bệnh mất máu dần, chết thì lây sang con bên cạnh', v5: 'Quái chết vì nhiễm bệnh thì nổ độc', color: '#b4e04a' },
+  { name: 'Đầu Lâu Cười', desc: 'Ném đầu lâu nảy từ con này sang con khác, càng nảy nổ càng to', v5: 'Cú nảy cuối tách thành ba đầu lâu nhỏ', color: '#7dffb0' },
+  { name: "Susano'o Giáng Thế", desc: 'Chiến thần samurai chém quái bằng trường đao, đỡ đòn thay bạn', v5: 'Cứ ba đao bồi một nhát chữ thập', color: '#8f7bff', leg: true, a: 18, b: 19, can: 'armor' },
+  { name: 'Cốt Long Ôn Dịch', desc: 'Gọi rồng xương lượn xuyên đám đông, gieo dịch bệnh khắp nơi', v5: 'Rồng tan thì long châu nổ, gieo dịch cả vùng', color: '#9dff6a', leg: true, a: 20, b: 21, can: 'xp' },
 ];
-/** Tên và mảnh bay thẳng: tốc độ theo loại (1 nỏ, 4 tên băng, 5 lông quạ, 7 mảnh băng). Hình và luật dùng chung. */
-export const V_TEN = { 1: 27, 4: 17, 5: 15, 7: 13 };
+/** Tên và mảnh bay thẳng: tốc độ theo loại (1 nỏ, 4 tên băng, 5 lông quạ, 7 mảnh băng, 8 kiếm khí lửa, 9 đại tiễn máu, 10 lông máu). Hình và luật dùng chung. */
+export const V_TEN = { 1: 27, 4: 17, 5: 15, 7: 13, 8: 16, 9: 30, 10: 17 };
 /** Lông quạ: bay đi chừng này giây rồi quay về. */
 export const VONG_VE = 0.42;
 /** Đạn bay nhanh theo tốc đánh, có chặn hai đầu. */
@@ -189,5 +189,5 @@ export const CHIEU = [
 export const EV = {
   SWING: 1, HURT_E: 2, KILL: 3, HURT_P: 4, DROP: 6, TAKE: 7, SHOT: 8, SHOT_END: 9, RING: 10, WARN: 11, BOLT: 12, ZAP: 13,
   LEVEL: 14, WAVE: 15, DOWN: 16, REVIVE: 17, SLAM: 18, BOSS: 19, CLEAR: 20, BOLT_END: 21, BLOCK: 22, HEAL: 23, LINE: 24, CAST: 25, CALL: 27, KHE: 28, BURST: 29, FUSE: 30, ZONE: 31, SPIKE: 32, METEOR: 33,
-  CHIEU: 34, CHIEU_NO: 35, DAU: 36, TEN_MAU: 37, TIA: 38, HO: 39, AN: 40, LO: 41, KEO: 42, HOA: 43, KHU: 44, RUONG: 45, RUONG_MO: 46, CONG: 47, QUA: 48, DO: 49, HON: 50, PHAN: 51, NEN: 52, MON: 53, ROI: 54, DONG: 55, GAT: 56, MAT: 57, BAYQUA: 58, CHAY: 59, BANG: 60, TRIEU: 61, DENTAT: 62, KHIEN: 63, TRONG: 64, BENH: 65, DAULAU: 66, DAM: 67, RONG: 68, XAC: 69,
+  CHIEU: 34, CHIEU_NO: 35, DAU: 36, TEN_MAU: 37, TIA: 38, HO: 39, AN: 40, LO: 41, KEO: 42, HOA: 43, KHU: 44, RUONG: 45, RUONG_MO: 46, CONG: 47, QUA: 48, DO: 49, HON: 50, PHAN: 51, NEN: 52, MON: 53, ROI: 54, DONG: 55, GAT: 56, MAT: 57, BAYQUA: 58, CHAY: 59, BANG: 60, TRIEU: 61, DENTAT: 62, KHIEN: 63, TRONG: 64, BENH: 65, DAULAU: 66, DAM: 67, RONG: 68, XAC: 69, V5: 70,
 };

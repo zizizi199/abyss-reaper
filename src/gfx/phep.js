@@ -283,10 +283,161 @@ export class Phep {
   dan(b, T) {
     const f = (len) => ({ flat: 1, rot: b.a, len, op: 0.5 });
     if (b.kind === 1) { this.cao.put(K.TIA, b.x - Math.sin(b.a) * 0.9, 0.95, b.z - Math.cos(b.a) * 0.9, 0.2, M.mau, 1, { ...f(6), q: 0.85, op: 0.35 }); this.cao.put(K.GAI, b.x + Math.sin(b.a) * 0.3, 0.96, b.z + Math.cos(b.a) * 0.3, 0.16, M.trang, 1, f(2.4)); }
+    else if (b.kind === 8) { // Kiếm Tro bậc V: kiếm khí lửa bay xa
+      this.cao.put(K.CHEM, b.x, 0.92, b.z, 1.55, M.than, 1, { flat: 1, rot: b.a, w: 1.55, q: 0.36, op: 0.35, seed: 1.3 });
+      this.cao.put(K.CHEM, b.x, 1.02, b.z, 1.25, M.lua, 1, { flat: 1, rot: b.a, w: 1.4, q: 0.34, op: 0.2, seed: 2.1 });
+      this.dat(K.XOAY, b.x, b.z, 1.05, M.lua, 0.55, { q: 0.4, w: 2, seed: 1, op: 0 });
+      if (Math.random() < 0.55) this.parts.add({ x: b.x + (Math.random() - 0.5) * 1.1, y: 0.85, z: b.z + (Math.random() - 0.5) * 1.1, vy: 1.4, g: -0.5, life: 0.35, size: 0.1, col: M.lua, stretch: 2 });
+    } else if (b.kind === 9) { // Nỏ Máu bậc V: đại tiễn luôn chí mạng
+      this.cao.put(K.TIA, b.x - Math.sin(b.a) * 1.35, 0.96, b.z - Math.cos(b.a) * 1.35, 0.42, M.mau, 1, { ...f(7.2), q: 0.95, op: 0.4 });
+      this.cao.put(K.TIA, b.x - Math.sin(b.a) * 1.0, 1.02, b.z - Math.cos(b.a) * 1.0, 0.18, M.thanh, 1, { ...f(6.2), q: 0.95, op: 0.1 });
+      this.cao.put(K.GAI, b.x + Math.sin(b.a) * 0.45, 0.98, b.z + Math.cos(b.a) * 0.45, 0.32, M.mau, 1, { ...f(3.2), op: 0.95 });
+      if (Math.random() < 0.65) this.parts.add({ x: b.x, y: 0.96, z: b.z, vy: 0.6, g: 3, life: 0.32, size: 0.11, col: M.mau, stretch: 2.6 });
+    } else if (b.kind === 10) { // Bầy Quạ Huyết Lôi bậc V: lông máu bay toả ra
+      this.cao.put(K.LONG, b.x, 0.95, b.z, 0.44, M.mau, 1, { flat: 1, rot: b.a, len: 1.7, op: 1 });
+      this.cao.put(K.TIA, b.x - Math.sin(b.a) * 0.55, 0.93, b.z - Math.cos(b.a) * 0.55, 0.14, M.mau, 0.85, { ...f(4.2), q: 0.75, op: 0.2 });
+    }
     else if (b.kind === 4) { this.cao.put(K.TINH, b.x, 0.95, b.z, 0.17, M.bang, 1, { ...f(3), op: 0.9, seed: 1 }); this.cao.put(K.TIA, b.x - Math.sin(b.a) * 0.8, 0.94, b.z - Math.cos(b.a) * 0.8, 0.2, M.bang, 0.7, { ...f(3.6), q: 0.6, op: 0.1 }); }
     else if (b.kind === 7) this.cao.put(K.TINH, b.x, 0.9, b.z, 0.13, M.bang, 1, { ...f(2.2), op: 0.9, seed: b.a });
     else if (b.kind === 5) { this.cao.put(K.LONG, b.x, 0.95, b.z, 0.46, M.set, 1, { flat: 1, rot: b.t * 19 + b.a, len: 1.5, op: 1 }); this.cao.put(K.CHEM, b.x, 0.94, b.z, 0.85, M.set, 0.9, { flat: 1, rot: b.t * 19 + b.a, w: 1.7, q: 0.4, op: 0.05, seed: -1 }); }
     else { this.cao.put(K.SONG, b.x, 1, b.z, 0.62, M.toi, 0.9, { q: 0.05, w: 0.5, seed: T * 0.4, op: 0.2 }); this.cao.put(K.XOAY, b.x, 1, b.z, 0.72, M.toi, 1, { q: 0.4, w: 2, seed: 1, op: 0.85 }); this.dat(K.XOAY, b.x, b.z, 0.7, M.toi, 0.4, { q: 0.4, w: 2, seed: 1, op: 0 }); } void T;
+  }
+
+  /** Hiệu ứng riêng khi vũ khí lên bậc V. loai: mã vũ khí 0–23 (và 60 cho nổ xương bậc V). */
+  v5(loai, x, z, b, c = 0) {
+    const s = Math.abs(x * 3.1 + z * 1.9 + loai) % 7;
+    if (loai === 1) { // Băng Luân: vành băng bung rộng
+      this.them(0.55, (u) => { this.dat(K.SONG, x, z, b * (0.6 + 0.55 * ra(u)), M.bang, 1, { q: u, w: 0.32, seed: s }); this.cao.put(K.SONG, x, 0.9, z, b * (0.55 + 0.55 * ra(u)), M.trang, 0.6 * (1 - u), { flat: 1, q: u, w: 0.16, seed: s + 1, op: 0 }); });
+      this.tan(12, { kind: F.SHARD, x, y: 0.9, z, col: M.bang, size: 0.1, life: 0.5, g: 3, op: 0.8, spin: 7 }, b * 1.6, 2); this.tieng?.('bang', 0.55);
+    } else if (loai === 2) { // Cầu Hư Không: hố đen mini kéo quái
+      const dai = c || 1.35;
+      this.them(dai, (u, t) => {
+        const m = Math.min(1, t * 6, (dai - t) * 4);
+        this.dat(K.XOAY, x, z, b * 1.05 * m, M.toi, 0.95 * m, { q: 0.4, w: 3, seed: 1, op: 0.85 });
+        this.dat(K.SONG, x, z, b * (1 - ((t * 1.6) % 1)) + 0.15, M.tim, 0.85 * m, { q: 0.2, w: 0.24, seed: s, op: 0.1 });
+        this.cao.put(K.XOAY, x, 0.85, z, 0.68 * m, M.toi, m, { q: 0.4, w: 2, seed: -1, op: 1 });
+        if (Math.random() < 0.45) { const a = Math.random() * TAU; this.parts.add({ x: x + Math.sin(a) * b, y: 0.5, z: z + Math.cos(a) * b, vx: -Math.sin(a) * b * 2.2, vz: -Math.cos(a) * b * 2.2, g: 0, life: 0.35, size: 0.1, col: M.tim, stretch: 2 }); }
+      });
+    } else if (loai === 3) { // Trượng Dẫn Sét: sét trời giáng
+      this.them(0.32, (u) => { this.dung(K.SET, x, 0, z, 0.72, 9.5, M.set, 1, { q: u, seed: s, op: 0.3 }); this.dung(K.COT, x, 0, z, 0.55 * (1 - u * 0.5), 6.5, M.trang, 0.85 * (1 - u), { q: u, op: 0 }); this.dat(K.SONG, x, z, b * (0.35 + 0.85 * ra(u)), M.set, 1, { q: u, w: 0.42, seed: s }); });
+      this.tan(12, { x, y: 0.6, z, col: M.set, size: 0.1, life: 0.45, g: 7, stretch: 2.8 }, b * 2.4, 5); this.tieng?.('zap', 1); this.rung?.(0.22);
+    } else if (loai === 4) { // Nỏ Máu: đại tiễn chí mạng nổ chéo
+      this.them(0.3, (u) => { for (const g of [-0.6, 0.6]) this.cao.put(K.TIA, x, 1, z, 0.24 * (1 - u * 0.5), g > 0 ? M.mau : M.thanh, 1 - u, { flat: 1, rot: b + g, len: 7.5 * (0.5 + 0.5 * ra(u)), q: 0.9, op: 0.25, seed: s }); this.dat(K.SONG, x, z, 1.3 * ra(u), M.mau, 1, { q: u, w: 0.36, seed: s }); });
+      this.tan(12, { x, y: 0.9, z, col: M.mau, size: 0.11, life: 0.42, g: 8, stretch: 2.6 }, 4.5, 4); this.tieng?.('gai', 0.65);
+    } else if (loai === 5) { // Búa Hành Lễ: dư chấn vòng rộng
+      this.them(0.5, (u) => { this.dat(K.SONG, x, z, b * (0.45 + 0.65 * ra(u)), M.thanh, 1, { q: u, w: 0.36, seed: s }); this.dat(K.SONG, x, z, b * (0.3 + 0.72 * ra(u)), M.trang, 0.7, { q: u, w: 0.18, seed: s + 2 }); });
+      this.them(1.2, (u) => this.dat(K.NUT, x, z, b * 0.92, M.thanh, 0.9, { q: u, seed: s, op: 0.9 }));
+      this.tan(10, { kind: F.SHARD, x, y: 0.2, z, col: DA, size: 0.13, life: 0.65, g: 14, op: 1, spin: 8 }, b * 1.8, 5); this.tieng?.('slam', 0.55); this.rung?.(0.24);
+    } else if (loai === 6) { // Kinh Gọi Hồn: lính xương chém trọn vòng 360°
+      this.them(0.3, (u) => { this.cao.put(K.CHEM, x, 0.75, z, b * (0.95 + 0.15 * u), M.hon, 0.95, { flat: 1, rot: s, w: 3.1, q: u, op: 0.3, seed: 1.4 }); this.cao.put(K.CHEM, x, 0.9, z, b * 0.72, XUONG_VO, 0.7, { flat: 1, rot: s + 1.2, w: 3.1, q: u, op: 0.15, seed: -1.4 }); });
+    } else if (loai === 60) { // Kinh Gọi Hồn: nổ xương to gấp rưỡi
+      this.them(0.48, (u) => { this.dat(K.SONG, x, z, b * (0.35 + 0.85 * ra(u)), M.hon, 1, { q: u, w: 0.45, seed: s }); this.dat(K.SONG, x, z, b * (0.2 + 0.65 * ra(u)), XUONG_VO, 0.8, { q: u, w: 0.2, seed: s + 1 }); });
+      this.tan(10, { kind: F.SHARD, x, y: 0.6, z, col: XG, size: 0.14, life: 0.8, g: 13, op: 1, spin: 9 }, b * 1.8, 5.5); this.tieng?.('sap', 0.4);
+    } else if (loai === 7) { // Lưỡi Hái Linh Hồn: nhát thứ ba rộng gấp rưỡi
+      this.them(0.46, (u) => { this.cao.put(K.CHEM, x, 0.75, z, b * (0.95 + 0.14 * u), M.hon, 1, { flat: 1, rot: c, w: 3.1, q: u, op: 0.3, seed: 1.8 }); this.cao.put(K.CHEM, x, 1.08, z, b * 0.82, M.trang, 0.75, { flat: 1, rot: c + 1.1, w: 3.1, q: u, op: 0.1, seed: -2.1 }); this.dat(K.AN, x, z, b * 0.9, M.hon, 0.75 * (1 - u), { q: 0.6, w: 5, seed: s, op: 0.1 }); });
+      this.tan(16, { x, y: 0.6, z, col: M.hon, size: 0.12, life: 0.6, g: -1.5, stretch: 2.2 }, b * 1.8, 3); this.tieng?.('hai', 0.95); this.rung?.(0.24);
+    } else if (loai === 8) { // Đại Kiếm Phán Quyết (Huyền thoại): bốn luồng kiếm khí
+      for (let q = 0; q < 4; q++) {
+        const a = c + q * Math.PI / 2, sx = Math.sin(a), sz = Math.cos(a);
+        this.them(0.48, (u) => {
+          const d = b * (0.18 + 0.82 * ra(u)), cx = x + sx * d * 0.5, cz = z + sz * d * 0.5;
+          this.thap.put(K.TIA, cx, 0.08, cz, 0.55 * (1 - u * 0.4), M.thanh, 1 - u * 0.5, { flat: 1, rot: a, len: d / 1.0, q: 0.95 * (1 - u * 0.3), op: 0.25, seed: q });
+          this.cao.put(K.CHEM, x + sx * d, 0.95, z + sz * d, 1.45, q % 2 ? M.trang : M.thanh, 1 - u * 0.35, { flat: 1, rot: a, w: 1.5, q: 0.34, op: 0.25, seed: q + 1 });
+        });
+        for (let j = 1; j <= 3; j++) this.parts.add({ x: x + sx * b * j * 0.28, y: 0.6, z: z + sz * b * j * 0.28, vx: sx * 5, vz: sz * 5, vy: 2.2, g: 3, life: 0.55, size: 0.11, col: M.thanh, stretch: 2.4 });
+      }
+      this.tieng?.('chemto', 1); this.rung?.(0.45);
+    } else if (loai === 9) { // Bão Từ Băng Giá (Huyền thoại): sét băng giáng xuống con vừa đóng băng
+      this.them(0.36, (u) => { this.dung(K.SET, x, 0, z, 0.78, 9.5, M.dien, 1, { q: u, seed: s, op: 0.3 }); this.dung(K.COT, x, 0, z, 0.65 * (1 - u * 0.4), 6.2, M.bang, 0.9 * (1 - u), { q: u, op: 0 }); this.dat(K.SONG, x, z, b * (0.4 + 0.95 * ra(u)), M.bang, 1, { q: u, w: 0.45, seed: s }); });
+      this.tan(10, { kind: F.SHARD, x, y: 0.7, z, col: M.bang, size: 0.11, life: 0.55, g: 10, op: 0.9, spin: 9 }, b * 2.2, 4.5); this.tieng?.('zap', 0.75); this.rung?.(0.2);
+    } else if (loai === 10) { // Đạo Quân Tử Thần (Huyền thoại): quét thêm nhát thứ hai rộng hơn
+      this.them(0.54, (u) => {
+        this.cao.put(K.CHEM, x, 0.72, z, b * (0.94 + 0.16 * u), M.hon, 1, { flat: 1, rot: c, w: 3.1, q: u, op: 0.35, seed: -2.2 });
+        this.cao.put(K.CHEM, x, 1.12, z, b * (0.8 + 0.2 * u), M.tim, 0.9, { flat: 1, rot: c - 1.3, w: 3.1, q: u, op: 0.2, seed: 2.5 });
+        this.cao.put(K.CHEM, x, 1.48, z, b * (0.9 + 0.25 * u), M.trang, 0.6, { flat: 1, rot: c + 0.8, w: 3.1, q: u, op: 0, seed: -1.7 });
+        this.dat(K.XOAY, x, z, b * (1.05 - 0.25 * u), M.hon, 0.85 * (1 - u), { q: 0.4, w: 5, seed: 1, op: 0.35 });
+        this.dat(K.SONG, x, z, b * (0.4 + 0.75 * ra(u)), M.tim, 0.95, { q: u, w: 0.35, seed: s });
+      });
+      this.tan(24, { x, y: 0.7, z, col: M.hon, size: 0.13, life: 0.85, g: -2, stretch: 1.8 }, b * 1.9, 3); this.tieng?.('hai', 1); this.rung?.(0.45);
+    } else if (loai === 11) { // Mắt Vực Thẳm (Huyền thoại): con ngươi hiện rồi nổ tung ở đích
+      this.them(0.24, (u) => { const k = ra(u); this.cao.put(K.MAT, x, 1.15 + u * 0.25, z, b * (0.38 + 0.34 * k), M.mau, 1, { q: 0.5 + 0.5 * k, seed: 0, op: 0.95 }); this.dat(K.AN, x, z, b * (0.5 + 0.5 * k), M.mau, 0.9, { q: 0.6, w: 6, seed: s, op: 0.15 }); });
+      this.them(0.55, (u) => { this.cao.put(K.NO, x, 1.1, z, b * (0.85 + 0.35 * ra(u)), M.mau, 1, { q: u, seed: s, op: 0.45 }); this.dat(K.SONG, x, z, b * (0.35 + 1.05 * ra(u)), M.tim, 1, { q: u, w: 0.45, seed: s }); this.dat(K.SONG, x, z, b * (0.2 + 0.8 * ra(u)), M.trang, 0.8, { q: u, w: 0.2, seed: s + 1 }); this.dung(K.COT, x, 0, z, b * 0.48 * (1 - u * 0.4), 3.2, M.mau, 1, { q: u, op: 0 }); }, 0.2, () => { this.cham(x, z, b, M.mau, { nut: 1.1, manh: 1.5 }); this.tan(26, { x, y: 1, z, col: M.tim, size: 0.12, life: 0.75, g: 3, stretch: 2.6 }, b * 2.8, 5); this.tieng?.('slam', 0.9); this.rung?.(0.55); });
+    } else if (loai === 12) { // Bình Hỏa Ngục: vũng lửa tàn thì phun trào
+      this.them(0.58, (u) => { this.dung(K.COT, x, 0, z, b * 0.48 * (1 - u * 0.35), 3.2, M.lua, 1, { q: u, op: 0 }); this.cao.put(K.NO, x, 0.9 + u * 0.5, z, b * 0.95, M.than, 1, { q: u, seed: s, op: 0.8 }); this.dat(K.SONG, x, z, b * (0.3 + 0.9 * ra(u)), M.lua, 1, { q: u, w: 0.42, seed: s }); });
+      for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + s; this.them(0.5, (u) => this.dung(K.LUA, x + Math.sin(a) * b * 0.65, 0, z + Math.cos(a) * b * 0.65, 0.5 * (1 - u * 0.4), 2.1, M.lua, 1, { q: u, seed: i }), 0.03 * (i % 3)); }
+      this.tan(18, { x, y: 0.5, z, col: M.lua, size: 0.11, life: 0.7, g: 6, stretch: 2.4 }, b * 2.2, 6.5); this.tieng?.('lua', 1); this.rung?.(0.28);
+    } else if (loai === 13) { // Cung Sương Giá: vỡ băng văng mọi phía
+      this.them(0.45, (u) => { this.dat(K.SONG, x, z, b * (0.3 + 0.9 * ra(u)), M.bang, 1, { q: u, w: 0.38, seed: s }); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + s; this.dung(K.TINH, x + Math.sin(a) * b * 0.55 * ra(u * 2), 0, z + Math.cos(a) * b * 0.55 * ra(u * 2), 0.28 * (1 - u * 0.4), 1.7, M.bang, 1 - u * 0.3, { q: Math.max(0, u - 0.5) * 2, seed: i, op: 0.7 }); } });
+      this.tan(12, { kind: F.SHARD, x, y: 0.8, z, col: M.bang, size: 0.12, life: 0.55, g: 10, op: 0.9, spin: 9 }, 4.5, 4); this.tieng?.('bang', 0.7);
+    } else if (loai === 14) { // Lông Quạ Gọi Sét: lông quay về gọi sét đánh theo
+      this.set(x, z, b, c, 0, M.set, 0.5);
+      this.them(0.25, (u) => this.dung(K.SET, b, 0, c, 0.55, 8.5, M.set, 1, { q: u, seed: s, op: 0.25 }));
+      this.tieng?.('zap', 0.65);
+    } else if (loai === 15) { // Gai Máu: đoá gai khổng lồ cuối hàng
+      this.them(0.85, (u) => {
+        const k = ra(u * 5.5) * (1 - sm((u - 0.62) / 0.38));
+        this.dung(K.GAI, x, -0.05, z, b * 0.44, 2.6 * k + 0.02, M.mau, 1, { op: 1, seed: s });
+        for (let i = 0; i < 8; i++) { const a = s + i / 8 * TAU, d = b * 0.55; this.dung(K.GAI, x + Math.sin(a) * d, -0.05, z + Math.cos(a) * d, b * 0.28, 1.95 * k + 0.02, M.mau, 1, { op: 1, rot: Math.sin(a) * 0.48, seed: s + i }); }
+        this.dat(K.NUT, x, z, b * 1.08, M.mau, 1 - u * 0.5, { q: 0.1 + u * 0.7, seed: s, op: 0.9 });
+      });
+      this.them(0.42, (u) => this.dat(K.SONG, x, z, b * (0.4 + 0.85 * ra(u)), M.mau, 1, { q: u, w: 0.35, seed: s }));
+      this.tan(16, { x, y: 0.4, z, col: M.mau, size: 0.12, life: 0.6, g: 12, op: 0.9, stretch: 1.8 }, b * 2.2, 6); this.tieng?.('gai', 0.95); this.rung?.(0.28);
+    } else if (loai === 16) { // Thiên Thạch Băng Hỏa (Huyền thoại): thiên thạch khổng lồ song nguyên tố
+      const cho = c || 0.72;
+      this.hinh?.roiThach(x, z, b * 1.08, cho, false); this.hinh?.roiThach(x + 0.25, z - 0.25, b * 0.88, cho + 0.03, true);
+      this.them(cho, (u) => { this.dat(K.AN, x, z, b, M.lua, 0.95, { q: Math.min(0.62, u), w: 6, seed: s }); this.dat(K.AN, x, z, b * 0.72, M.bang, 0.9, { q: Math.min(0.62, u), w: 4, seed: s + 2 }); });
+      this.them(0.7, (u) => {
+        this.cao.put(K.NO, x, 1 + u * 0.6, z, b * 1.15, M.lua, 1, { q: u, seed: s, op: 0.85 });
+        this.dat(K.SONG, x, z, b * (0.35 + 1.1 * ra(u)), M.bang, 1, { q: u, w: 0.42, seed: s + 1 });
+        this.dat(K.SONG, x, z, b * (0.2 + 0.9 * ra(u)), M.lua, 0.95, { q: u, w: 0.3, seed: s + 2 });
+        this.dung(K.COT, x, 0, z, b * 0.52 * (1 - u * 0.4), 3.6, M.trang, 0.85 * (1 - u), { q: u, op: 0 });
+      }, cho, () => { this.cham(x, z, b * 1.15, M.lua, { nut: 1.25, manh: 2.2 }); this.tan(24, { kind: F.SHARD, x, y: 0.6, z, col: M.bang, size: 0.14, life: 0.85, g: 12, op: 0.9, spin: 9 }, b * 2.2, 6); this.rung?.(0.78); this.tieng?.('slam', 1); });
+    } else if (loai === 17) { // Bầy Quạ Huyết Lôi (Huyền thoại): tan thành mưa lông máu
+      this.them(0.65, (u) => {
+        this.dat(K.SONG, x, z, b * (0.3 + 1.1 * ra(u)), M.mau, 1, { q: u, w: 0.4, seed: s });
+        this.cao.put(K.NO, x, 1, z, b * 0.72, M.mau, 0.9 * (1 - u * 0.4), { q: u, seed: s, op: 0.3 });
+        for (let i = 0; i < 12; i++) { const a = s + i / 12 * TAU + u * 0.8, d = b * (0.25 + 1.15 * ra(u)), y = 1.6 * (1 - u * 0.65) + 0.3 * Math.sin(i * 2); this.cao.put(K.LONG, x + Math.sin(a) * d, y, z + Math.cos(a) * d, 0.48, M.mau, 1 - u * 0.5, { flat: 1, rot: a + u * 5, len: 1.6, op: 1 }); }
+      });
+      for (let i = 0; i < 4; i++) { const a = s + i / 4 * TAU; this.set(x, z, x + Math.sin(a) * b * 0.95, z + Math.cos(a) * b * 0.95, i, M.mau, 0.5); }
+      this.tieng?.('qua_', 1); this.rung?.(0.4);
+    } else if (loai === 18) { // Khiên Thánh: nổ sóng thánh khi tắt hoặc vỡ
+      this.them(0.55, (u) => {
+        this.dat(K.AN, x, z, b * 0.92, M.oan, 0.9 * (1 - u), { q: 0.6, w: 6, seed: s, op: 0.15 });
+        this.dat(K.SONG, x, z, b * (0.25 + 0.95 * ra(u)), M.oan, 1, { q: u, w: 0.42, seed: s });
+        this.dat(K.SONG, x, z, b * (0.15 + 0.82 * ra(u)), M.trang, 0.85, { q: u, w: 0.2, seed: s + 1 });
+        this.cao.put(K.SONG, x, 0.85, z, b * (0.2 + 0.85 * ra(u)), M.oan, 0.7 * (1 - u), { flat: 1, q: u, w: 0.18, seed: s + 2, op: 0 });
+      });
+      this.tan(16, { kind: F.SHARD, x, y: 0.9, z, col: M.oan, size: 0.12, life: 0.65, g: 8, op: 0.95, spin: 9 }, b * 2, 4.5); this.tieng?.('khien', 0.95); this.rung?.(0.32);
+    } else if (loai === 19) { // Trống Da Quỷ: dội thêm hai vòng sóng
+      this.them(0.48, (u) => { this.dat(K.SONG, x, z, b * (0.25 + 0.95 * ra(u)), M.trong, 1, { q: u, w: 0.36, seed: s + c }); this.dat(K.SONG, x, z, b * (0.18 + 0.8 * ra(u)), M.trang, 0.75, { q: u, w: 0.18, seed: s + c + 2 }); this.cao.put(K.SONG, x, 0.65, z, b * (0.2 + 0.85 * ra(u)), M.trong, 0.55 * (1 - u), { flat: 1, q: u, w: 0.15, seed: c, op: 0 }); });
+      this.tan(12, { kind: F.PUFF, x, y: 0.15, z, col: BUI, size: 0.25, grow: 0.65, life: 0.55, g: 0, drag: 3.2, op: 1, alpha: 0.7 }, b * 1.9, 1); this.tieng?.('trong', 0.8); this.rung?.(0.22);
+    } else if (loai === 20) { // Sương Ôn Dịch: nổ độc khi quái chết vì bệnh
+      this.them(0.75, (u) => { this.dat(K.SUONG, x, z, b * (0.45 + 0.75 * ra(u)), M.doc, 1 - u * u, { q: u * 0.65, seed: s, op: 0.85 }); this.cao.put(K.NO, x, 0.75, z, b * 0.72, M.doc, 1 - u * 0.3, { q: u, seed: s + 1, op: 0.45 }); this.dat(K.SONG, x, z, b * (0.25 + 0.85 * ra(u)), M.lucdiep, 0.85, { q: u, w: 0.32, seed: s }); });
+      this.tan(14, { x, y: 0.6, z, col: M.doc, size: 0.11, life: 0.6, g: 5, stretch: 1.8 }, b * 2, 4); this.tieng?.('benh', 0.75);
+    } else if (loai === 21) { // Đầu Lâu Cười: vỡ tách ra ba đầu lâu nhỏ
+      this.them(0.45, (u) => { this.dat(K.SONG, x, z, b * (0.3 + 0.9 * ra(u)), M.hon, 1, { q: u, w: 0.36, seed: s }); this.cao.put(K.NO, x, 0.75, z, b * 0.65, M.hon, 0.9, { q: u, seed: s, op: 0.35 }); });
+      this.tan(12, { kind: F.SHARD, x, y: 0.6, z, col: XG, size: 0.11, life: 0.6, g: 12, op: 1, spin: 9 }, b * 2.2, 5); this.tieng?.('cuoi', 0.95);
+    } else if (loai === 22) { // Susano'o Giáng Thế (Huyền thoại): nhát chữ thập
+      for (const a of [c, c + Math.PI / 2]) {
+        this.them(0.55, (u) => {
+          const w = 0.75 * (1 - u * 0.35);
+          this.thap.put(K.TIA, x, 0.08, z, w, M.quy, 1 - u * 0.35, { flat: 1, rot: a, len: b * 2 / Math.max(0.2, w) * 0.6, q: 0.95 * (1 - u * 0.3), op: 0.35, seed: a });
+          this.cao.put(K.TIA, x, 0.95, z, w * 0.72, M.lua, 1 - u * 0.3, { flat: 1, rot: a, len: b * 2 / Math.max(0.2, w * 0.72) * 0.58, q: 0.95, op: 0.15, seed: a + 1 });
+          this.cao.put(K.CHEM, x, 1.05, z, b * (0.9 + 0.18 * u), M.quy, 1 - u * 0.25, { flat: 1, rot: a, w: 1.5, q: u, op: 0.3, seed: a > c ? -2 : 2 });
+        });
+      }
+      this.cham(x, z, b * 0.9, M.quy, { nut: 1.15, manh: 1.8 }); this.tan(28, { x, y: 0.8, z, col: M.lua, size: 0.12, life: 0.75, g: 6, stretch: 2.8 }, b * 2.4, 5.5); this.tieng?.('sap', 1); this.rung?.(0.68);
+    } else if (loai === 23) { // Cốt Long Ôn Dịch (Huyền thoại): long châu nổ, gieo dịch cả vùng
+      this.them(0.75, (u) => {
+        this.cao.put(K.NO, x, 1.15, z, b * (0.65 + 0.45 * ra(u)), M.doc, 1, { q: u, seed: s, op: 0.45 });
+        this.dat(K.AN, x, z, b * 0.96, M.lucdiep, 1 - u * 0.4, { q: 0.6, w: 6, seed: s, op: 0.2 });
+        this.dat(K.SONG, x, z, b * (0.3 + 1.05 * ra(u)), M.doc, 1, { q: u, w: 0.45, seed: s });
+        this.dat(K.SONG, x, z, b * (0.2 + 0.85 * ra(u)), M.trang, 0.8, { q: u, w: 0.2, seed: s + 2 });
+        this.dat(K.SUONG, x, z, b * (0.55 + 0.6 * ra(u)), M.lucdiep, 0.9 * (1 - u * u), { q: u * 0.6, seed: s + 1, op: 0.8 });
+        this.dung(K.COT, x, 0, z, b * 0.48 * (1 - u * 0.4), 3.4, M.doc, 1, { q: u, op: 0 });
+      });
+      this.cham(x, z, b, M.doc, { nut: 1.1, manh: 1.6 }); this.tan(26, { x, y: 1, z, col: M.doc, size: 0.13, life: 0.85, g: 3, stretch: 2.2 }, b * 2.5, 5.5); this.tieng?.('rong', 1); this.rung?.(0.62);
+    }
   }
 }
 const DA = mau('#8a80ac'), BUI = mau('#6f6890'), DEN = mau('#1a0f22'), XG = mau('#d8ccb4'), TO_ = mau('#cbbcff');

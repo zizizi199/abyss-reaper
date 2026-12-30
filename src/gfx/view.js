@@ -113,7 +113,7 @@ export class View {
       case EV.SHOT: this.shots.set(a, { x, z, vx: b, vz: c, kind: Math.round(d), t: 0 }); this.sound.play('shot', d < 0.5 ? 1 : 0.6); break;
       case EV.SHOT_END: { const s = this.shots.get(a); if (s) { this.shots.delete(a); const P = this.pha; if (P && time.value - P.t < 0.2 && Math.hypot(s.x - P.x, s.z - P.z) < P.r) this.phep.voDan(s.x, s.z, MAU_DAN[s.kind] || COL.lava); this.parts.burst(4, { x: s.x, y: 0.9, z: s.z, col: MAU_DAN[s.kind] || COL.lava, size: 0.09, life: 0.3, g: 3 }, 3, 2); } break; }
       case EV.BOLT: { const P = S.last?.players?.find((q) => q.slot === c), f = bayNhanh(P?.nhip || 1), A = P?.tam || 1; this.bolts.set(a, { x, z, a: b, t: 0, slot: c, kind: d, f, A, vong: VONG_VE * A / f }); } this.sound.play(d ? 'shot' : 'bolt', d ? 0.5 : 0.8); break;
-      case EV.BOLT_END: { this.bolts.delete(a); const m = b === 1 ? COL.blood : b === 4 || b === 7 ? COL.ice : b === 5 ? COL.bolt : COL.void; this.parts.burst(b === 7 ? 2 : 5, { x, y: 1, z, col: m, size: 0.1, life: 0.3, g: 2, stretch: 2 }, 3.4, 2); if (b === 4) { this.phep.them(0.3, (u) => this.phep.cao.put(2, x, 0.95, z, 0.9 * out(u), M.bang, 1, { q: u, w: 0.5, op: 0 })); this.sound.play('bang', 0.35); } else if (!b) this.phep.them(0.28, (u) => this.phep.cao.put(11, x, 1, z, 0.95 * (1 - out(u) * 0.8), M.toi, 1, { q: 0.4 + u * 0.5, w: 3, seed: -1, op: 0.4 })); break; }
+      case EV.BOLT_END: { this.bolts.delete(a); const m = b === 1 || b === 9 || b === 10 ? COL.blood : b === 8 ? COL.fire : b === 4 || b === 7 ? COL.ice : b === 5 ? COL.bolt : COL.void; this.parts.burst(b === 7 ? 2 : 5, { x, y: 1, z, col: m, size: 0.1, life: 0.3, g: 2, stretch: 2 }, 3.4, 2); if (b === 4) { this.phep.them(0.3, (u) => this.phep.cao.put(2, x, 0.95, z, 0.9 * out(u), M.bang, 1, { q: u, w: 0.5, op: 0 })); this.sound.play('bang', 0.35); } else if (!b) this.phep.them(0.28, (u) => this.phep.cao.put(11, x, 1, z, 0.95 * (1 - out(u) * 0.8), M.toi, 1, { q: 0.4 + u * 0.5, w: 3, seed: -1, op: 0.4 })); break; }
       case EV.BURST: this.temp.push({ k: 'shock', x, z, r: b * 0.8, t: 0, life: 0.26, col: COL.void }); break;
       case EV.ZAP: this.phep.set(x, z, b, c, a); if (!a) this.sound.play('zap'); break;
       case EV.RING: if (a === 9999) { this.sound.play('organ', 1); break; } this.temp.push({ k: 'ring', x, z, r: 1, v: b, max: c, g: d, t: 0, life: (c - 1) / b }); this.sound.play('bell'); this.shake = Math.max(this.shake, 0.3); break;
@@ -144,6 +144,11 @@ export class View {
       case EV.QUA: this.sound.play('qua'); if (this.cong) this.cong.qua = 0; this.temp.push({ k: 'shock', x, z, r: 3.4, t: 0, life: 0.6, col: this.cong ? this.do.cong(this.cong.khu).userData.mau : COL.void }); this.onQua?.(); break;
       case EV.DO: this.temp.push({ k: 'pillar', slot: a, t: 0, life: 0.8, col: COL.gold }); this.parts.burst(12, { x, y: 1.4, z, col: COL.gold, size: 0.09, life: 0.6, g: 4 }, 2.4, 3); this.sound.play('take', 1); if (a === S.slot) this.onDo?.(Math.round(b)); break;
       case EV.XAC: this.phep.noXac(x, z, b); break;
+      case EV.V5: {
+        if (a === 1) { const h = this.hero(Math.round(c)); if (h) { h.vanhBung = b; h.vanhMax = b; } this.phep.v5(1, x, z, 3.6); }
+        else this.phep.v5(a, x, z, b, c);
+        break;
+      }
       case EV.PHAN: { const f = this.foes.get(a); if (f) f.flash = 0.6; this.temp.push({ k: 'star', x, z, y: 1.05, t: 0, life: 0.22, size: 0.95 }); this.parts.burst(8, { x, y: 1.05, z, col: COL.ice, size: 0.09, life: 0.4, g: 3, stretch: 2.4 }, 5, 3); this.sound.play('zap', 0.5); break; }
       case EV.HON: this.num.add(x, 2.3, z, '+' + Math.round(b), COL.soul, 0.24); this.parts.burst(10, { x, y: 1, z, col: COL.soul, size: 0.1, life: 0.6, g: 2 }, 2.6, 3); this.sound.play('take', 1); break;
       case EV.LEVEL: this.sound.play('level'); for (const h of this.heroes.values()) this.temp.push({ k: 'pillar', slot: h.slot, t: 0, life: 0.9 }); break;
@@ -196,7 +201,7 @@ export class View {
     for (const pb of b.players) {
       const pa = a.players.find((p) => p.slot === pb.slot) || pb, mine = pb.slot === S.slot, p = mine && S.me ? { ...pb, ...S.self() } : { ...pb, x: mix(pa.x, pb.x, k), z: mix(pa.z, pb.z, k), vx: mix(pa.vx, pb.vx, k), vz: mix(pa.vz, pb.vz, k) }; seen.add(pb.slot);
       const ten = (HEROES[pb.hero] || HEROES[0]).id, l = this.loai[ten]; l.net(false); let h = this.heroes.get(pb.slot); if (!h || h.ten !== ten) this.heroes.set(pb.slot, h = { slot: pb.slot, ten, roi: l.tao(), yaw: p.face, aim: p.face, flash: 0, dust: 0, den: new Float32Array(5) });
-      Object.assign(h, { x: p.x, z: p.z, vx: p.vx, vz: p.vz, hp: p.hp, maxHp: p.maxHp, tt: pb.tt }); const sp = Math.hypot(p.vx, p.vz), run = sp > 0.7 && !p.down; h.flash = Math.max(0, h.flash - dt * 6);
+      Object.assign(h, { x: p.x, z: p.z, vx: p.vx, vz: p.vz, hp: p.hp, maxHp: p.maxHp, tt: pb.tt, down: p.down, daCuu: pb.daCuu, online: p.online }); const sp = Math.hypot(p.vx, p.vz), run = sp > 0.7 && !p.down; h.flash = Math.max(0, h.flash - dt * 6);
       dienNguoi(h, p, l, dt, time.value); const blink = p.safe && !p.down ? 0.8 + 0.2 * Math.sin(time.value * 40) : 1; const o = h.o ||= {}; Object.assign(o, { sang: 1.1 * (p.online ? blink : 0.5), r: 1, g: 0.35, b: 0.3, chop: h.flash * 0.75, vien: 0x160f20, den: this.soi(p.x, p.z, h.den) }); if (h.tt || h.ttM) this.phep.trangThai(h, pb.tt, o, dt, time.value); l.dat(h.roi, o); this.luoi(h, l, dt);
       if (run) { h.dust -= dt; if (h.dust <= 0) { h.dust = 0.19; this.parts.add({ kind: F.PUFF, x: p.x, y: 0.06, z: p.z, vx: -p.vx * 0.12, vz: -p.vz * 0.12, vy: 0.35, g: -0.2, size: 0.08, grow: 0.28, life: 0.4, col: COL.dust, op: 1, alpha: 0.5 }); } }
       if (h.lua > 0) { // luồng lửa rồng: lõi sáng dài, lửa cuộn toả rộng dần ra xa
@@ -206,9 +211,12 @@ export class View {
         for (let i = 1; i <= 4; i++) { const d = L * (0.3 + i * 0.17), f = Math.floor(time.value * 11 + i * 0.4), b = ((f * 7 + i * 5) % 9) / 9 - 0.5; ph.dung(14, p.x + sx * d + sz * b * d * 0.6, 0.25, p.z + sz * d - sx * b * d * 0.6, 0.3 + d * 0.035, 1.6, M.lua, 0.85 * k, { seed: f * 1.3 + i, q: 0.1 }); } for (let i = 1; i <= 3; i++) low.put(F.GLOW, p.x + sx * L * i / 3.2, 0.05, p.z + sz * L * i / 3.2, 1 + L * i * 0.13, COL.lava, 0.6 * k, { flat: 1, op: 0 });
         h.tiengLua = (h.tiengLua || 0) - dt; if (h.tiengLua < 0) { h.tiengLua = 0.16; this.sound.play('lua', mine ? 1 : 0.4); }
       } else h.luaT = 0, h.luaA = undefined;
-      // vòng dưới chân, băng luân
-      low.put(F.AURA, p.x, 0.04, p.z, 0.58, SLOTC[p.slot], p.online ? 0.85 : 0.3, { flat: 1, op: 0.3, w: p.down ? Math.max(0.002, pb.revive) : 0 });
-      const bao = pb.weapons[9], v = pb.weapons[1], tam = pb.tam || 1; if ((v || bao) && !p.down) { const n = (bao ? 6 + bao : 1 + v) + (pb.rel?.[12] || 0), R = (bao ? 2.7 + bao * 0.1 : 2.05 + v * 0.08) * tam, a0 = this.simTime * (bao ? 3.3 : 2.7) * (pb.nhip || 1); if (bao) this.linh2.bao(h, n, R, a0, time.value); else this.phep.vanh(h, n, R, a0, time.value); } 
+      // vòng dưới chân, vòng cứu đồng đội, băng luân
+      low.put(F.AURA, p.x, 0.04, p.z, 0.58, SLOTC[p.slot], p.online ? (p.down && pb.daCuu ? 0.35 : 0.85) : 0.3, { flat: 1, op: 0.3, w: p.down && !pb.daCuu ? Math.max(0.002, pb.revive) : 0 });
+      if (p.down && !pb.daCuu && p.online) low.put(F.RING, p.x, 0.055, p.z, 1.7, COL.heal, 0.55 + 0.25 * Math.sin(time.value * 5), { flat: 1, w: 0.09, op: 0.3 });
+      if (h.vanhBung > 0) h.vanhBung = Math.max(0, h.vanhBung - dt);
+      const bao = pb.weapons[9], v = pb.weapons[1], tam = pb.tam || 1, bung = v >= 5 && !bao && h.vanhBung > 0 ? 1 + 0.5 * Math.sin((1 - h.vanhBung / (h.vanhMax || 1.8)) * Math.PI) : 1;
+      if ((v || bao) && !p.down) { const n = (bao ? 6 + bao : 1 + v) + (pb.rel?.[12] || 0), R = (bao ? 2.7 + bao * 0.1 : 2.05 + v * 0.08) * tam * bung, a0 = this.simTime * (bao ? 3.3 : 2.7) * (pb.nhip || 1); if (bao) this.linh2.bao(h, n, R, a0, time.value); else this.phep.vanh(h, n, R, a0, time.value); }
       if (h.khien) { const o = h.khien, co = pb.weapons[18] || pb.weapons[22]; o.quy = !!pb.weapons[22]; o.m = Math.max(0, Math.min(1, o.m + (co && !p.down ? dt * 3 : -dt * 4))); o.gam = Math.max(0, o.gam - dt * 1.8); if (!co && !o.m) h.khien = null; else if (o.quy) this.quy.ve(h, o, time.value, dt, p.face, p.slot); else this.linh.khien(h, o, time.value, dt); }
       if (pb.weapons[11]) { const m = h.mat ||= { a: p.face, mo: 0, gam: 0, T: [] }; if (!p.down) this.linh.mat(h, m, p.face, time.value, dt); if (m.T.some((t) => t?.con > 0) && (m.keu = (m.keu || 0) - dt) < 0) { m.keu = 0.12; this.sound.play('tia', mine ? 1 : 0.4); } } else h.mat = null;
       if (pb.weapons[2] && !p.down) q.put(F.ORB, p.x - RIGHT.x * 0.45, 1.95 + Math.sin(time.value * 2.4) * 0.08, p.z - RIGHT.z * 0.45, 0.17, COL.void, 0.9, {});
@@ -269,7 +277,13 @@ export class View {
       p.t += dt; if (p.to !== undefined) { const h = this.hero(p.to); if (!h) { this.drops.delete(id); continue; } p.v += 60 * dt; const dx = h.x - p.x, dz = h.z - p.z, l = Math.hypot(dx, dz), s = p.v * dt + 0.02; if (l < s + 0.3) { this.drops.delete(id); this.sound.play('take', p.to === S.slot ? 1 : 0.3); continue; } p.x += dx / l * s; p.z += dz / l * s; }
       const hop = Math.min(1, p.t / 0.4), y = 0.32 + Math.sin(hop * Math.PI) * 0.8 + Math.sin(this.simTime * 4 + p.seed) * 0.05; low.put(F.GLOW, p.x, 0.03, p.z, 0.2, COL.dark, 0.7, { flat: 1 }); if (p.kind > 1) { const m = MAU_MON[p.kind], g = this.layMon(p.kind, nm++), nh = 0.12 * Math.sin(this.simTime * 3.4 + p.seed); g.position.set(p.x, y + 0.3 + nh, p.z); g.scale.setScalar(0.58); low.put(F.GLOW, p.x, 0.04, p.z, 0.6, m, 0.6, { flat: 1, op: 0 }); q.put(F.GLOW, p.x, y + 0.3 + nh, p.z, 0.52, m, 0.55, { op: 0 }); if (Math.random() < dt * 6) this.parts.add({ kind: F.STAR, x: p.x + (Math.random() - 0.5) * 0.5, y: 0.4 + Math.random() * 0.5, z: p.z + (Math.random() - 0.5) * 0.5, vy: 0.7, g: 0, life: 0.5, size: 0.08, col: m }); continue; } q.put(p.kind ? F.HEART : F.GEM, p.x, y, p.z, p.kind ? 0.24 : 0.23, p.kind ? COL.blood : COL.soul, 1, { seed: p.seed });
     }
-    for (const [id, s] of this.shots) { s.t += dt; s.x += s.vx * dt; s.z += s.vz * dt; if (s.t > 5.5) { this.shots.delete(id); continue; } const c = MAU_DAN[s.kind] || COL.lava; low.put(F.GLOW, s.x, 0.04, s.z, 0.55, c, 0.5, { flat: 1, op: 0 }); q.put(F.ORB, s.x, 0.9, s.z, 0.42, c, 1); if (Math.random() < dt * 14) this.parts.add({ x: s.x, y: 0.9, z: s.z, size: 0.1, life: 0.3, g: 0, col: c }); }
+    for (const [id, s] of this.shots) {
+      s.t += dt; s.x += s.vx * dt; s.z += s.vz * dt; if (s.t > 5.5) { this.shots.delete(id); continue; }
+      let trung = false; for (const h of this.heroes.values()) if (!h.down && Math.hypot(h.x - s.x, h.z - s.z) < 0.58) { trung = true; break; }
+      const c = MAU_DAN[s.kind] || COL.lava;
+      if (trung) { this.shots.delete(id); this.parts.burst(4, { x: s.x, y: 0.9, z: s.z, col: c, size: 0.09, life: 0.3, g: 3 }, 3, 2); continue; }
+      low.put(F.GLOW, s.x, 0.04, s.z, 0.55, c, 0.5, { flat: 1, op: 0 }); q.put(F.ORB, s.x, 0.9, s.z, 0.42, c, 1); if (Math.random() < dt * 14) this.parts.add({ x: s.x, y: 0.9, z: s.z, size: 0.1, life: 0.3, g: 0, col: c });
+    }
     for (const [id, b] of this.bolts) {
       b.t += dt; if (b.t > 2.6) { this.bolts.delete(id); continue; }
       if (b.kind) { // tên và mảnh bay thẳng; lông quạ bay đi rồi quay về, tính y như luật chơi
@@ -316,6 +330,7 @@ export class View {
       if (mo > 0.5) dich = c;
     }
     if (dich && me && !me.down) { const dx = dich.x - me.x, dz = dich.z - me.z, d = Math.hypot(dx, dz); if (d > 2.6) { const a = Math.atan2(dx, dz), n = 1.15 + 0.12 * Math.sin(T * 6), m = c ? this.do.cong(c.khu).userData.mau : COL.gold; low.put(F.MUI, me.x + Math.sin(a) * n, 0.07, me.z + Math.cos(a) * n, 0.42, m, 1, { flat: 1, rot: a, op: 0.6 }); } }
+    if (me && !me.down) for (const h of this.heroes.values()) if (h.slot !== S.slot && h.down && !h.daCuu && h.online) { const dx = h.x - me.x, dz = h.z - me.z, d = Math.hypot(dx, dz); if (d > 1.7) { const a = Math.atan2(dx, dz), n = 1.28 + 0.14 * Math.sin(T * 7); low.put(F.MUI, me.x + Math.sin(a) * n, 0.075, me.z + Math.cos(a) * n, 0.46, COL.heal, 1, { flat: 1, rot: a, op: 0.7 }); } }
     this.do.xong();
   }
 

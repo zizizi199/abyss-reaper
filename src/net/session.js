@@ -12,7 +12,8 @@ const DUNG = (ph) => ph === PH.CARDS || ph === PH.CHO;
 class Session {
   constructor() {
     this.snaps = []; this.slot = 0; this.names = new Map(); this.seq = 0; this.pending = []; this.me = null; this.prev = null; this.err = { x: 0, z: 0 };
-    this.acc = 0; this.render = 0; this.delay = 1; this.onEvents = () => {}; this.onCards = () => {}; this.onCho = () => {}; this.onRoster = () => {}; this.onClose = () => {}; this.input = { mx: 0, mz: 0 }; this.queue = []; this.last = null; this.ping = 0;
+    this.acc = 0; this.render = 0; this.delay = 1; this.paused = false; this.tamInfo = null; this.ket = null;
+    this.onEvents = () => {}; this.onCards = () => {}; this.onCho = () => {}; this.onRoster = () => {}; this.onTam = () => {}; this.onKet = () => {}; this.onClose = () => {}; this.input = { mx: 0, mz: 0 }; this.queue = []; this.last = null; this.ping = 0;
   }
   setMap(seed, khu = 0) { this.seed = seed; this.khu = khu; this.obstacles = buildMap(seed, khu); }
 
@@ -25,7 +26,7 @@ class Session {
       const before = this.me && { x: this.me.x, z: this.me.z };
       this.pending = this.pending.filter((i) => ((i.seq - mine.ack) & 65535) < 32768 && i.seq !== mine.ack);
       const own = this.game?.players.get(this.slot), m = own ? { ...mine, x: own.x, z: own.z, vx: own.vx, vz: own.vz, face: own.face, speed: own.speed, r: 0.38 } : { ...mine, r: 0.38 }; // chơi một mình: lấy thẳng số gốc, không qua làm tròn của gói tin
-      if (!DUNG(s.phase)) for (const i of this.pending) stepPlayer(m, i, TICK, this.obstacles);
+      if (!DUNG(s.phase) && !this.paused) for (const i of this.pending) stepPlayer(m, i, TICK, this.obstacles);
       if (before) { const ex = before.x - m.x, ez = before.z - m.z; if (Math.hypot(ex, ez) < 2.5) { this.err.x += ex; this.err.z += ez; this.prev.x -= ex; this.prev.z -= ez; } else this.prev = { ...m }; } else this.prev = { ...m };
       this.me = m;
     }
@@ -34,6 +35,7 @@ class Session {
   }
 
   tickInput() {
+    if (this.paused) return;
     const i = { seq: this.seq = (this.seq + 1) & 65535, mx: Math.round(this.input.mx * 100) / 100, mz: Math.round(this.input.mz * 100) / 100, nut: this.input.nut ? 1 : 0 }; this.input.nut = 0;
     this.pending.push(i); if (this.pending.length > 60) this.pending.shift(); this.send(i);
     if (this.me && !DUNG(this.last.phase)) { this.prev = { x: this.me.x, z: this.me.z }; stepPlayer(this.me, i, TICK, this.obstacles); }
@@ -41,6 +43,7 @@ class Session {
 
   /** Gọi mỗi khung hình. */
   update(dt) {
+    if (this.paused) { this.acc = 0; return; }
     this.acc = Math.min(this.acc + dt, 0.25); while (this.acc >= TICK) { this.acc -= TICK; this.beat(); }
     if (!this.last) return;
     const want = this.last.tick - this.delay, gap = want - this.render; this.render += dt / TICK; this.render += gap > 12 || gap < -12 ? gap : (gap - 0) * Math.min(1, dt * 2.5);
@@ -54,7 +57,7 @@ class Session {
     const a = S[i], b = S[Math.min(i + 1, S.length - 1)]; return { a, b, k: b.tick > a.tick ? Math.min(1, Math.max(0, (this.render - a.tick) / (b.tick - a.tick))) : 1 };
   }
   /** Vị trí của mình, mượt giữa hai nhịp. */
-  self() { const k = this.acc / TICK, m = this.me, p = this.prev; return { ...m, x: p.x + (m.x - p.x) * k + this.err.x, z: p.z + (m.z - p.z) * k + this.err.z }; }
+  self() { if (this.paused) return { ...this.me }; const k = this.acc / TICK, m = this.me, p = this.prev; return { ...m, x: p.x + (m.x - p.x) * k + this.err.x, z: p.z + (m.z - p.z) * k + this.err.z }; }
 }
 
 export class LocalSession extends Session {
@@ -75,6 +78,7 @@ export class LocalSession extends Session {
   mua(i) { this.game.mua(0, i); }
   doiCho() { this.game.doiCho(0); }
   xongCho() { this.game.xongCho(0); }
+  thongKe() { return this.game.thongKe(); }
   start() { this.queue = []; this.game.start(); }
   close() {}
 }
@@ -98,6 +102,12 @@ export class OnlineSession extends Session {
         else if (m.t === 'roster') { this.names = new Map(m.list.map((p) => [p.slot, p.name])); this.host = m.host; this.roster = m.list; this.onRoster(m); }
         else if (m.t === 'cards') this.onCards(m.cards);
         else if (m.t === 'cho') this.onCho(m.cho);
+        else if (m.t === 'tam') {
+          if (m.on) { this.paused = true; this.pending = []; this.tamInfo = { by: m.by, slot: m.slot, den: m.con ? performance.now() + m.con : 0 }; }
+          else { this.paused = false; this.tamInfo = null; this.acc = 0; }
+          this.onTam(this.tamInfo);
+        }
+        else if (m.t === 'ket') { this.ket = m.data; this.onKet(m.data); }
         else if (m.t === 'pong') this.ping = Math.round(performance.now() - m.at);
         else if (m.t === 'no') no(new Error(m.why));
       };
@@ -108,13 +118,14 @@ export class OnlineSession extends Session {
   }
   say(m) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)); }
   send(i) { if (this.ws?.readyState === 1) this.ws.send(encodeInput(i)); }
-  beat() { if (this.open) this.tickInput(); }
+  beat() { if (this.open && !this.paused) this.tickInput(); }
+  datTam(on) { this.say({ t: 'tam', on: !!on }); }
   pick(i) { this.say({ t: 'pick', i }); this.onCards(null); }
   doiThe() { this.say({ t: 'doi' }); }
   datKhung(a, b) { this.say({ t: 'khung', a: Math.round(a * 10) / 10, b: Math.round(b * 10) / 10 }); }
   mua(i) { this.say({ t: 'mua', i }); }
   doiCho() { this.say({ t: 'doicho' }); }
   xongCho() { this.say({ t: 'xong' }); }
-  start() { this.say({ t: 'start' }); }
+  start() { this.ket = null; this.say({ t: 'start' }); }
   close() { this.left = true; clearInterval(this.beatId); this.ws?.close(); }
 }

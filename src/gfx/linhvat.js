@@ -288,10 +288,10 @@ export class LinhVat {
   }
 
   // ---- đầu lâu cười ----
-  nay(id, x0, z0, x1, z1, s, n) { const o = this.laus.get(id) || {}; Object.assign(o, { x0, z0, x1, z1, s, n, t: 0, cham: 0 }); this.laus.set(id, o); }
+  nay(id, x0, z0, x1, z1, s, n) { const nho = n >= 10, o = this.laus.get(id) || {}; Object.assign(o, { x0, z0, x1, z1, s, n: nho ? 0 : n, nho, t: 0, cham: 0 }); this.laus.set(id, o); }
   stepLau(T, dt) {
     const ph = this.phep; for (const [id, o] of this.laus) {
-      o.t += dt; const u = cl(o.t / o.s), n = o.n, S = 0.66 + n * 0.035, cao = 1.0 + Math.hypot(o.x1 - o.x0, o.z1 - o.z0) * 0.16, x = mix(o.x0, o.x1, u), z = mix(o.z0, o.z1, u), y = 0.45 * S + Math.sin(u * PI) * cao, r = 1.05 + n * 0.14, di = Math.atan2(o.x1 - o.x0, o.z1 - o.z0);
+      o.t += dt; const u = cl(o.t / o.s), n = o.n, S = o.nho ? 0.44 : 0.66 + n * 0.035, cao = (o.nho ? 0.75 : 1.0) + Math.hypot(o.x1 - o.x0, o.z1 - o.z0) * 0.16, x = mix(o.x0, o.x1, u), z = mix(o.z0, o.z1, u), y = 0.45 * S + Math.sin(u * PI) * cao, r = o.nho ? 0.85 : 1.05 + n * 0.14, di = Math.atan2(o.x1 - o.x0, o.z1 - o.z0);
       if (u >= 1 && !o.cham) { o.cham = 1; ph.them(0.45, (v) => { ph.cao.put(K.NO, o.x1, 0.6, o.z1, r * 0.85, M.hon, 0.9, { q: 0.05 + v * 0.9, seed: n, op: 0.4 }); ph.dat(K.SONG, o.x1, o.z1, r * (0.35 + 0.95 * ra(v)), M.hon, 1, { q: v, w: 0.4, seed: n }); }); const X = o.x1, Z = o.z1; ph.them(1, (v) => ph.dat(K.NUT, X, Z, r * 0.9, M.hon, 1, { q: v, seed: n * 1.3, op: 0.9 })); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + n; ph.them(0.42, (v) => ph.dung(K.LUA, X + Math.sin(a) * r * 0.7, 0, Z + Math.cos(a) * r * 0.7, 0.22 * Math.min(1, v * 9), 1.4, M.hon, 1, { q: v, seed: i + n })); } ph.tan(9 + n, { x: X, y: 0.5, z: Z, col: M.hon, size: 0.11, life: 0.55, g: 7, stretch: 2.2 }, r * 3.4, 5); ph.rung?.(0.06 + n * 0.02); ph.tieng?.('cuoi', 0.6); }
       if (o.t > o.s + 0.09) { this.laus.delete(id); this.lon.push({ x: o.x1, z: o.z1, t: 0, S }); this.no(o.x1, o.z1, r); continue; } // không còn cú nảy nào nữa: cú cuối
       const nen = u > 0.9 ? 1 - (u - 0.9) * 2.4 : 1, ha = u < 0.86 ? 0.30 + 0.34 * Math.abs(Math.sin(T * 17)) * sm(u * 5) + 0.18 * Math.sin(u * PI) : 0.52 * (1 - (u - 0.86) / 0.14), yaw = YAW + Math.max(-1, Math.min(1, lech(YAW, di))) * 0.75, k = this.so.lay(0, 1, 0.5 + 0.5 * Math.sin(u * PI)); MT(m2, x, y * nen, z, yaw, mix(-0.45, 0.42, u), Math.sin(u * 7 + n * 2) * 0.22, S); dat(k.B, 0, m2); dat(k.B, 1, m1.copy(m2).multiply(haMieng(ha * 1.7)));

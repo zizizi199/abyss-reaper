@@ -40,7 +40,7 @@ try {
 function sanCho() { return buildMap(20261227).filter((o) => Math.hypot(o.x, o.z) > 9); } // màn chọn: quanh nhân vật để trống, không có cột che
 /** Về lại sân màn đầu, dọn mọi thứ của ván cũ. */
 function donVan() {
-  if (!S) return; van?.chot(S.last); view.arena(sanCho(), 20261227); S.close(); S = null; over = false; van = null; thuDot = false; chuyen.classList.remove('hien'); hud.game.hidden = true; hud.me = null; hud.cards(null); hud.choHang(null); hud.waiting(false); hud.closeSheet(); hud.lobby(); view.reset(); view.framed = false; cauHinh?.veNgoai(); may?.gui();
+  if (!S) return; van?.chot(S.last); view.arena(sanCho(), 20261227); S.close(); S = null; over = false; van = null; thuDot = false; chuyen.classList.remove('hien'); hud.game.hidden = true; hud.me = null; hud.cards(null); hud.choHang(null); hud.waiting(false); hud.demNguoc(0); hud.closeSheet(); hud.lobby(); view.reset(); view.framed = false; cauHinh?.veNgoai(); may?.gui();
 }
 /** Đổi giữa các màn ngoài trận. */
 function thayMan(nen = false) { cheNen = nen; canhNen(nen); donVan(); sound.mood = 'menu'; menu?.remove(); menu = null; root.querySelectorAll('.man').forEach((e) => e.remove()); hud.closeSheet(); }
@@ -93,7 +93,15 @@ function play(s) {
   const doiKhu = (k) => { view.khu = k; view.arena(s.obstacles, s.seed, k); view.framed = false; chuyen.classList.remove('hien'); };
   view.khu = s.khu; view.onKhu = doiKhu; view.onHoa = () => hud.say(ENEMIES[19].name, '#ff7a2a'); view.onLoe = () => hud.hurt();
   view.onClear = () => view.shots.clear();
-  if (s.kind === 'online') { history.replaceState(null, '', `/?phong=${s.code}`); let last = null; s.onRoster = (m) => { last = m; if (!dangDanh(s.last?.phase) && !over) hud.lobby(s, m, () => s.start(), leave); if (over) ending(); }; if (s.roster) s.onRoster({ host: s.host, list: s.roster }); s.onClose = () => chonCungBan('Mất kết nối với phòng'); void last; }
+  if (s.kind === 'online') {
+    history.replaceState(null, '', `/?phong=${s.code}`); let last = null;
+    s.onRoster = (m) => { last = m; if ((!s.last || s.last.phase === 0) && !over && !s.ket) hud.lobby(s, m, () => s.start(), leave); if (over) ending(); };
+    s.onTam = (info) => hienTam(info);
+    s.onKet = () => { if (over && hud.tam) ending(); };
+    if (s.roster) s.onRoster({ host: s.host, list: s.roster });
+    if (s.tamInfo) hienTam(s.tamInfo);
+    s.onClose = () => chonCungBan('Mất kết nối với phòng'); void last;
+  }
   hud.pause.hidden = false;
 }
 /** Đèn tắt ở Nhà Hát: một tấm đen rất rộng có lỗ sáng, dời theo người chơi (chỉ dời và đổi độ mờ nên nhẹ máy). */
@@ -101,9 +109,24 @@ let demCu = 0; function dem_() { const c = S && view?.den_ > 0 ? view.cho(S.slot
 const leave = () => { if (S?.kind === 'online') history.replaceState(null, '', '/'); ask.delete('phong'); home(); };
 
 const minhLa = () => S?.last?.players.find((p) => p.slot === S.slot);
+/** Hiện hoặc ẩn bảng Tạm dừng / đếm ngược 2 giây khi chơi đội. */
+function hienTam(info) {
+  if (!S || S.kind !== 'online') return;
+  if (!info) { hud.demNguoc(0); if (!over) hud.closeSheet(); return; }
+  if (info.den) { hud.closeSheet(); hud.demNguoc(info.den - performance.now()); return; }
+  hud.demNguoc(0);
+  hud.sheet('Tạm dừng', '', [`${info.by} đã tạm dừng`, `Phòng ${S.code} · trễ ${S.ping} ms`, ...(S.loi ? [`Lời Nguyền ${LA_MA[S.loi]}`] : [])], [['Chơi tiếp', () => S?.datTam(false), true], ['Rời phòng', leave]], el('div', {}, hud.moTaChieu(minhLa()?.hero || 0), hud.doDaCo(minhLa()?.rel), hud.congThuc(), hud.volumes()));
+}
 function pause() {
-  if (!S?.last || over || hud.the || hud.hang) return; if (hud.tam) { hud.closeSheet(); S.paused = false; return; } if (hud.phong) return;
-  if (S.kind === 'local') S.paused = true; hud.sheet(S.kind === 'local' ? 'Tạm dừng' : 'Tuỳ chọn', '', [...(S.kind === 'online' ? [`Phòng ${S.code} · trễ ${S.ping} ms`] : []), ...(S.loi ? [`Lời Nguyền ${LA_MA[S.loi]}`] : [])], [['Chơi tiếp', () => { hud.closeSheet(); if (S) S.paused = false; }, true], [S.kind === 'online' ? 'Rời phòng' : 'Về màn đầu', leave]], el('div', {}, hud.moTaChieu(minhLa()?.hero || 0), hud.doDaCo(minhLa()?.rel), hud.congThuc(), hud.volumes()));
+  if (!S?.last || over || hud.the || hud.hang || hud.phong) return;
+  if (S.kind === 'online') {
+    if (S.tamInfo) { if (!S.tamInfo.den) S.datTam(false); return; }
+    if (S.last.phase !== 1 && S.last.phase !== 3) return;
+    S.datTam(true); return;
+  }
+  if (hud.tam) { hud.closeSheet(); S.paused = false; return; }
+  if (S.last.phase !== 1 && S.last.phase !== 3) return;
+  S.paused = true; hud.sheet('Tạm dừng', '', [...(S.loi ? [`Lời Nguyền ${LA_MA[S.loi]}`] : [])], [['Chơi tiếp', () => { hud.closeSheet(); if (S) S.paused = false; }, true], ['Về màn đầu', leave]], el('div', {}, hud.moTaChieu(minhLa()?.hero || 0), hud.doDaCo(minhLa()?.rel), hud.congThuc(), hud.volumes()));
 }
 hud.onChieu = () => controls.bam(); hud.onPause = controls.onPause = pause; controls.onDigit = (i) => hud.the?.querySelectorAll('.la')[i]?.click();
 
@@ -130,7 +153,10 @@ function ketDo(q) {
 }
 
 function ending() {
-  const s = S.last, win = s.phase === 5, can = S.kind === 'local' || S.host === S.slot; hud.sheet(win ? 'Chiến thắng' : 'Gục ngã', win ? '#ffd27a' : '#ff6a5a', [`Đợt ${s.wave} · Cấp ${s.level} · Hạ ${s.kills} quái`, ...(van ? [`Xu Cổ +${van.kiem}`] : []), ...(van?.loiMoi ? [`Đã mở Lời Nguyền ${LA_MA[van.loiMoi]}`] : []), ...(can ? [] : ['Đợi chủ phòng chơi lại'])], [...(can ? [['Chơi lại', () => { hud.closeSheet(); over = false; view.reset(); S.start(); }, true]] : []), [S.kind === 'online' ? 'Rời phòng' : 'Về màn đầu', leave]], van?.moi_.length ? el('div.moi_', {}, ...van.moi_.map((i) => el('div', { style: { '--m': HEROES[i].color } }, el('img', { src: art('mat-' + HEROES[i].id), alt: '' }), el('span', {}, 'Đã mở'), el('b', {}, HEROES[i].name)))) : null);
+  const s = S?.last; if (!s) return;
+  const win = s.phase === 5, can = S.kind === 'local' || S.host === S.slot;
+  const data = S.kind === 'local' ? S.thongKe() : S.ket || { wave: s.wave, level: s.level, time: Math.round(s.time || 0), kills: s.kills, win, loi: S.loi || 0, players: s.players.map((p) => ({ slot: p.slot, name: S.names.get(p.slot) || '…', hero: p.hero, kills: 0, xu: p.xu, tong: 0, trum: 0, chiu: 0, hoi: 0, guc: 0, cuu: 0, chieu: 0, khac: 0, vk: [] })) };
+  hud.bangKet(data, { slot: S.slot, van, loiMoi: van?.loiMoi ? `Đã mở Lời Nguyền ${LA_MA[van.loiMoi]}` : '', can, online: S.kind === 'online', lai: () => { hud.closeSheet(); over = false; view.reset(); S.start(); }, roi: leave });
 }
 
 let jsCu = 0, then = performance.now(), deu = 1 / 60, no = 0;
@@ -140,8 +166,9 @@ function frame(now) {
   let dt = raw; if (raw < 0.05) { deu += (raw - deu) * 0.08; no += raw - deu; const tra = Math.max(-deu * 0.12, Math.min(deu * 0.12, no)); no -= tra; dt = deu + tra; } else no = 0;
   if (S) {
     if (phepDo) buocDo(that, jsCu); else if (S.paused || hud.the || hud.hang) S.input = { mx: 0, mz: 0 }; else controls.read(S.input); if (!S) return; S.update(dt); if (!S) return;
+    if (S.tamInfo?.den) hud.demNguoc(S.tamInfo.den - performance.now());
     hud.update(dt, S); van?.xem(minhLa(), S.last); if (S.last?.phase !== 6) hud.waiting(S.kind === 'online' && S.last?.phase === 2 && !hud.the);
-    const ph = S.last?.phase; if (hud.phong && dangDanh(ph)) hud.lobby(); if ((ph === 4 || ph === 5) && !over) { over = true; const mine = S; hud.cards(null); hud.choHang(null); van?.ket(S.last); may?.gui(); sound.mood = 'menu'; if (ph === 5) sound.play('win'); setTimeout(() => { if (S === mine && over) ending(); }, ph === 5 ? 2600 : 1300); }
+    const ph = S.last?.phase; if (hud.phong && (dangDanh(ph) || ph === 4 || ph === 5)) hud.lobby(); if ((ph === 4 || ph === 5) && !over) { over = true; const mine = S; hud.lobby(); hud.cards(null); hud.choHang(null); hud.demNguoc(0); van?.ket(S.last); may?.gui(); sound.mood = 'menu'; if (ph === 5) sound.play('win'); setTimeout(() => { if (S === mine && over) ending(); }, S.ket && S.kind === 'online' && S.snaps.length <= 2 ? 120 : ph === 5 ? 2600 : 1300); }
   }
   if (!cheNen) view?.draw(dt, S); jsCu = performance.now() - now_; hn.dem(that, jsCu, S, view || {}); const t = !!(S && view?.toi > 0); if (t !== toiCu) { toiCu = t; toi.classList.toggle('hien', t); } dem_();
 }

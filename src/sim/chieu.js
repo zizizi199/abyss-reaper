@@ -7,7 +7,7 @@ const manh = (g, p) => g.power(p) * (1 + (hpScale(g.wave, 1) - 1) * 0.7);
 /** Gây sát thương của chiêu: trùm nhận một nửa và không quá 3% máu mỗi lần bấm; không tính vào nạp. */
 function danh(g, p, e, dmg, kx, kz, day) {
   if (e.an) return; let d = dmg * manh(g, p); if (e.def.boss) { p.tran ??= new Map(); const con = e.maxHp * 0.03 - (p.tran.get(e.id) || 0); d = Math.min(d * 0.5, con); if (d <= 0) return; p.tran.set(e.id, (p.tran.get(e.id) || 0) + d); }
-  p.dangChieu = true; g.hurtEnemy(e, d, p, kx, kz, day); p.dangChieu = false;
+  p.dangChieu = true; g.hurtEnemy(e, d, p, kx, kz, day, false, 'chieu'); p.dangChieu = false;
 }
 const quanh = (g, x, z, r) => g.enemies.filter((e) => e.alive && e.state !== ST.RISE && Math.hypot(e.x - x, e.z - z) - e.r < r);
 const no = (g, p, x, z, r) => g.ev(EV.CHIEU_NO, p.slot, x, z, p.hero, r);
@@ -45,7 +45,7 @@ const NHIP = [
       const n = c.n++, R = c.r * (0.7 + n * 0.1), cuoi = n === 3; no(g, p, p.x, p.z, R);
       for (const e of quanh(g, p.x, p.z, R)) {
         const dx = e.x - p.x, dz = e.z - p.z, day = cuoi ? 7 : -5; danh(g, p, e, GAT * (1 + Math.min(0.6, c.hon * 0.06)) * (cuoi ? 1.6 : 1), dx, dz, day);
-        if (e.alive && !e.def.boss && e.hp < e.maxHp * (0.1 + n * 0.05)) { p.dangChieu = true; g.hurtEnemy(e, e.hp + 1, p, dx, dz, day, true); p.dangChieu = false; }
+        if (e.alive && !e.def.boss && e.hp < e.maxHp * (0.1 + n * 0.05)) { p.dangChieu = true; g.hurtEnemy(e, e.hp + 1, p, dx, dz, day, true, 'chieu'); p.dangChieu = false; }
         if (!e.alive) c.hon++; else if (!e.def.boss) { if (cuoi) { e.so = g.time + 2; e.soTu = p; if (e.state === ST.WIND) g.go(e, ST.MOVE, 1); } else e.cham = Math.max(e.cham || 0, g.time + 0.7); }
       }
     }
