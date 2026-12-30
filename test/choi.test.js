@@ -290,3 +290,11 @@ test('thánh vật kén vũ khí chỉ hiện khi đang cầm món hợp', async
   const { THANH_VAT, bocDo } = await import('../src/sim/thanhvat.js'), vk = (L) => Array.from({ length: 24 }, (_, i) => (L.includes(i) ? 1 : 0)), ra = (L) => { const S = new Set(); for (let i = 0; i < 4000; i++) S.add(bocDo(Math.random, 15, 0, [], 0, [], vk(L))); return S; };
   const sam = THANH_VAT.findIndex((d) => d.name === 'Ngọc Sấm'), dongHo = THANH_VAT.findIndex((d) => d.name === 'Đồng Hồ Ngược'), a = ra([0]), b = ra([3, 12]); assert.ok(!a.has(sam) && !a.has(dongHo)); assert.ok(b.has(sam) && b.has(dongHo));
 });
+
+test('huyền thoại bậc I mạnh hơn hai vũ khí bậc V sinh ra nó cộng lại', async () => {
+  const { Game } = await import('../src/sim/game.js'), { ENEMIES, ST, WEAPONS } = await import('../src/sim/data.js'), T = [0, 1, 5, 3, 2], TRUM = ENEMIES.findIndex((e) => e.boss);
+  const do_ = (L, n) => { let S = 0; for (let r = 0; r < 10; r++) {
+    const g = new Game({ seed: r * 7 + 3 }); g.addPlayer(0, 'a', 0); g.start(); g.wave = 20; g.obstacles = []; g.nen.clear(); g.enemies = []; const p = g.players.get(0); p.x = p.z = 0; p.weapons = p.weapons.map((_, i) => L[i] || 0); p.H = { ...p.H, power: 1, rate: 0, area: 0, crit: 0 }; g.tinhDo(p);
+    for (let k = 0; k < 600; k++) { while (g.enemies.filter((e) => e.alive).length < n) { const a = g.R() * 6.28, d = n < 2 ? 4 : 4 + g.R() * 5, e = g.spawn(n < 2 ? TRUM : T[(g.R() * 5) | 0], p.x + Math.sin(a) * d, p.z + Math.cos(a) * d); e.state = ST.MOVE; if (n < 2) { e.hp = e.maxHp = 1e7; e.def = { ...e.def, speed: 0.9 }; } } g.acc = -1e9; g.xp = -1e9; g.pending = 0; g.left = 1e9; p.safe = 0; p.hp = p.maxHp = 1e6; p.nl = p.khien = 0; g.input(0, { seq: k, mx: Math.sin(k * 0.03) * 0.9, mz: Math.cos(k * 0.03) * 0.9 }); if (n < 2) for (const e of g.enemies) if (e.state !== ST.MOVE && e.state !== ST.RISE) e.state = ST.MOVE; const B = g.enemies.map((e) => [e, Math.max(0, e.hp)]); g.step(); for (const [e, h] of B) S += Math.max(0, h - Math.max(0, e.hp)); } } return S; };
+  const kem = []; WEAPONS.forEach((W, i) => { if (W.leg) for (const [ten, n] of [['đám đông', 36], ['ít quái', 8], ['một trùm', 1]]) { const v = do_({ [i]: 1 }, n) / do_({ [W.a]: 5, [W.b]: 5 }, n); if (v < 1.02) kem.push(`${W.name} – ${ten}: ${v.toFixed(2)}`); } }); assert.deepEqual(kem, []);
+});

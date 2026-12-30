@@ -163,8 +163,8 @@ const DAN = [
   [24, { 11: 4, 10: 3, 5: 3, 24: 1.4, 25: 2 }], [25, { 11: 3, 10: 3, 9: 1.5, 2: 1.5, 5: 2, 22: 1.6, 23: 0.9 }], [27, { 11: 4, 10: 2, 8: 2 }], [28, { 11: 3, 10: 3, 9: 2, 7: 1.2, 6: 2, 21: 1.2, 26: 1.4, 24: 1.2 }], [30, { 11: 3, 10: 1, 5: 4 }],
 ];
 export const dan = (w) => Object.entries(DAN.filter((d) => d[0] <= w).at(-1)[1]).map(([k, v]) => [+k, v]);
-export const hpScale = (w, n) => (1 + (w - 1) * 0.55 + Math.max(0, w - 7) ** 2 * 0.46 + Math.max(0, w - 16) ** 2 * 0.95) * (1 + (n - 1) * 0.55);
-export const dmgScale = (w) => 1 + Math.min(w - 1, 8) * 0.085 + Math.max(0, w - 9) * 0.125 + Math.max(0, w - 18) * 0.17;
+export const hpScale = (w, n) => (1 + (w - 1) * 0.55 + Math.max(0, w - 7) ** 2 * 0.46 + Math.max(0, w - 14) ** 2 * 1.3) * (1 + (n - 1) * 0.55);
+export const dmgScale = (w) => 1 + Math.min(w - 1, 8) * 0.085 + Math.max(0, w - 9) * 0.125 + Math.max(0, w - 16) * 0.24;
 /** Hồn rơi ra đáng giá hơn ở đợt sau, để cuối ván đủ cấp hoàn thành bộ đồ. */
 export const xpScale = (w) => 1 + Math.max(0, w - 4) * 0.045;
 export const spawnRate = (w, n) => Math.min(1.05 + w * 0.2, 3.2) * (1 + (n - 1) * 0.65);

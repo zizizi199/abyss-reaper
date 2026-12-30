@@ -129,7 +129,7 @@ export class Phep {
     const s = h.phia = -(h.phia || 1); this.them(t, (u) => { const x = h.x, z = h.z; this.cao.put(K.CHEM, x, 0.75, z, r * (0.94 + 0.08 * u), c, 1, { flat: 1, rot: a, w: 3.1, q: u, op: 0.3, seed: s * 1.3 }); this.cao.put(K.CHEM, x, 0.95, z, r * 0.72, c2, 0.85, { flat: 1, rot: a + 0.5 * s, w: 3.1, q: cl(u * 1.1), op: 0.15, seed: s * 2.1 }); });
   }
   hai(h, a, r) { this.quet(h, a, r, M.hon, M.dien); this.them(0.45, (u) => this.dat(K.XOAY, h.x, h.z, r * (1.05 - 0.45 * u), M.hon, 0.7 * (1 - u), { q: 0.4, w: 3, seed: -1, op: 0.1 })); for (let i = 0; i < 9; i++) { const b = i / 9 * TAU; this.parts.add({ x: h.x + Math.sin(b) * r, y: 0.4, z: h.z + Math.cos(b) * r, vx: -Math.sin(b) * r * 2.6, vz: -Math.cos(b) * r * 2.6, g: 0, drag: 1, life: 0.34, size: 0.12, col: M.hon, stretch: 2.4 }); } }
-  daiKiem(h, a, r) { this.quet(h, a, r, M.thanh, M.trang, 0.42); this.them(0.5, (u) => this.dat(K.SONG, h.x, h.z, r * (0.5 + 0.9 * ra(u)), M.thanh, 0.8, { q: u, w: 0.3, seed: 2 }), 0.12); this.tan(14, { x: h.x, y: 0.8, z: h.z, col: M.thanh, size: 0.1, life: 0.6, g: 2, stretch: 2.4 }, r * 2.4, 3); }
+  daiKiem(h, a, r) { this.quet(h, a, r, M.thanh, M.trang, 0.42); this.hinh?.quetKiem(h, a, r); this.them(0.5, (u) => this.dat(K.SONG, h.x, h.z, r * (0.5 + 0.9 * ra(u)), M.thanh, 0.8, { q: u, w: 0.3, seed: 2 }), 0.12); this.tan(14, { x: h.x, y: 0.8, z: h.z, col: M.thanh, size: 0.1, life: 0.6, g: 2, stretch: 2.4 }, r * 2.4, 3); }
 
   /** Búa thánh rơi xuống chỗ đông. */
   bua(x, z, r, cho) {
@@ -139,10 +139,10 @@ export class Phep {
   }
   /** Thánh kiếm khổng lồ của Đại Kiếm Phán Quyết. */
   thanhKiem(x, z, r, cho) {
-    const roi = 0.13, S = r * 0.40, L = 3.3; this.them(cho + 1.1, (u, t) => this.dat(K.AN, x, z, r * 1.12, M.thanh, 1, { q: t < cho ? t / cho * 0.5 : 0.5 + (t - cho) / 1.1 * 0.5, w: 3, seed: 1.1 }));
+    const roi = 0.13, S = r * 0.40; this.hinh?.giangKiem(x, z, r, cho); this.them(cho + 1.1, (u, t) => this.dat(K.AN, x, z, r * 1.12, M.thanh, 1, { q: t < cho ? t / cho * 0.5 : 0.5 + (t - cho) / 1.1 * 0.5, w: 3, seed: 1.1 }));
     this.them(0.3, (u) => { const k = Math.sin(u * Math.PI); this.cao.put(K.SONG, x, 7.4, z, 0.9 * k, M.trang, 0.0001 + k, { q: 0.1, w: 0.9, op: 0 }); this.cao.put(K.COT, x, 5.8, z, 0.5 * k, M.thanh, k, { len: 5, op: 0 }); }, Math.max(0, cho - 0.34));
-    this.them(roi + 0.85, (u, t) => { const k = cl(t / roi), y = (1 - vao(k)) * 7 - 0.55 * ra((t - roi) * 9); this.dung(K.KIEM, x, y, z, S, L, M.thanh, 1, { op: 1, q: cl((t - roi - 0.28) / 0.55), seed: 0.4 }); if (k < 1) this.dung(K.COT, x, y + 1.5, z, S * 1.1, 3.4, M.trang, 0.7, { op: 0 }); }, cho - roi);
-    this.them(0.75, (u) => { this.dung(K.COT, x, 0, z, r * 0.6 * (1 - 0.5 * u), 2.6, M.thanh, 1, { q: u, op: 0 }); for (const g of [0, 1]) this.thap.put(K.TIA, x, 0.07, z, 0.42 * (1 - u), M.thanh, 1 - u, { flat: 1, rot: Math.PI / 4 + g * Math.PI / 2, len: r * 1.7 * (0.5 + 0.5 * ra(u * 3)) / 0.42, q: 0.8 * (1 - u), op: 0.1, seed: g }); }, cho, () => { this.cham(x, z, r * 1.15, M.thanh, { nut: 1.1, manh: 1.8 }); this.rung?.(0.75); this.tieng?.('bell', 0.7); });
+    this.them(roi + 0.85, (u, t) => { const k = cl(t / roi), y = (1 - vao(k)) * 7 - 0.55 * ra((t - roi) * 9);  if (k < 1) this.dung(K.COT, x, y + 1.5, z, S * 1.1, 3.4, M.trang, 0.7, { op: 0 }); }, cho - roi);
+    this.them(0.75, (u) => { this.dung(K.COT, x, 0, z, r * 0.6 * (1 - 0.5 * u), 2.6, M.thanh, 0.5, { q: u, op: 0 }); for (const g of [0, 1]) this.thap.put(K.TIA, x, 0.07, z, 0.42 * (1 - u), M.thanh, 1 - u, { flat: 1, rot: Math.PI / 4 + g * Math.PI / 2, len: r * 1.7 * (0.5 + 0.5 * ra(u * 3)) / 0.42, q: 0.8 * (1 - u), op: 0.1, seed: g }); }, cho, () => { this.cham(x, z, r * 1.15, M.thanh, { nut: 1.1, manh: 1.8 }); this.rung?.(0.75); this.tieng?.('bell', 0.7); });
     this.them(0.6, (u) => this.dat(K.SONG, x, z, r * (0.5 + 1.5 * ra(u)), M.trang, 0.7, { q: u, w: 0.22, seed: 5 }), cho + 0.07);
     for (let i = 0; i < 14; i++) { const b = i * 2.4, d = r * (0.2 + 0.8 * ((i * 0.37) % 1)); this.them(0.01, () => this.parts.add({ x: x + Math.sin(b) * d, y: 0.2, z: z + Math.cos(b) * d, vy: 2.2 + (i % 4) * 0.7, g: -0.6, drag: 0.5, life: 1.1, size: 0.1, col: M.thanh }), cho + 0.1 + i * 0.03); }
   }
@@ -154,7 +154,7 @@ export class Phep {
   /** Nổ băng cả vùng của Bão Từ Băng Giá. */
   bangNo(h, x, z, r) {
     this.them(0.55, (u) => { this.dat(K.SONG, x, z, r * (0.3 + 0.95 * ra(u)), M.bang, 1, { q: u, w: 0.5, seed: 3 }); this.cao.put(K.SONG, x, 0.7, z, r * (0.25 + 0.85 * ra(u)), M.trang, 0.6 * (1 - u), { flat: 1, q: u, w: 0.2, op: 0, seed: 4 }); }); this.them(1.6, (u) => this.dat(K.NUT, x, z, r, M.bang, 0.9, { q: 0.1 + u * 0.9, seed: 2.2, op: 0.5 }));
-    for (let i = 0; i < 20; i++) { const b = i / 20 * TAU + (i % 3) * 0.12, d = r * (0.45 + 0.5 * ((i * 0.618) % 1)), co = 0.32 + 0.22 * ((i * 0.37) % 1), X = x + Math.sin(b) * d, Z = z + Math.cos(b) * d; this.them(0.75, (u) => this.dung(K.TINH, X, -0.1, Z, co, 1.9 * ra(u * 5), M.bang, 0.92, { q: cl((u - 0.62) / 0.38), rot: -Math.sin(b - Math.PI / 4) * 0.45, seed: i * 0.7, op: 0.6 }), d / r * 0.16); }
+    this.hinh?.noBang(x, z, r);
     this.tan(26, { x, y: 0.6, z, col: M.bang, size: 0.1, life: 0.7, g: 1.5, stretch: 2 }, r * 2.4, 3); this.rung?.(0.4);
   }
   set(x, z, x2, z2, i, c = M.set, day = 0.55) { const dx = x2 - x, dz = z2 - z, l = Math.hypot(dx, dz) || 0.1, a = Math.atan2(dx, dz), s = Math.random() * 9; this.them(0.24, (u) => { this.cao.put(K.SET, (x + x2) / 2, 1, (z + z2) / 2, day, c, 1, { flat: 1, rot: a, len: l / day / 1.9, q: u, op: 0.4, seed: s }); this.dat(K.SONG, x2, z2, 0.9 * ra(u * 2), c, 0.8 * (1 - u), { q: u, w: 0.5, op: 0 }); }, i * 0.035); this.tan(5, { x: x2, y: 1, z: z2, col: c, size: 0.09, life: 0.3, g: 7, stretch: 3 }, 4.5, 3); }
@@ -164,9 +164,8 @@ export class Phep {
   vung(x, z, r, life, bang) { const s = Math.abs(x * 7 + z * 3) % 9; this.them(life, (u, t) => { const m = Math.min(1, t * 7, (life - t) * 3); this.dat(K.NUT, x, z, r * 1.05, bang ? M.bang : M.lua, m, { q: 0.12, seed: s, op: 0.9 }); this.dat(K.XOAY, x, z, r, M.than, 0.5 * m, { q: 0.4, w: 2, seed: 1, op: 0.15 }); for (let i = 0; i < 6; i++) { const b = i * 2.4 + s, d = r * (0.15 + 0.68 * ((i * 0.37 + 0.2) % 1)), b2 = bang && i % 2; if (b2) this.dung(K.TINH, x + Math.sin(b) * d, -0.05, z + Math.cos(b) * d, 0.26 * m, 1.5, M.bang, 0.9, { seed: i, op: 0.6 }); else this.dung(K.LUA, x + Math.sin(b) * d, 0, z + Math.cos(b) * d, 0.44 * m, 1.75 + 0.3 * Math.sin(t * 5 + i), M.lua, 1, { seed: s + i }); } }); if (!bang) { this.them(0.3, (u) => this.cao.put(K.NO, x, 0.6, z, r * 1.1, M.lua, 1, { q: u * 0.9, seed: s })); this.tan(10, { kind: F.SHARD, x, y: 0.6, z, col: M.set, size: 0.09, life: 0.5, g: 12, op: 0.7, spin: 9 }, 3.4, 3.5); } }
   /** Thiên thạch băng hoặc lửa. */
   thach(x, z, r, cho, bang) {
-    const c = bang ? M.bang : M.lua, bay = 0.42, s = Math.abs(x + z) % 5; this.them(cho, (u) => this.dat(K.AN, x, z, r, c, 0.8, { q: Math.min(0.62, u), w: bang ? 6 : 5, seed: s })); this.them(bay, (u) => { const h = 10 * (1 - u); this.cao.put(K.SAO, x + h * 0.36, 0.5 + h + 1.4, z - h * 0.1, r * 0.42, c, 1, { len: 2.9, rot: -0.3, op: 1, seed: s }); if (Math.random() < 0.8) this.parts.add({ kind: F.PUFF, x: x + h * 0.4, y: 1 + h, z, vy: 0.4, g: 0, size: 0.22, grow: 0.7, life: 0.45, col: BUI, op: 1, alpha: 0.6 }); }, Math.max(0, cho - bay));
+    const c = bang ? M.bang : M.lua, bay = 0.46, s = Math.abs(x + z) % 5; this.hinh?.roiThach(x, z, r, cho, bang); this.them(cho, (u) => this.dat(K.AN, x, z, r, c, 0.8, { q: Math.min(0.62, u), w: bang ? 6 : 5, seed: s })); this.them(bay, (u) => { const h = 10 * (1 - u);  if (Math.random() < 0.8) this.parts.add({ kind: F.PUFF, x: x + h * 0.4, y: 1 + h, z, vy: 0.4, g: 0, size: 0.22, grow: 0.7, life: 0.45, col: BUI, op: 1, alpha: 0.6 }); }, Math.max(0, cho - bay));
     this.them(0.5, (u) => this.cao.put(K.NO, x, 0.75 + u * 0.5, z, r * 1.05, c, 1, { q: u, seed: s, op: bang ? 0.4 : 1 }), cho, () => { this.cham(x, z, r, c, { manh: 1.4 }); this.rung?.(0.36); this.tieng?.('slam', 0.45); });
-    if (bang) for (let i = 0; i < 8; i++) { const b = i / 8 * TAU, d = r * 0.7; this.them(0.9, (u) => this.dung(K.TINH, x + Math.sin(b) * d, -0.1, z + Math.cos(b) * d, 0.34, 1.8 * ra(u * 6), M.bang, 0.9, { q: cl((u - 0.6) / 0.4), rot: -Math.sin(b - Math.PI / 4) * 0.5, seed: i, op: 0.6 }), cho); }
   }
   /** Tử Thần vung hái. */
   gat(x, z, r, a) { const h = { x, z, phia: 1 }; this.quet(h, a, r, M.hon, M.tim, 0.5); this.them(0.42, (u) => this.cao.put(K.CHEM, x, 1.5, z, r * (0.8 + 0.35 * u), M.trang, 0.5, { flat: 1, rot: a + 2, w: 3.1, q: u, op: 0, seed: -2.3 }), 0.06); this.them(0.9, (u) => this.dat(K.XOAY, x, z, r * (1.1 - 0.3 * u), M.hon, 0.9 * (1 - u), { q: 0.4, w: 4, seed: -1, op: 0.35 })); this.them(0.55, (u) => this.dat(K.SONG, x, z, r * (0.5 + 0.8 * ra(u)), M.hon, 1, { q: u, w: 0.35, seed: 1 }), 0.05); this.tan(20, { x, y: 0.7, z, col: M.hon, size: 0.13, life: 0.9, g: -2, stretch: 1.4 }, r * 1.7, 2.5); this.rung?.(0.42); this.tieng?.('hai', 0.8); }
@@ -218,23 +217,12 @@ export class Phep {
   }
 
   // ---------------------------------------------------------------- thứ sống lâu, vẽ lại mỗi khung hình
-  /** Vành Băng Luân hoặc Bão Từ. */
-  vanh(h, n, R, goc, bao, T) {
-    if (bao) { this.dat(K.XOAY, h.x, h.z, R * 1.35, M.bang, 0.55, { q: 0.4, w: 3, seed: 1, op: 0.12 }); this.dat(K.XOAY, h.x, h.z, R * 0.95, M.dien, 0.35, { q: 0.4, w: 5, seed: -1, op: 0 }); }
+  /** Vành Băng Luân. */
+  vanh(h, n, R, goc, T) {
     for (let i = 0; i < n; i++) {
-      const a = goc + i / n * TAU, x = h.x + Math.sin(a) * R, z = h.z + Math.cos(a) * R, y = 0.95 + Math.sin(T * 4 + i * 2) * 0.08; this.cao.put(K.TINH, x, y, z, bao ? 0.24 : 0.2, M.bang, 1, { len: 1.8, rot: T * 5 + i, op: 0.9, seed: i });
+      const a = goc + i / n * TAU, x = h.x + Math.sin(a) * R, z = h.z + Math.cos(a) * R, y = 0.95 + Math.sin(T * 4 + i * 2) * 0.08; this.cao.put(K.TINH, x, y, z, 0.2, M.bang, 1, { len: 1.8, rot: T * 5 + i, op: 0.9, seed: i });
       this.cao.put(K.CHEM, h.x, y - 0.1, h.z, R + 0.16, M.bang, 0.55, { flat: 1, rot: a - 0.42, w: 0.45, q: 0.42, op: 0.05, seed: 1 }); if (Math.random() < 0.12) this.parts.add({ x, y, z, vy: 0.2, g: 0.6, life: 0.6, size: 0.06, col: M.bang });
-      if (bao && (i + Math.floor(T * 9)) % 3 === 0) { const b = goc + (i + 1) / n * TAU, x2 = h.x + Math.sin(b) * R, z2 = h.z + Math.cos(b) * R, l = Math.hypot(x2 - x, z2 - z); this.cao.put(K.SET, (x + x2) / 2, y, (z + z2) / 2, 0.36, M.dien, 0.9, { flat: 1, rot: Math.atan2(x2 - x, z2 - z), len: l / 0.72, q: 0.2, op: 0.2, seed: i }); }
     }
-  }
-  /** Con mắt và tia của Mắt Vực Thẳm. m: { a góc, mo độ mở, ban độ mạnh tia, L, w } */
-  mat(h, m, T) {
-    const x = h.x + Math.sin(m.a) * 0.75, z = h.z + Math.cos(m.a) * 0.75, y = 2.35 + Math.sin(T * 2.2) * 0.08, nh = m.ban > 0 ? 0.04 * Math.sin(T * 60) : 0; const lech = Math.sin(m.a - Math.PI / 4);
-    if (m.ban > 0.01) {
-      const L = m.L, cx = x + Math.sin(m.a) * L / 2, cz = z + Math.cos(m.a) * L / 2, w = Math.max(0.5, m.w * 1.35); this.cao.put(K.TIA, cx, 1.05, cz, w, M.mau, 1, { flat: 1, rot: m.a, len: L / 2 / w, q: m.ban * (0.92 + 0.08 * Math.sin(T * 50)), op: 0.35, seed: 0.3 }); this.thap.put(K.TIA, cx, 0.06, cz, w * 1.3, M.mau, 0.35 * m.ban, { flat: 1, rot: m.a, len: L / 2.6 / w, q: 0.35, op: 0, seed: 1 });
-      const ex = x + Math.sin(m.a) * L * 0.98, ez = z + Math.cos(m.a) * L * 0.98; this.dat(K.SONG, x, z, 0.9 + 0.15 * Math.sin(T * 40), M.mau, m.ban, { q: 0.2, w: 0.6, op: 0 }); this.cao.put(K.COT, x, 1.6, z, 0.34, M.mau, 0.8 * m.ban, { len: 2.4, op: 0 }); if (Math.random() < 0.9) this.parts.add({ x: ex, y: 0.8, z: ez, vx: (Math.random() - 0.5) * 7, vz: (Math.random() - 0.5) * 7, vy: 3, g: 9, life: 0.4, size: 0.1, col: M.mau, stretch: 2.5 }); if (Math.random() < 0.6) { const d = Math.random() * L; this.parts.add({ x: x + Math.sin(m.a) * d, y: 0.9, z: z + Math.cos(m.a) * d, vx: Math.cos(m.a) * (Math.random() - 0.5) * 6, vz: -Math.sin(m.a) * (Math.random() - 0.5) * 6, vy: 1.5, g: 2, life: 0.35, size: 0.08, col: M.tim, stretch: 2 }); }
-    }
-    this.cao.put(K.MAT, x, y + nh, z, 0.55 + 0.12 * m.ban, M.mau, 1, { q: 0.25 + 0.75 * m.mo, seed: lech, op: 1 });
   }
   // ---------------------------------------------------------------- sáu vũ khí thêm ngày 30/12
   /** Đòn đao của Susano'o (hình vẽ ở quyvuong.js). tay: 0, 1 đòn thường, 2 đòn trả quanh người. */
@@ -291,10 +279,6 @@ export class Phep {
     if (ngung) { this.dat(K.AN, x, z, 1.15, M.bang, 0.8 * ngung, { q: 0.6, w: 12, seed: 3.1, op: 0.1 }); if (Math.random() < dt * 16) this.parts.add({ kind: F.STAR, x: x + (Math.random() - 0.5) * 1.6, y: Math.random() * 1.9, z: z + (Math.random() - 0.5) * 1.6, vy: 0.2, g: 0, life: 0.6, size: 0.1, col: M.bang }); }
   }
   /** Bầy quạ: cơn lốc. b: { x, z, r, t } */
-  bayQua(b, T, mo) {
-    this.dat(K.XOAY, b.x, b.z, b.r * 1.35, M.mau, mo, { q: 0.4, w: 3, seed: 1, op: 0.75 }); for (const [y, k] of [[0.55, 0.75], [1.15, 0.95], [1.8, 1.2]]) this.cao.put(K.CHEM, b.x, y, b.z, b.r * k, M.mau, 0.8 * mo, { flat: 1, rot: T * (7 - y) + y * 3, w: 2.6, q: 0.36, op: 0.2, seed: 1 + y }); for (let i = 0; i < 13; i++) { const cao = 0.35 + (i % 5) * 0.46, a = T * (5.2 - cao * 0.8) + i * 1.93, d = b.r * (0.45 + 0.42 * ((i * 0.618) % 1)) * (0.8 + cao * 0.26); this.cao.put(K.QUA, b.x + Math.sin(a) * d, cao, b.z + Math.cos(a) * d, 0.52, M.mau, mo, { rot: Math.cos(a - Math.PI / 4) * 0.5, w: T * 17 + i * 1.7, op: 1 }); }
-    if (Math.random() < 0.35) { const a = Math.random() * TAU; this.parts.add({ kind: F.SHARD, x: b.x + Math.sin(a) * b.r, y: 1.6, z: b.z + Math.cos(a) * b.r, vx: Math.cos(a) * 3, vz: -Math.sin(a) * 3, vy: 0.5, g: 2, drag: 1.6, life: 0.8, size: 0.1, col: DEN, op: 1, spin: 6 }); } if (Math.random() < 0.1) this.set(b.x + (Math.random() - 0.5) * b.r, b.z + (Math.random() - 0.5) * b.r, b.x + (Math.random() - 0.5) * b.r * 2, b.z + (Math.random() - 0.5) * b.r * 2, 0, M.mau, 0.4);
-  }
   /** Đạn đang bay. */
   dan(b, T) {
     const f = (len) => ({ flat: 1, rot: b.a, len, op: 0.5 });
