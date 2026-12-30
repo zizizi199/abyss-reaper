@@ -4,10 +4,10 @@
 |---|---|---|
 | Trang game | Render Static Site | Phát tệp tĩnh dựng từ `src/`, `public/` |
 | API (`api/`) | Render Web Service, Node.js + Express | Lưu Xu Cổ, Điện Thờ, Sổ tay, thành tích |
-| Cơ sở dữ liệu | Neon PostgreSQL | 4 bảng trong `api/bang.sql`, API tự tạo khi khởi động |
+| Cơ sở dữ liệu | Neon PostgreSQL | các bảng trong `api/bang.sql`, API tự tạo khi khởi động |
 | Phòng chơi chung (`worker/`) | Cloudflare Workers + Durable Objects, WebSocket | Chạy luật chơi cho mỗi phòng |
 
-Trình duyệt gọi thẳng cả ba nơi. API và phòng chơi không gọi nhau, nên một bên hỏng thì bên kia vẫn chạy, và chơi một mình thì không cần bên nào.
+Trình duyệt gọi thẳng cả ba nơi. Phòng chơi chỉ hỏi API bản cấu hình của quản trị viên khi mở phòng (`API_URL` trong `wrangler.jsonc`); API không trả lời thì dùng bản nhớ lần trước. Một bên hỏng thì bên kia vẫn chạy, và chơi một mình thì không cần bên nào.
 
 ## Làm lần đầu
 Cần tài khoản GitHub, Neon, Cloudflare, Render. Làm đúng thứ tự vì bước sau cần địa chỉ của bước trước.
@@ -38,6 +38,13 @@ Chép địa chỉ in ra, dạng `https://abyss-reaper.<tên>.workers.dev`.
 
 **6. Thử.** Mở trang, mua một món ở Điện Thờ, rồi mở `https://<địa chỉ API>/api/suc-khoe?db=1`, thấy `{"ok":true}` là API đã nối được Neon. Tạo phòng, gửi đường dẫn mời sang máy khác để thử chơi chung.
 
+## Tài khoản quản trị
+1. Trên trang game, tạo một tài khoản như người chơi thường, mật khẩu dài và không dùng ở nơi khác.
+2. Trên Render, mở `abyss-reaper-api` → Environment, thêm `ADMIN_TK` là tên đăng nhập đó (nhiều người thì cách nhau bằng dấu phẩy), rồi lưu. **Phải tạo tài khoản trước**: tên đã nằm trong `ADMIN_TK` thì không ai đăng ký được nữa.
+3. Đăng nhập, bấm tên ở góc phải → Quản trị → nhập lại mật khẩu.
+
+Các mục chỉnh được khai trong `src/sim/cauhinh.js`. Mỗi lần lưu là một bản mới trong bảng `cau_hinh`, quay lại bản cũ được; việc quản trị viên làm ghi ở `nhat_ky_qt`. Thêm mục mới vào danh mục thì phải đưa lên cả ba nơi: trang game, API, phòng chơi. Muốn thu quyền thì xoá tên khỏi `ADMIN_TK`.
+
 ## Lần sau
 Đẩy mã lên kho là Render tự dựng lại phần có thay đổi. Riêng phòng chơi phải chạy `npm run deploy:phong`. **Sửa gì trong `src/sim` hoặc `src/net` thì phải đưa lên cả hai**, nếu không trang và phòng chơi hiểu sai gói tin của nhau.
 
@@ -57,7 +64,7 @@ Trước đó chép `.env.example` thành `.env.local`. Muốn API nối Neon kh
 Kiểm thử: `npm test` (luật chơi, bản lưu) và `npm run test:api` (API).
 
 ## API
-Danh tính là một mã bí mật cho mỗi trình duyệt, gửi trong tiêu đề `Authorization: Bearer …`; máy chủ chỉ giữ bản băm. Không có email, mật khẩu.
+Danh tính là một mã bí mật cho mỗi trình duyệt, gửi trong tiêu đề `Authorization: Bearer …`; máy chủ chỉ giữ bản băm. Tài khoản (tên + mật khẩu) là tuỳ chọn, mật khẩu băm bằng scrypt; không có email.
 
 | Đường dẫn | Việc |
 |---|---|
@@ -66,6 +73,9 @@ Danh tính là một mã bí mật cho mỗi trình duyệt, gửi trong tiêu �
 | `POST /api/ma-chuyen` | Lấy mã chuyển máy 8 ký tự, sống 10 phút, dùng một lần |
 | `POST /api/nhan-ma` | Nối máy này vào người chơi có mã, gộp hai tiến trình |
 | `DELETE /api/nguoi-choi` | Xoá hết dữ liệu của người chơi (chưa có nút trong game) |
+| `POST /api/dang-ky`, `dang-nhap`, `dang-xuat`, `doi-mat-khau` | Tài khoản |
+| `GET /api/cau-hinh` | Bản cấu hình đang có hiệu lực, ai cũng đọc được |
+| `/api/quan-tri/*` | Trang quản trị, cần phiên mở bằng mật khẩu (tiêu đề `X-Quan-Tri`) |
 | `GET /api/suc-khoe` | Kiểm tra máy chủ; thêm `?db=1` để kiểm tra cả CSDL |
 
 Giá mua do máy chủ tính lại theo `src/sim/thanhvat.js`. Số xu nhặt được thì do trình duyệt báo lên, máy chủ chỉ chặn tốc độ nhận (tối đa khoảng 1,5 xu mỗi giây chơi), nên người biết sửa trang vẫn gian được một phần. Muốn có bảng xếp hạng thì phải siết thêm chỗ này.

@@ -20,6 +20,8 @@ services:
         sync: false
       - key: GAME_ORIGIN
         value: https://abyss-reaper.onrender.com
+      - key: ADMIN_TK # tên đăng nhập của quản trị viên, cách nhau bằng dấu phẩy. TẠO TÀI KHOẢN TRƯỚC rồi mới đặt biến này
+        sync: false
 
   - type: web
     name: abyss-reaper

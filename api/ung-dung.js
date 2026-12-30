@@ -2,6 +2,7 @@
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import express from 'express';
 import { HAN_DAU, apDung, banDau, coGi, doc, docThaoTac, nhap, sachTen, xem } from './luat.js';
+import { docAdmin, ganQuanTri, giuCauHinh } from './quan-tri.js';
 import { bamMatKhau, dungMatKhau, xetMatKhau, xetTen } from './mat-khau.js';
 
 const bam = (s) => createHash('sha256').update(s).digest(), ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', PHUT = 60_000;
@@ -22,11 +23,12 @@ function chanDon(toiDa, khoang) {
   const m = new Map(); return (khoa) => { const nay = Date.now(); if (m.size > 20_000) for (const [k, v] of m) if (v.het < nay) m.delete(k); if (m.size > 40_000) m.clear(); let v = m.get(khoa); if (!v || v.het < nay) m.set(khoa, v = { n: 0, het: nay + khoang }); if (++v.n > toiDa) throw new Loi(429, 'Gọi quá nhanh, đợi một chút'); };
 }
 
-export function taoUngDung(kho, { nguon = process.env.GAME_ORIGIN || '' } = {}) {
+export function taoUngDung(kho, { nguon = process.env.GAME_ORIGIN || '', admin = docAdmin() } = {}) {
+  const giu = giuCauHinh(kho); let laAdmin = () => false;
   const app = express(), choPhep = nguon.split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean), chung = chanDon(240, PHUT), taoMoi = chanDon(20, 60 * PHUT), nhapMa = chanDon(12, 15 * PHUT), taoTk = chanDon(8, 60 * PHUT), dnMang = chanDon(40, 15 * PHUT), saiCap = demSai(5, 15 * PHUT), saiTen = demSai(30, 15 * PHUT);
   app.disable('x-powered-by'); app.set('trust proxy', 1);
   app.use((req, res, next) => { // danh tính nằm trong tiêu đề Authorization, không dùng cookie
-    const o = req.headers.origin; if (o && (!choPhep.length || choPhep.includes(o))) { res.set({ 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Methods': 'GET, POST, DELETE', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400' }); } res.set({ Vary: 'Origin', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Strict-Transport-Security': 'max-age=31536000' });
+    const o = req.headers.origin; if (o && (!choPhep.length || choPhep.includes(o))) { res.set({ 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Methods': 'GET, POST, DELETE', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Quan-Tri', 'Access-Control-Max-Age': '86400' }); } res.set({ Vary: 'Origin', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Strict-Transport-Security': 'max-age=31536000' });
     if (req.method === 'OPTIONS') { res.status(204).end(); return; } next();
   });
   app.get('/api/suc-khoe', async (req, res) => { if (req.query.db) await kho.hoi('SELECT 1'); res.json({ ok: true }); }); // Render gọi liên tục: không đụng tới CSDL để Neon còn được ngủ
@@ -59,7 +61,7 @@ export function taoUngDung(kho, { nguon = process.env.GAME_ORIGIN || '' } = {}) 
     const n = await kho.giao(async (hoi) => {
       const { n } = await ai(hoi, req), moi = L.length ? new Set((await hoi('INSERT INTO thao_tac (id, nguoi_choi) SELECT unnest($1::uuid[]), $2 ON CONFLICT DO NOTHING RETURNING id', [L.map((o) => o.id), n.id])).rows.map((r) => r.id)) : new Set(), ten = req.body?.ten === undefined ? n.ten : sachTen(req.body.ten);
       const gio = Date.now(); let doi = ten !== n.ten; n.ten = ten; for (const o of L) if (moi.delete(o.id.toLowerCase())) { apDung(n, o, gio); doi = true; } if (doi) await ghi(hoi, n); n.tk = await tkCua(hoi, n.id); return n;
-    }); res.json({ luu: xem(n), tk: n.tk });
+    }); res.json({ luu: xem(n), tk: n.tk, qt: laAdmin(n.tk), chv: (await giu.lay()).v });
   });
 
   // mã chuyển máy: 8 ký tự, sống 10 phút, dùng một lần
@@ -78,7 +80,7 @@ export function taoUngDung(kho, { nguon = process.env.GAME_ORIGIN || '' } = {}) 
   // ---- tài khoản ----
   // tạo tài khoản: tiến trình đang chơi kiểu khách trở thành của tài khoản
   app.post('/api/dang-ky', async (req, res) => {
-    const ten = String(req.body?.ten ?? '').trim(), mk = req.body?.matKhau, loi = xetTen(ten) || xetMatKhau(mk, ten); if (loi) throw new Loi(400, loi); taoTk(req.ip); const mat_khau = await bamMatKhau(mk);
+    const ten = String(req.body?.ten ?? '').trim(), mk = req.body?.matKhau, loi = xetTen(ten) || xetMatKhau(mk, ten); if (loi) throw new Loi(400, loi); taoTk(req.ip); if (admin.has(ten.toLowerCase())) { nhatKy('dang-ky', req, ten, 'tên nằm trong ADMIN_TK: phải tạo tài khoản trước rồi mới đặt biến này'); throw new Loi(409, 'Tên này đã có người dùng'); } const mat_khau = await bamMatKhau(mk);
     try {
       const { n, khoa } = await kho.giao(async (hoi) => { const { n, ma } = await ai(hoi, req); if (await tkCua(hoi, n.id)) throw new Loi(409, 'Máy này đang đăng nhập rồi'); await hoi('INSERT INTO tai_khoan (nguoi_choi, ten_dn, ten_khoa, mat_khau) VALUES ($1, $2, $3, $4)', [n.id, ten, ten.toLowerCase(), mat_khau]); return { n, khoa: await phienMoi(hoi, ma, n.id) }; });
       nhatKy('dang-ky', req, ten, 'được'); res.status(201).json({ khoa, luu: xem(n), tk: ten });
@@ -88,7 +90,7 @@ export function taoUngDung(kho, { nguon = process.env.GAME_ORIGIN || '' } = {}) 
   // đăng nhập. Máy đang có tiến trình kiểu khách thì phải nói rõ: gop true gộp vào tài khoản, false bỏ đi
   app.post('/api/dang-nhap', async (req, res) => {
     const ten = String(req.body?.ten ?? '').trim(), mk = req.body?.matKhau, k = ten.toLowerCase(), cap = `${k}|${req.ip}`; if (typeof mk !== 'string' || !mk || mk.length > 128 || xetTen(ten)) throw new Loi(401, SAI); dnMang(req.ip); saiCap.xet(cap); saiTen.xet(k);
-    const t = (await kho.hoi('SELECT nguoi_choi, ten_dn, mat_khau FROM tai_khoan WHERE ten_khoa = $1', [k])).rows[0]; if (!await dungMatKhau(mk, t?.mat_khau)) { saiCap.them(cap); saiTen.them(k); nhatKy('dang-nhap', req, ten, 'sai'); throw new Loi(401, SAI); } saiCap.xoa(cap);
+    const t = (await kho.hoi('SELECT nguoi_choi, ten_dn, mat_khau, bi_khoa FROM tai_khoan WHERE ten_khoa = $1', [k])).rows[0]; if (!await dungMatKhau(mk, t?.mat_khau)) { saiCap.them(cap); saiTen.them(k); nhatKy('dang-nhap', req, ten, 'sai'); throw new Loi(401, SAI); } saiCap.xoa(cap); if (t.bi_khoa) { nhatKy('dang-nhap', req, ten, 'đang bị khoá'); throw new Loi(403, 'Tài khoản này đang bị khoá'); }
     const { n, khoa } = await kho.giao(async (hoi) => {
       const { n: b, ma } = await ai(hoi, req), a = b.id === t.nguoi_choi ? b : (await hoi(`SELECT ${COT} FROM nguoi_choi WHERE id = $1 FOR UPDATE`, [t.nguoi_choi])).rows.map(doc)[0]; if (!a) throw new Loi(401, SAI); if (a === b) return { n: a, khoa: await phienMoi(hoi, ma, a.id) };
       if (await tkCua(hoi, b.id)) return { n: a, khoa: await phienMoi(hoi, ma, a.id) }; // đổi từ tài khoản khác sang: không gộp gì
@@ -101,10 +103,12 @@ export function taoUngDung(kho, { nguon = process.env.GAME_ORIGIN || '' } = {}) 
 
   // đổi mật khẩu ở máy đang đăng nhập; mọi máy khác bị đăng xuất
   app.post('/api/doi-mat-khau', async (req, res) => {
-    const mk = req.body?.matKhau, so = xetMatKhau(mk); if (so) throw new Loi(400, so); const h = createHash('sha256').update(req.headers.authorization || '').digest('hex'); saiCap.xet('doi|' + h); saiCap.them('doi|' + h); const mat_khau = await bamMatKhau(mk);
-    const { khoa, tk } = await kho.giao(async (hoi) => { const { n, ma } = await ai(hoi, req), tk = await tkCua(hoi, n.id); if (!tk) throw new Loi(409, 'Máy này chưa đăng nhập'); const loi = xetMatKhau(mk, tk); if (loi) throw new Loi(400, loi); await hoi('UPDATE tai_khoan SET mat_khau = $2, doi_luc = now() WHERE nguoi_choi = $1', [n.id, mat_khau]); await hoi('DELETE FROM thiet_bi WHERE nguoi_choi = $1 AND ma_bam <> $2', [n.id, ma]); await hoi('DELETE FROM ma_chuyen WHERE nguoi_choi = $1', [n.id]); return { khoa: await phienMoi(hoi, ma, n.id), tk }; });
+    const mk = req.body?.matKhau, so = xetMatKhau(mk); if (so) throw new Loi(400, so); const h = createHash('sha256').update(req.headers.authorization || '').digest('hex'); saiCap.xet('doi|' + h); saiCap.them('doi|' + h); const cu = req.body?.matKhauCu; let cuDung = false; if (typeof cu === 'string' && cu && cu.length <= 128) { const r = (await kho.hoi('SELECT k.mat_khau FROM thiet_bi t JOIN tai_khoan k USING (nguoi_choi) WHERE t.ma_bam = $1', [bam((req.headers.authorization || '').slice(7))])).rows[0]; cuDung = await dungMatKhau(cu, r?.mat_khau); } const mat_khau = await bamMatKhau(mk);
+    const { khoa, tk } = await kho.giao(async (hoi) => { const { n, ma } = await ai(hoi, req), tk = await tkCua(hoi, n.id); if (!tk) throw new Loi(409, 'Máy này chưa đăng nhập'); if (laAdmin(tk) && !cuDung) throw new Loi(403, 'Tài khoản quản trị phải nhập đúng mật khẩu cũ'); const loi = xetMatKhau(mk, tk); if (loi) throw new Loi(400, loi); await hoi('UPDATE tai_khoan SET mat_khau = $2, doi_luc = now() WHERE nguoi_choi = $1', [n.id, mat_khau]); await hoi('DELETE FROM thiet_bi WHERE nguoi_choi = $1 AND ma_bam <> $2', [n.id, ma]); await hoi('DELETE FROM ma_chuyen WHERE nguoi_choi = $1', [n.id]); return { khoa: await phienMoi(hoi, ma, n.id), tk }; });
     nhatKy('doi-mat-khau', req, tk, 'được'); res.json({ khoa });
   });
+
+  ({ laAdmin } = ganQuanTri(app, { kho, ai, Loi, nhatKy, demSai, giu, admin }));
 
   app.delete('/api/nguoi-choi', async (req, res) => { await kho.giao(async (hoi) => { const { n } = await ai(hoi, req); await hoi('DELETE FROM nguoi_choi WHERE id = $1', [n.id]); }); res.status(204).end(); });
 

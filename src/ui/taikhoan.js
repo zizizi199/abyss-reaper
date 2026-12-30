@@ -12,8 +12,8 @@ export function nutTaiKhoan(luu, may, mo) {
   e.moi = () => { chu.textContent = may.tk || 'Đăng nhập'; vang.hidden = !may.tk; vang.lastChild.textContent = nghin(luu.xu); e.setAttribute('aria-label', may.tk ? `Tài khoản ${may.tk}, ${luu.xu} Xu Cổ` : 'Đăng nhập'); }; e.moi(); return e;
 }
 
-/** Màn tài khoản. xong: gọi khi đóng. */
-export function taiKhoan(root, luu, may, sound, xong) {
+/** Màn tài khoản. xong: gọi khi đóng. moQt: mở trang quản trị (chỉ hiện nút khi máy chủ nói người này là quản trị viên). */
+export function taiKhoan(root, luu, may, sound, xong, moQt = null) {
   const than = el('div.cuon.tk_'), dong_ = () => { sound.play('click'); e.remove(); xong(); }, bao = el('p.loi', { role: 'alert' }); let ban = false, dangKy = false;
   /** Chạy một việc với máy chủ: khoá nút, báo chờ, báo lỗi. */
   const lam = async (fn, cho = 'Đang gọi máy chủ…') => {
@@ -42,8 +42,8 @@ export function taiKhoan(root, luu, may, sound, xong) {
   }
   function hoSo() {
     const dong = (a, b) => el('div', {}, el('dt', {}, a), el('dd', {}, b)); let chac = false; const ra = el('button.nut', { onclick: () => { if (!chac) { chac = true; sound.play('click'); ra.textContent = 'Bấm lần nữa để đăng xuất'; return; } lam(async () => { await may.dangXuat(); thanhCong('Đã đăng xuất. Tiến trình vẫn nằm trong tài khoản.'); }, 'Đang cất nốt tiến trình…'); } }, 'Đăng xuất');
-    const [mk, lMk] = matKhau('Mật khẩu mới', 'new-password'), khung = el('form', { hidden: true, noValidate: true, onsubmit: (k) => { k.preventDefault(); if ([...mk.value].length < 8) { loi('Mật khẩu phải có ít nhất 8 ký tự'); mk.focus(); return; } lam(async () => { await may.doiMatKhau(mk.value); thanhCong('Đã đổi mật khẩu. Các máy khác phải đăng nhập lại.'); }); } }, el('input', { type: 'text', autocomplete: 'username', value: may.tk, hidden: true }), lMk, el('button.nut.chinh', { type: 'submit' }, 'Lưu mật khẩu mới')), doi = el('button.nut', { onclick: () => { sound.play('click'); khung.hidden = !khung.hidden; if (!khung.hidden) mk.focus(); } }, 'Đổi mật khẩu');
-    than.replaceChildren(el('h3', {}, may.tk), el('dl', {}, dong('Xu Cổ', xu(nghin(luu.xu))), dong('Xa nhất', luu.xa ? `Đợt ${luu.xa}` : 'Chưa có'), dong('Số ván', nghin(luu.van)), dong('Phá đảo', `${luu.thang} lần`), dong('Quái đã hạ', nghin(luu.ha)), dong('Nhân vật', `${cacNvMo(luu).length}/${HEROES.length}`)), el('p.mo_', {}, luu.doi.length ? 'Còn phần chưa gửi lên máy chủ, sẽ tự gửi khi có mạng.' : 'Đã lưu trên máy chủ. Đăng nhập ở máy khác là chơi tiếp được.'), el('div.hai', {}, doi, ra), khung, bao);
+    const [cu, lCu] = matKhau('Mật khẩu đang dùng', 'current-password'), [mk, lMk] = matKhau('Mật khẩu mới', 'new-password'), khung = el('form', { hidden: true, noValidate: true, onsubmit: (k) => { k.preventDefault(); if ([...mk.value].length < 8) { loi('Mật khẩu phải có ít nhất 8 ký tự'); mk.focus(); return; } lam(async () => { await may.doiMatKhau(mk.value, cu.value); thanhCong('Đã đổi mật khẩu. Các máy khác phải đăng nhập lại.'); }); } }, el('input', { type: 'text', autocomplete: 'username', value: may.tk, hidden: true }), may.qt ? lCu : null, lMk, el('button.nut.chinh', { type: 'submit' }, 'Lưu mật khẩu mới')), doi = el('button.nut', { onclick: () => { sound.play('click'); khung.hidden = !khung.hidden; if (!khung.hidden) (may.qt ? cu : mk).focus(); } }, 'Đổi mật khẩu');
+    than.replaceChildren(el('h3', {}, may.tk), el('dl', {}, dong('Xu Cổ', xu(nghin(luu.xu))), dong('Xa nhất', luu.xa ? `Đợt ${luu.xa}` : 'Chưa có'), dong('Số ván', nghin(luu.van)), dong('Phá đảo', `${luu.thang} lần`), dong('Quái đã hạ', nghin(luu.ha)), dong('Nhân vật', `${cacNvMo(luu).length}/${HEROES.length}`)), el('p.mo_', {}, luu.doi.length ? 'Còn phần chưa gửi lên máy chủ, sẽ tự gửi khi có mạng.' : 'Đã lưu trên máy chủ. Đăng nhập ở máy khác là chơi tiếp được.'), ...(may.qt && moQt ? [el('button.nut.chinh', { onclick: () => { sound.play('click'); e.remove(); moQt(); } }, 'Quản trị')] : []), el('div.hai', {}, doi, ra), khung, bao);
   }
   const ve = () => { bao.textContent = ''; bao.className = 'loi'; if (may.tk) hoSo(); else khach(); };
   const e = man('Tài khoản', el('span'), than, dong_); root.append(e); ve(); if (may.tk || matchMedia('(pointer: coarse)').matches) e.querySelector('.vuong').focus({ preventScroll: true }); return e;

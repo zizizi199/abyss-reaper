@@ -54,3 +54,22 @@ CREATE TABLE IF NOT EXISTS tai_khoan (
   tao_luc     timestamptz NOT NULL DEFAULT now(),
   doi_luc     timestamptz NOT NULL DEFAULT now()
 );
+
+-- 30/12/2026: quản trị. Mỗi lần lưu là một bản mới, bản mới nhất đang có hiệu lực.
+ALTER TABLE tai_khoan ADD COLUMN IF NOT EXISTS bi_khoa boolean NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS cau_hinh (
+  ban         serial PRIMARY KEY,
+  du_lieu     jsonb NOT NULL,                           -- chỉ những mục khác mặc định, xem src/sim/cauhinh.js
+  ghi_chu     text NOT NULL DEFAULT '',
+  nguoi       text NOT NULL,
+  luc         timestamptz NOT NULL DEFAULT now()
+);
+-- Ai đã làm gì trong trang quản trị. Không ghi mật khẩu.
+CREATE TABLE IF NOT EXISTS nhat_ky_qt (
+  id          bigserial PRIMARY KEY,
+  luc         timestamptz NOT NULL DEFAULT now(),
+  nguoi       text NOT NULL,
+  viec        text NOT NULL,
+  doi_tuong   text NOT NULL DEFAULT '',
+  chi_tiet    text NOT NULL DEFAULT ''
+);

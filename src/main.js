@@ -5,7 +5,9 @@ import { LocalSession, OnlineSession } from './net/session.js';
 import { ENEMIES, HEROES, KHU, LA_MA, MON, TRUM_DOT, WEAPONS, khuCua } from './sim/data.js';
 import { buildMap } from './sim/map.js';
 import { Luu, SoVan } from './luu.js';
+import { CauHinhMay } from './cauhinhmay.js';
 import { MayLuu } from './mayluu.js';
+import { apCauHinh } from './sim/cauhinh.js';
 import { daMo } from './mokhoa.js';
 import { chuyenMay, dienTho, soTay } from './ui/dien.js';
 import { chanCuChi } from './ui/cham.js';
@@ -24,6 +26,7 @@ chanCuChi(canvas); const toi = el('div.toi'), chuyen = el('div.chuyen'); let toi
 let view = null, S = null, over = false, menu = null, van = null, thuDot = false; // thuDot: ván mở bằng ?dot= để thử, không tính vào thành tích
 const hn = new HieuNang(root, store); hud.hn = hn;
 const may = MayLuu.mo(luu, store); // đồng bộ với máy chủ, hoặc null nếu bản này không nối máy chủ
+const cauHinh = may && new CauHinhMay(store, may, () => !S, () => menu?.moi?.()); let sauThu = null; // sauThu: đang chơi thử bản nháp của trang quản trị, chơi xong mở lại trang đó
 for (const e of ['pointerdown', 'touchend', 'keydown']) addEventListener(e, () => sound.wake()); // iPhone chỉ cho bật lại tiếng ở lúc nhấc ngón tay
 
 const press = (fn) => () => { sound.play('click'); fn(); }, nvCu = () => { const i = +store.get('nv') || 0; return HEROES[i] && daMo(luu, i) ? i : 0; };
@@ -37,7 +40,7 @@ try {
 function sanCho() { return buildMap(20261227).filter((o) => Math.hypot(o.x, o.z) > 9); } // màn chọn: quanh nhân vật để trống, không có cột che
 /** Về lại sân màn đầu, dọn mọi thứ của ván cũ. */
 function donVan() {
-  if (!S) return; van?.chot(S.last); view.arena(sanCho(), 20261227); S.close(); S = null; over = false; van = null; thuDot = false; chuyen.classList.remove('hien'); hud.game.hidden = true; hud.me = null; hud.cards(null); hud.choHang(null); hud.waiting(false); hud.closeSheet(); hud.lobby(); view.reset(); view.framed = false; may?.gui();
+  if (!S) return; van?.chot(S.last); view.arena(sanCho(), 20261227); S.close(); S = null; over = false; van = null; thuDot = false; chuyen.classList.remove('hien'); hud.game.hidden = true; hud.me = null; hud.cards(null); hud.choHang(null); hud.waiting(false); hud.closeSheet(); hud.lobby(); view.reset(); view.framed = false; cauHinh?.veNgoai(); may?.gui();
 }
 /** Đổi giữa các màn ngoài trận. */
 function thayMan(nen = false) { cheNen = nen; canhNen(nen); donVan(); sound.mood = 'menu'; menu?.remove(); menu = null; root.querySelectorAll('.man').forEach((e) => e.remove()); hud.closeSheet(); }
@@ -50,7 +53,13 @@ function home() {
     ['Điện Thờ', press(() => dienTho(root, luu, sound, lai)), el('span.xu', {}, el('i'), xuMenu)], ['Sổ tay', press(() => soTay(root, luu, sound, () => {}))],
     ['Cách chơi', press(() => tam_('Cách chơi', el('div.cach', {}, el('p', {}, el('b', {}, 'Đi: '), 'W A S D, phím mũi tên, hoặc kéo ngón tay trên màn hình. Vũ khí tự đánh.'), el('p', {}, el('b', {}, 'Chiêu: '), 'Space, chuột phải, hoặc nút tròn khi vòng đã đầy.'), el('p', {}, el('b', {}, 'Nến xanh: '), 'chạm vào hoặc đánh vỡ để lấy đồ.'), el('div.mon_', {}, ...MON.map((m, i) => m && el('div', { style: { '--m': m.mau } }, el('img', { src: art('mon' + i), alt: '' }), el('b', {}, m.ten), el('span', {}, m.mo)))), hud.congThuc())))],
     ['Cài đặt', press(() => tam_('Cài đặt', hud.volumes(), [['Đo hiệu năng', doMuot], ...(may ? [['Chuyển máy', () => chuyenMay(root, may, sound, lai)]] : [])]))],
-  ], may && nutTaiKhoan(luu, may, press(() => taiKhoan(root, luu, may, sound, () => { view.chon = nvCu(); lai(); }))));
+  ], may && nutTaiKhoan(luu, may, press(() => taiKhoan(root, luu, may, sound, () => { view.chon = nvCu(); lai(); }, moQuanTri))));
+  const q = sauThu; sauThu = null; q?.();
+}
+/** Trang quản trị: tải riêng khi cần. Chơi thử dùng bản nháp ngay trên máy này, không tính thành tích. */
+async function moQuanTri() {
+  if (!__ONLINE__) return; const { quanTri } = await import('./ui/quantri.js');
+  quanTri(root, { may, ch: cauHinh, sound, tam, xong: () => menu?.moi?.(), choiThu: (ch, { dot, nv, vk, bac }) => { thayMan(); apCauHinh(ch); thuDot = true; sauThu = moQuanTri; const s = new LocalSession(HEROES[nv].name, { wave: dot, hero: nv, tho: luu.cap }); if (vk !== null) { const p = s.game.players.get(0); p.weapons = p.weapons.map((_, i) => (i === vk ? bac : 0)); } else s.game.players.get(0).weapons[HEROES[nv].weapon] = bac; play(s); hud.say('Chơi thử', '#ffc85a'); } });
 }
 /** Chọn nhân vật rồi vào thẳng ván một mình. */
 function chonMotMinh() { thayMan(); view.giua = true; const dot = +ask.get('dot') || 0; menu = chonNhanVat(root, luu, view, { dau: 'Chọn nhân vật', loi: bacLoi, nghe: () => sound.play('click'), luuChon: (i) => store.set('nv', i), ve: press(home), di: press(() => { thuDot = dot > 0; play(new LocalSession(store.get('ten') || HEROES[view.chon].name, { wave: dot, hero: view.chon, tho: luu.cap, loi: luu.bacLoi ? bacLoi.bac : 0 })); }) }); }

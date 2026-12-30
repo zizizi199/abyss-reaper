@@ -1,5 +1,5 @@
 // Màn đầu và màn chọn nhân vật. Nhân vật 3D đứng phía sau do view.js vẽ; ở đây chỉ có chữ và nút.
-import { CHIEU, HEROES, WEAPONS, LA_MA, LOI } from '../sim/data.js';
+import { CH, CHIEU, HEROES, WEAPONS, LA_MA, LOI } from '../sim/data.js';
 import { MO_KHOA, cacNvMo, daMo, tienDo } from '../mokhoa.js';
 import { art, el } from './hud.js';
 
@@ -22,9 +22,9 @@ export function vachMo(luu, i) { const [a, b] = tienDo(luu, i); return el('div.m
 
 /** Màn đầu. muc: [chữ, việc, phần phụ, nút chính?]. goc: nút ở góc phải (tài khoản), nếu có. */
 export function menuChinh(root, luu, muc, goc = null) {
-  const nut = muc.filter(Boolean).map(([t, fn, phu, chinh]) => el('button' + (chinh ? '.dau1' : ''), { onclick: fn }, el('span.chu', {}, t, phu || null))), kl = el('p.kyluc');
-  const e = el('div.mo.menu', {}, el('div.cot', {}, logo(), el('nav', { 'aria-label': 'Màn đầu' }, ...nut), kl), goc);
-  e.moi = () => { goc?.moi(); kl.textContent = luu.xa ? `Xa nhất đợt ${luu.xa} · ${nghin(luu.ha)} quái đã hạ · ${cacNvMo(luu).length}/${HEROES.length} nhân vật${luu.thang ? ` · ${luu.thang} lần phá đảo` : ''}` : ''; };
+  const nut = muc.filter(Boolean).map(([t, fn, phu, chinh]) => el('button' + (chinh ? '.dau1' : ''), { onclick: fn }, el('span.chu', {}, t, phu || null))), kl = el('p.kyluc'), tb = el('p.thongbao', { role: 'status' });
+  const e = el('div.mo.menu', {}, el('div.cot', {}, logo(), el('nav', { 'aria-label': 'Màn đầu' }, ...nut), kl), goc, tb);
+  e.moi = () => { goc?.moi(); tb.textContent = CH.thongBao; tb.hidden = !CH.thongBao; kl.textContent = luu.xa ? `Xa nhất đợt ${luu.xa} · ${nghin(luu.ha)} quái đã hạ · ${cacNvMo(luu).length}/${HEROES.length} nhân vật${luu.thang ? ` · ${luu.thang} lần phá đảo` : ''}` : ''; };
   const di = (d) => { const i = nut.indexOf(document.activeElement); nut[(i < 0 ? 0 : i + d + nut.length) % nut.length].focus({ preventScroll: true }); };
   nghePhim(root, e, { ArrowDown: () => di(1), ArrowUp: () => di(-1) }); e.moi(); root.append(e); nut[0].focus({ preventScroll: true }); return e;
 }

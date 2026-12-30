@@ -43,14 +43,16 @@ export const KHU = [{ den: 8, ten: 'Hầm Mộ' }, { den: 15, ten: 'Thánh Đư�
 export const CAP_CHAM = 0.45;
 /** Tốc độ hồi chiêu của vũ khí theo bậc, nhân vào thời gian chờ gốc: bậc I chỉ còn 0,6 (chờ gấp 1,67 lần), nâng bậc thì nhanh dần. leg: huyền thoại, tính theo bậc của chính nó. Lính xương có nhịp gọi riêng ở XUONG. */
 export const TOC_VK = { dau: 0.6, them: 0.06, leg: 0.8, legThem: 0.03 };
+/** Hệ số quản trị viên chỉnh được lúc game đang chạy (xem cauhinh.js). 1 là như trong mã; bốn mục sau là tỉ lệ thật. */
+export const CH = { quaiMau: 1, quaiDon: 1, quaiChay: 1, ra: 1, dong: 1, trumMau: 1, trumDon: 1, nguoiMau: 1, nguoiDon: 1, xu: 1, kn: 1, cho: 1, timRoi: 0.02, timHoi: 0.12, hoiKhu: 0.2, thongBao: '' }; // timRoi: quái thường chết rơi tim; timHoi: tim hồi mấy phần máu; hoiKhu: sang khu mới hồi mấy phần
+/** Tốc đánh riêng của từng vũ khí, cũng do quản trị viên chỉnh. */
+export const NHANH = Array.from({ length: 24 }, () => 1);
 /** Bảng cân bằng, mỗi vũ khí ba số: sức ở bậc I, sức ở bậc V (các bậc giữa nội suy), và hệ số tập trung (nhân thêm khi quanh người còn ít quái).
  * Do máy dò bằng tools/can-bang.mjs để các vũ khí cùng loại mạnh ngang nhau. Đổi công thức hay thêm vũ khí thì chạy lại, đừng sửa tay. */
 export const SUC = [[0.53, 0.44, 1.37], [4.53, 3.56, 0.44], [4.91, 1.94, 0.4], [2.28, 2.09, 0.99], [0.85, 0.4, 0.94], [0.29, 0.45, 2.83], [0.76, 0.92, 0.87], [0.9, 0.83, 1.45], [0.48, 0.48, 3.2], [0.92, 0.91, 2.25], [0.69, 0.92, 2.7], [0.91, 0.85, 1.54], [0.45, 0.64, 3.2], [2.09, 1.43, 0.44], [0.76, 0.93, 0.6], [0.63, 1.02, 1.42], [0.57, 0.46, 2.3], [0.61, 0.64, 1.2], [0.81, 1.99, 0.54], [0.75, 0.84, 2.2], [1.62, 1.6, 0.7], [0.7, 0.49, 1.42], [0.96, 1.16, 3.03], [0.41, 0.6, 3.09]];
 /** p.it: 1 khi quanh người chỉ còn một con, 0 khi từ 20 con trở lên. */
 export const suc = (i, lv, p) => (SUC[i][0] + (SUC[i][1] - SUC[i][0]) * (Math.max(1, lv) - 1) / 4) * SUC[i][2] ** (p?.it || 0);
 export const tocVk = (lv, leg) => (leg ? TOC_VK.leg + TOC_VK.legThem * (lv - 1) : TOC_VK.dau + TOC_VK.them * (Math.max(1, lv) - 1));
-/** Sang khu mới hồi lại chừng này phần máu tối đa. */
-export const HOI_KHU = 0.2;
 /** Ghép huyền thoại: đủ điều kiện rồi thì mỗi lần chọn thẻ có dau phần trăm hiện ra, mỗi lần trượt cộng thêm truot, mỗi món huyền thoại đã có trừ bot (không dưới san). */
 export const GHEP = { dau: 0.25, truot: 0.08, bot: 0.05, san: 0.08 };
 /** Lời Nguyền: phá đảo ở bậc nào thì mở bậc kế. Tác dụng cộng dồn từ bậc I. xu: phần Xu Cổ thưởng thêm. */
@@ -132,8 +134,6 @@ export const STATS = [
   { id: 'day', name: 'Mặt Nạ Điên', desc: '+15% lực đẩy lùi', max: 5 },
 ];
 
-/** Cơ hội một con quái thường chết rơi ra tim. */
-export const TIM_ROI = 0.02;
 /** Vũ khí bậc I chỉ có chừng này sức, từ bậc II trở đi mới đủ. */
 export const BAC_1 = 0.8;
 /** Máu tối đa thêm theo cấp trong trận: tới cấp 25 (khoảng đợt 7) chưa được gì, sau đó mỗi cấp thêm 0,8. Đầu trận yếu, về sau cứng dần. */
@@ -172,8 +172,8 @@ export const hpScale = (w, n) => (1 + (w - 1) * 0.55 + Math.max(0, w - 7) ** 2 *
 export const dmgScale = (w) => 1 + Math.min(w - 1, 8) * 0.085 + Math.max(0, w - 9) * 0.125 + Math.max(0, w - 16) * 0.17;
 /** Hồn rơi ra đáng giá hơn ở đợt sau, để cuối ván đủ cấp hoàn thành bộ đồ. */
 export const xpScale = (w) => 1 + Math.max(0, w - 4) * 0.045;
-export const spawnRate = (w, n) => Math.min(1.05 + w * 0.2, 3.2) * (1 + (n - 1) * 0.65);
-export const maxAlive = (w, n) => Math.min(16 + w * 5, 64) + (n - 1) * 16; // một người 64 con, bốn người 112 con
+export const spawnRate = (w, n) => Math.min(1.05 + w * 0.2, 3.2) * (1 + (n - 1) * 0.65) * CH.ra;
+export const maxAlive = (w, n) => Math.round((Math.min(16 + w * 5, 64) + (n - 1) * 16) * CH.dong); // một người 64 con, bốn người 112 con
 
 /** Chiêu đặc biệt của sáu nhân vật, cùng thứ tự với HEROES. nap: giây nạp đầy; dai: thời gian diễn ra; r: bán kính. */
 export const CHIEU = [

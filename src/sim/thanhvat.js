@@ -1,6 +1,8 @@
 // Thánh vật nhặt trong ván, món nâng vĩnh viễn ở Điện Thờ, giá cả ở Chợ.
 // Chỉ số cộng dồn: dmg sát thương, rate tốc đánh, hp máu, armor giáp, speed tốc chạy, crit chí mạng, critx sát thương chí mạng, area tầm đánh, reach tầm nhặt,
 // greed hồn nhặt được, luck may mắn, dodge né, regen máu mỗi giây, proj số đạn, chain số lần sét nảy, minion lính xương, dur thời gian hiệu ứng, slow cơ hội làm chậm, boom cơ hội nổ lan.
+import { CH } from './data.js';
+
 export const HIEM = ['Thường', 'Hiếm', 'Sử thi', 'Huyền thoại'];
 export const HIEM_MAU = ['#c9c4d6', '#5fa8ff', '#c06bff', '#ffcc4d'];
 /** hop: chỉ có tác dụng với những vũ khí này; người chơi không cầm món nào trong đó thì thánh vật không hiện ra. */
@@ -69,7 +71,7 @@ export function tongDo(rel, L) {
 
 /** Chợ mở trước mỗi trùm, thêm một lần sớm ở đợt 2. Rương thường rơi giữa các đợt này. */
 export const DOT_CHO = [2, 4, 7, 11, 14, 18, 22, 26, 29], DOT_RUONG = [3, 6, 10, 13, 17, 21, 25, 28];
-export const giaCho = (w) => 1 + (w - 1) * 0.19;
+export const giaCho = (w) => (1 + (w - 1) * 0.19) * CH.cho;
 /** Bốc một thánh vật: đợt càng sâu và càng may thì càng dễ ra đồ hiếm. toi: độ hiếm thấp nhất. */
 export function bocDo(R, w, luck, co, toi = 0, bo = [], vk = null) {
   const k = w + luck * 0.25, tl = [Math.max(12, 70 - k * 2), 28 + k * 0.4, 4 + k * 0.9, 0.4 + k * 0.22].map((v, b) => (b < toi ? 0 : v)); let q = R() * tl.reduce((a, b) => a + b, 0), b = 0; while (b < 3 && q >= tl[b]) q -= tl[b++];

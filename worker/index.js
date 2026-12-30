@@ -2,6 +2,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Game, PH } from '../src/sim/game.js';
 import { HEROES, MAX_PLAYERS, TICK } from '../src/sim/data.js';
+import { apCauHinh } from '../src/sim/cauhinh.js';
 import { decodeInput, encodeSnap } from '../src/net/protocol.js';
 
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', CODE = /^[A-HJ-NP-Z2-9]{5}$/;
@@ -25,14 +26,26 @@ export default {
   },
 };
 
+/** Cấu hình quản trị viên lưu ở API. Hỏi mỗi khi mở phòng, tối đa một lần mỗi 20 giây; API đang ngủ thì dùng bản nhớ lần trước, cất trong phòng đặc biệt tên NHO. */
+const NHO = 'cau-hinh'; let coCauHinh = -1, hoiLuc = 0;
+async function napCauHinh(env) {
+  if (!env.API_URL || Date.now() - hoiLuc < 20_000) return; hoiLuc = Date.now(); let o = null; const nho = env.ROOMS.getByName(NHO);
+  try { const r = await fetch(`${env.API_URL}/api/cau-hinh`, { signal: AbortSignal.timeout(2500) }); if (r.ok) o = await r.json(); } catch { /* API ngủ hoặc lỗi mạng */ }
+  try { if (o && Number.isInteger(o.v)) { if (o.v !== coCauHinh) await nho.nhoCauHinh(o); } else { hoiLuc = 0; if (coCauHinh < 0) o = await nho.docCauHinh(); } } catch { /* không có bản nhớ thì theo mặc định trong mã */ }
+  if (o && Number.isInteger(o.v) && o.v !== coCauHinh) { apCauHinh(o.ch); coCauHinh = o.v; }
+}
+
 const GRACE = 30_000; // rớt mạng: giữ chỗ 30 giây
 const IDLE = 15 * 60_000; // phòng chờ bỏ quên thì đóng, khỏi tốn hạn mức
 
 export class Room extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.game = null; this.seats = new Map(); this.timer = null; }
 
+  async nhoCauHinh(o) { await this.ctx.storage.put('ch', { v: o.v, ch: o.ch }); }
+  async docCauHinh() { return (await this.ctx.storage.get('ch')) || null; }
+
   async fetch(req) {
-    const url = new URL(req.url), [mine, theirs] = Object.values(new WebSocketPair()), name = clean(url.searchParams.get('name')), token = url.searchParams.get('token') || '';
+    if (!this.game) await (this.nap ||= napCauHinh(this.env).finally(() => { this.nap = null; })); const url = new URL(req.url), [mine, theirs] = Object.values(new WebSocketPair()), name = clean(url.searchParams.get('name')), token = url.searchParams.get('token') || '';
     theirs.binaryType = 'arraybuffer'; theirs.accept(); this.join(theirs, name, token, url.searchParams.get('moi') === '1', Math.max(0, Math.min(HEROES.length - 1, parseInt(url.searchParams.get('nv'), 10) || 0)), (url.searchParams.get('tho') || '').slice(0, 80).split('.').map(Number), parseInt(url.searchParams.get('loi'), 10) || 0);
     return new Response(null, { status: 101, webSocket: mine });
   }

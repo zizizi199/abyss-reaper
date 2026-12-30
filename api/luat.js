@@ -1,5 +1,5 @@
 // Kiểm và áp dụng thao tác của người chơi. Giá và cấp tối đa lấy thẳng từ luật chơi, nên không lệch với game.
-import { ENEMIES, LOI, WAVES, WEAPONS } from '../src/sim/data.js';
+import { CH, ENEMIES, LOI, WAVES, WEAPONS } from '../src/sim/data.js';
 import { THANH_VAT, THO, giaTho, sachTho } from '../src/sim/thanhvat.js';
 
 export const HAN_DAU = 3000, HAN_TOI_DA = 20_000, HAN_MOI_GIAY = 3; // ván thắng trọn cho khoảng 1.650 xu trong nửa giờ; có Bàn Tay Vàng và Lời Nguyền V thì gần 4.800, tức chừng 2,7 xu mỗi giây
@@ -15,7 +15,7 @@ export function docThaoTac(L) {
   if (!Array.isArray(L) || L.length > TOI_DA_THAO_TAC) return null; const kq = [];
   for (const o of L) {
     if (!o || typeof o !== 'object' || !UUID.test(o.id)) return null;
-    if (o.loai === 'gop') kq.push({ id: o.id, loai: 'gop', xu: so(o.xu, HAN_TOI_DA), quai: ds(o.quai, ENEMIES.length), vk: ds(o.vk, WEAPONS.length), do: ds(o.do, THANH_VAT.length), van: so(o.van, 50), thang: so(o.thang, 50), xa: so(o.xa, WAVES), ha: so(o.ha, 200_000), loi: so(o.loi, LOI.length - 1) });
+    if (o.loai === 'gop') kq.push({ id: o.id, loai: 'gop', xu: so(o.xu, HAN_TOI_DA * 5), quai: ds(o.quai, ENEMIES.length), vk: ds(o.vk, WEAPONS.length), do: ds(o.do, THANH_VAT.length), van: so(o.van, 50), thang: so(o.thang, 50), xa: so(o.xa, WAVES), ha: so(o.ha, 200_000), loi: so(o.loi, LOI.length - 1) });
     else if (o.loai === 'mua' && Number.isInteger(o.i) && o.i >= 0 && o.i < THO.length) kq.push({ id: o.id, loai: 'mua', i: o.i });
     else if (o.loai === 'rut') kq.push({ id: o.id, loai: 'rut' });
     else return null;
@@ -25,7 +25,7 @@ export function docThaoTac(L) {
 /** n: dòng trong bảng nguoi_choi. Sửa thẳng vào n. */
 export function apDung(n, o, gio = Date.now()) {
   if (o.loai === 'gop') {
-    n.han_muc = Math.min(HAN_TOI_DA, n.han_muc + Math.max(0, gio - n.han_luc) / 1000 * HAN_MOI_GIAY); n.han_luc = gio; const x = Math.min(o.xu, Math.floor(n.han_muc)); n.han_muc -= x; n.xu = Math.min(9_999_999, n.xu + x);
+    const h = Math.max(1, CH.xu); n.han_muc = Math.min(HAN_TOI_DA * h, n.han_muc + Math.max(0, gio - n.han_luc) / 1000 * HAN_MOI_GIAY * h); /* quản trị viên tăng Xu Cổ thì hạn mức nới theo */ n.han_luc = gio; const x = Math.min(o.xu, Math.floor(n.han_muc)); n.han_muc -= x; n.xu = Math.min(9_999_999, n.xu + x);
     n.quai = gop(n.quai, o.quai, ENEMIES.length); n.vk = gop(n.vk, o.vk, WEAPONS.length); n.thanh_vat = gop(n.thanh_vat, o.do, THANH_VAT.length); n.so_van += o.van; n.so_thang += Math.min(o.thang, o.van); n.so_ha += o.ha; n.xa_nhat = Math.max(n.xa_nhat, o.xa); n.bac_loi = Math.max(n.bac_loi, Math.min(o.loi, n.so_thang)); // mỗi bậc phải đổi bằng một lần phá đảo
   } else if (o.loai === 'mua') { const c = n.cap[o.i], g = c < THO[o.i].max ? giaTho(o.i, c) : Infinity; if (g <= n.xu) { n.xu -= g; n.cap[o.i]++; } }
   else if (o.loai === 'rut') { n.xu += daTieu(n.cap); n.cap = n.cap.map(() => 0); }
