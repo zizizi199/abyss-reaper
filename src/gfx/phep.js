@@ -2,7 +2,7 @@
 // Cách dàn nhịp (báo trước, chạm, xung lực, tan ngược lên) tham khảo OpenVFX (giấy phép zlib, github.com/open-era/OpenVFX); toàn bộ mã và hình ở đây viết riêng.
 import * as THREE from 'three';
 import { F, Quads } from './fx.js';
-import { HASH_TOON } from './toon.js';
+import { CHUA, HASH_TOON, chua } from './toon.js';
 import { rng } from '../sim/map.js';
 
 export const K = { CHEM: 0, AN: 1, SONG: 2, NUT: 3, TIA: 4, COT: 5, KIEM: 6, BUA: 7, TINH: 8, GAI: 9, QUA: 10, XOAY: 11, MAT: 12, SET: 13, LUA: 14, NO: 15, LONG: 16, SAO: 17, TRANG: 18, KHIEN: 19, SUONG: 20 };
@@ -95,7 +95,7 @@ export const M = { lua: mau('#ff7a1e'), bang: mau('#7fd8ff'), toi: mau('#9a4dff'
 const XUONG_VO = mau('#e9dfc8');
 export class Phep {
   constructor(scene, parts) {
-    const n = { uN: { value: anhNhieu() } }; this.cao = new Quads(420, TO, n); this.thap = new Quads(260, TO, n); this.thap.mesh.renderOrder = -4; this.cao.mesh.renderOrder = 6; scene.add(this.cao.mesh, this.thap.mesh); this.parts = parts; this.list = [];
+    const n = { uN: { value: anhNhieu() }, ...CHUA }, to = chua(TO); this.cao = new Quads(420, to, n); this.thap = new Quads(260, to, n); this.thap.mesh.renderOrder = -4; this.cao.mesh.renderOrder = 6; scene.add(this.cao.mesh, this.thap.mesh); this.parts = parts; this.list = [];
   }
   xoa() { this.list.length = 0; }
   begin() { this.cao.begin(); this.thap.begin(); }

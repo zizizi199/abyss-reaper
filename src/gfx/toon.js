@@ -7,6 +7,12 @@ export const RIGHT = new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW)), TOWARD
 export const LIGHT = new THREE.Vector3().addScaledVector(RIGHT, -0.5).addScaledVector(TOWARD, 0.42).add(new THREE.Vector3(0, 0.85, 0)).normalize();
 export const time = { value: 0 };
 
+/** Khoảng trống quanh nhân vật của mình: hiệu ứng vũ khí mờ đi ở đó để luôn thấy mình đứng đâu. uMe: tâm (điểm ảnh), bán kính, độ đậm ở giữa; uDam: độ đậm chung, chỉnh trong Cài đặt. */
+export const CHUA = { uMe: { value: new THREE.Vector4(-1e5, -1e5, 1, 1) }, uDam: { value: 1 } };
+/** Bọc một bộ tô hiệu ứng để nó tự mờ theo CHUA. k: phần chịu ảnh hưởng của độ đậm chung. */
+export const chua = (fs, k = 1) => `${fs.replace(/void main\(\s*\)\s*\{/, 'uniform vec4 uMe; uniform float uDam; void ve_() {')}
+void main() { ve_(); vec2 g_ = (gl_FragCoord.xy - uMe.xy) / vec2(uMe.z, uMe.z * 1.2); o *= mix(1., uDam, ${k.toFixed(2)}) * mix(uMe.w, 1., smoothstep(.6, 1.15, length(g_))); }`;
+
 const HASH = /* glsl */`
   float h13(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   float noise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);

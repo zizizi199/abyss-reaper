@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { at } from './arena.js';
 import { F } from './fx.js';
 import { K, M } from './phep.js';
-import { HASH_TOON, LIGHT, PITCH, YAW, time } from './toon.js';
+import { CHUA, HASH_TOON, LIGHT, chua, PITCH, YAW, time } from './toon.js';
 
 const PI = Math.PI, TAU = PI * 2, cl = (t) => Math.min(1, Math.max(0, t)), ra = (t) => 1 - (1 - cl(t)) ** 3, sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, lech = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 export const V3 = (x, y, z) => new THREE.Vector3(x, y, z), C = (c) => new THREE.Color(c);
@@ -209,7 +209,7 @@ const TFS = `precision highp float; ${HASH_TOON} uniform vec3 uEye; uniform floa
     float m = 1. - abs(vL.y - .5) * 2., s = noise(vec3(z * 2.4 - uTime * 9., vL.y * 3., l)); if (m * 1.5 - s < .12) discard; c = mix(vec3(.10, .0, .20), vec3(.72, .18, 1.), smoothstep(.55, .15, m * 1.5 - s)); a = duoi * dau * uK * uPhuT; o = vec4(srgb(c) * a, a * .92); }`;
 class KhoTia {
   constructor(scene) { this.scene = scene; this.L = []; this.i = 0; }
-  tao() { this.geo ||= hinhTia(); const u = { uA: { value: V3() }, uD: { value: V3(0, 0, 1) }, uL: { value: 1 }, uW: { value: 0.5 }, uK: { value: 1 }, uPhuT: { value: 1 }, uTime: time, uEye: { value: V3(Math.sin(YAW) * Math.cos(PITCH), Math.sin(PITCH), Math.cos(YAW) * Math.cos(PITCH)) } }, m = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, vertexShader: TVS, fragmentShader: TFS, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); m.frustumCulled = false; m.renderOrder = 5; m.visible = false; this.scene.add(m); return { g: m, u }; }
+  tao() { this.geo ||= hinhTia(); const u = { uA: { value: V3() }, uD: { value: V3(0, 0, 1) }, uL: { value: 1 }, uW: { value: 0.5 }, uK: { value: 1 }, uPhuT: { value: 1 }, uTime: time, uEye: { value: V3(Math.sin(YAW) * Math.cos(PITCH), Math.sin(PITCH), Math.cos(YAW) * Math.cos(PITCH)) } }, m = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: Object.assign(u, CHUA), vertexShader: TVS, fragmentShader: chua(TFS), side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); m.frustumCulled = false; m.renderOrder = 5; m.visible = false; this.scene.add(m); return { g: m, u }; }
   begin() { this.i = 0; }
   /** Tia từ điểm a tới điểm b, to w, độ mạnh k. */
   lay(a, b, w, k, phu = 1) { const o = this.L[this.i] || (this.L[this.i] = this.tao()); this.i++; o.u.uA.value.copy(a); o.u.uD.value.subVectors(b, a); o.u.uL.value = o.u.uD.value.length(); o.u.uW.value = w; o.u.uK.value = k; o.u.uPhuT.value = phu; }
@@ -221,7 +221,7 @@ export class Kho3 {
   constructor(scene, view, dung, n, hon, phu, hao = true, min = 1) { Object.assign(this, { min, scene, view, dung, n, hon: C(hon), phu: C(phu), hao, L: [], i: 0 }); }
   tao() {
     if (!this.geo) { MIN = this.min; this.geo = this.dung(); MIN = 1; } const B = new Float32Array(this.n * 12), g = new THREE.Group(), u = { uB: { value: B }, uView: this.view, uTime: time, uLight: { value: LIGHT }, uRim: { value: C('#000') }, uEye: { value: V3(Math.sin(YAW) * Math.cos(PITCH), Math.sin(PITCH), Math.cos(YAW) * Math.cos(PITCH)) }, uTan: { value: 0 }, uHien: { value: 1 }, uGam: { value: 0 }, uHon: { value: this.hon }, uPhu: { value: this.phu } };
-    const lop = (defines, order, them = {}) => { const m = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, defines: { NB: this.n * 3, ...defines }, vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide, transparent: true, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, ...them })); m.frustumCulled = false; m.renderOrder = order; g.add(m); };
+    const lop = (defines, order, them = {}) => { const m = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: Object.assign(u, CHUA), defines: { NB: this.n * 3, ...defines }, vertexShader: VS, fragmentShader: chua(FS, 0.35), side: THREE.DoubleSide, transparent: true, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, ...them })); m.frustumCulled = false; m.renderOrder = order; g.add(m); };
     lop({ THAN: 1 }, 3); lop({ RIA: '1.8', LUI: '.0012', MUC: 1 }, 3.1, { side: THREE.BackSide }); lop({ HON: 1 }, 3.2, { depthWrite: false, side: this.n === NR ? THREE.FrontSide : THREE.DoubleSide }); lop({ RIA: '4.4', LUI: '.035' }, 3.4, { side: THREE.BackSide, depthWrite: false }); if (this.hao) lop({ HAO: 1 }, 3.6, { side: THREE.BackSide, depthWrite: false }); g.visible = false; this.scene.add(g); return { g, B, u };
   }
   begin() { this.i = 0; }

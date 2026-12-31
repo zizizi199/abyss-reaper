@@ -86,15 +86,20 @@ export class Numbers {
     this.mesh = new THREE.Mesh(q, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { uMap: { value: t } }, transparent: true, depthTest: false, depthWrite: false,
       vertexShader: 'in vec4 nPos, nCol; in vec2 nArg; out vec2 vU; out vec4 vC; void main(){ vC = nCol; float i = nArg.x; vU = (vec2(mod(i, 8.), 1. - floor(i / 8.)) + position.xy * .5 + .5) / vec2(8., 2.); vec4 p = viewMatrix * vec4(nPos.xyz, 1.); p.xy += position.xy * nPos.w + vec2(nArg.y, 0.); gl_Position = projectionMatrix * p; }',
       fragmentShader: 'precision highp float; uniform sampler2D uMap; in vec2 vU; in vec4 vC; out vec4 o; void main(){ vec4 t = texture(uMap, vU); o = vec4(mix(vec3(.05,.01,.06), vC.rgb, t.r), t.a * vC.a); }' }));
-    this.mesh.frustumCulled = false; this.mesh.renderOrder = 9;
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 9; this.toiDa = 60; this.theo = new Map();
   }
-  add(x, y, z, text, col, size = 0.2) { if (this.list.length > 60) this.list.shift(); this.list.push({ x: x + (Math.random() - 0.5) * 0.5, y, z, text: String(text), col, size, t: 0, vx: (Math.random() - 0.5) * 1.2 }); }
+  /** Số sát thương lên quái: con vừa hiện số thì cộng dồn vào số đó, đông quá thì bỏ số nhỏ, để sân không bị chữ che kín. */
+  don(id, x, y, z, v, chi, col, size) {
+    const p = this.theo.get(id); if (p && p.t < 0.32 && p.con) { p.v += v; p.text = String(p.v); if (chi) { p.col = col; p.size = size; } return; }
+    if (this.list.length >= this.toiDa && !chi) return; const q = this.add(x, y, z, v, col, size); q.v = v; q.con = true; q.mo = 0.8; if (this.theo.size > 300) this.theo.clear(); this.theo.set(id, q);
+  }
+  add(x, y, z, text, col, size = 0.2) { if (this.list.length > this.toiDa) this.list.shift().con = false; const o = { x: x + (Math.random() - 0.5) * 0.5, y, z, text: String(text), col, size, t: 0, vx: (Math.random() - 0.5) * 1.2 }; this.list.push(o); return o; }
   step(dt) {
-    let n = 0; this.list = this.list.filter((p) => (p.t += dt) < 0.75);
+    let n = 0; this.list = this.list.filter((p) => (p.con = p.con && p.t < 0.7, (p.t += dt) < 0.75));
     for (const p of this.list) {
       const k = p.t / 0.75, pop = p.t < 0.09 ? 0.6 + p.t / 0.09 * 0.75 : 1.35 - Math.min(0.35, (p.t - 0.09) * 3), s = p.size * pop, y = p.y + 1.5 * p.t - 1.3 * p.t * p.t;
       for (let i = 0; i < p.text.length && n < this.max; i++, n++) {
-        const d = '0123456789+!'.indexOf(p.text[i]); this.a.array.set([p.x + p.vx * p.t, y, p.z, s], n * 4); this.b.array.set([p.col.r, p.col.g, p.col.b, k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1], n * 4); this.c.array.set([d, (i - (p.text.length - 1) / 2) * s * 0.98], n * 2);
+        const d = '0123456789+!'.indexOf(p.text[i]); this.a.array.set([p.x + p.vx * p.t, y, p.z, s], n * 4); this.b.array.set([p.col.r, p.col.g, p.col.b, (k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1) * (p.mo || 1)], n * 4); this.c.array.set([d, (i - (p.text.length - 1) / 2) * s * 0.98], n * 2);
       }
     }
     this.geo.instanceCount = n; for (const v of [this.a, this.b, this.c]) v.needsUpdate = true;

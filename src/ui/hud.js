@@ -106,7 +106,7 @@ export class Hud {
   /** Tấm nhỏ báo thánh vật vừa nhận. */
   nhat(i) { this.nhat_?.remove(); const d = THANH_VAT[i]; this.nhat_ = el('div.nhat', { role: 'status', style: { '--m': HIEM_MAU[d.bac] }, onanimationend: (e) => e.currentTarget.remove() }, el('img', { src: art('r' + i), alt: '' }), el('div', {}, el('span', {}, 'Thánh vật'), el('b', {}, d.name), dong(i))); this.root.append(this.nhat_); }
   /** Báo vừa mở khoá nhân vật. */
-  moNv(i) { const h = HEROES[i], e = el('div.nhat.nvmoi', { role: 'status', style: { '--m': h.color, 'margin-top': `${this.root.querySelectorAll('.nvmoi').length * 86}px` }, onanimationend: (k) => k.currentTarget.remove() }, el('img', { src: art('mat-' + h.id), alt: '' }), el('div', {}, el('span', {}, 'Đã mở nhân vật'), el('b', {}, h.name))); this.root.append(e); }
+  moNv(i) { const h = HEROES[i], e = el('div.nhat.nvmoi', { role: 'status', style: { '--m': h.color, 'margin-top': `${this.root.querySelectorAll('.nvmoi').length * 70}px` }, onanimationend: (k) => k.currentTarget.remove() }, el('img', { src: art('mat-' + h.id), alt: '' }), el('div', {}, el('span', {}, 'Đã mở nhân vật'), el('b', {}, h.name))); this.root.append(e); }
   /** Mở bảng công thức đè lên thẻ đang chọn, bấm đâu cũng đóng. */
   moCongThuc() { const d = el('div.ctmo', { role: 'dialog', 'aria-label': 'Công thức ghép', onclick: () => { this.sound.play('click'); d.remove(); } }, el('h2', {}, 'Công thức ghép'), this.congThuc(), el('button.nut.chinh', {}, 'Quay lại')); this.the?.append(d); }
   /** Bảng công thức ghép, hiện khi tạm dừng. */
@@ -173,7 +173,7 @@ export class Hud {
   /** Màn che giữa trận: tạm dừng, thua, thắng. */
   sheet(title, color, lines, buttons, extra = null) { this.tam?.remove(); this.tam = el('div.tam', { role: 'dialog', 'aria-label': title }, el('h2', { style: { color } }, title), ...lines.map((t) => el('p', {}, t)), extra, ...buttons.map(([t, fn, main]) => el('button.nut' + (main ? '.chinh' : ''), { onclick: () => { this.sound.play('click'); fn(); } }, t))); this.tam.style.pointerEvents = 'auto'; this.root.append(this.tam); }
   closeSheet() { this.tam?.remove(); this.tam = null; }
-  volumes() { return el('div', {}, ...[['Nhạc', 'music'], ['Hiệu ứng', 'sfx']].map(([t, k]) => el('label', {}, el('span', {}, t), el('input', { type: 'range', min: 0, max: 1, step: 0.05, value: this.sound.vol[k], oninput: (e) => this.sound.volume(k, +e.target.value) }))), el('label', {}, el('span', {}, 'Độ nét'), el('input', { type: 'range', min: 0, max: 3, step: 1, value: this.net?.doc() ?? 3, onchange: (e) => this.net?.ghi(+e.target.value) })), this.hn?.nut()); }
+  volumes() { return el('div', {}, ...[['Nhạc', 'music'], ['Hiệu ứng', 'sfx']].map(([t, k]) => el('label', {}, el('span', {}, t), el('input', { type: 'range', min: 0, max: 1, step: 0.05, value: this.sound.vol[k], oninput: (e) => this.sound.volume(k, +e.target.value) }))), el('label', {}, el('span', {}, 'Hình chiêu'), el('input', { type: 'range', min: 0.2, max: 1, step: 0.05, value: this.net?.hu() ?? 0.65, oninput: (e) => this.net?.datHu(+e.target.value) })), el('label', {}, el('span', {}, 'Độ nét'), el('input', { type: 'range', min: 0, max: 3, step: 1, value: this.net?.doc() ?? 3, onchange: (e) => this.net?.ghi(+e.target.value) })), this.hn?.nut()); }
   /** Chiêu của nhân vật đang chơi, hiện khi tạm dừng. */
   moTaChieu(nv) { return el('p.mota', { style: { '--m': HEROES[nv].color } }, el('b', {}, CHIEU[nv].ten), ` · ${CHIEU[nv].mo}`); }
 

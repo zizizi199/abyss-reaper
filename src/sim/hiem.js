@@ -20,7 +20,7 @@ export function stepDat(g, dt) {
     if (n % 2 || g.wave === 23) { g.ev(EV.DENTAT, 0, 0, 0, DAT.den.dai); d.cho = DAT.den.dai + (trum ? 9 : 4); }
     else { dan(g); d.cho = DAT.dan.nghi * (trum ? 1.5 : 1); }
   } else if (n % 4 === 3 && !trum && !g.lo) { // vòng lửa khép lại
-    const p = tam(g), x = bien(p.x, 9), z = bien(p.z, 9); g.lo = { x, z, r: DAT.lua.r, cho: 1.8, life: 1.8 + DAT.lua.dai, nh: 0, dmg: GIA(g).def.dmg * 0.5 }; g.ev(EV.LO, 0, x, z, DAT.lua.r, 1.8 + DAT.lua.dai, 1.8); d.cho = 1.8 + DAT.lua.dai + 1;
+    const p = tam(g), x = bien(p.x, 9), z = bien(p.z, 9); g.lo = { x, z, r: DAT.lua.r, cho: 1.8, life: 1.8 + DAT.lua.dai, nh: 0, dmg: GIA(g).def.dmg * DAT.lua.dmg }; g.ev(EV.LO, 0, x, z, DAT.lua.r, 1.8 + DAT.lua.dai, 1.8); d.cho = 1.8 + DAT.lua.dai + 1;
   } else { for (const p of g.alive()) nut(g, p, n % 2 ? 0.4 : 3.2); d.cho = DAT.khe.nghi * (trum ? 1.6 : 1); }
 }
 const tam = (g) => { const L = g.alive(); return L.length ? { x: L.reduce((a, p) => a + p.x, 0) / L.length, z: L.reduce((a, p) => a + p.z, 0) / L.length } : { x: 0, z: 0 }; };
@@ -50,6 +50,6 @@ function dan(g) {
 }
 /** Đất nứt: một khe lửa chạy ngang cách người chơi xa mét về phía đang chạy: lúc chặn trước mặt, lúc nứt ngay dưới chân. */
 function nut(g, p, xa) {
-  const v = Math.hypot(p.vx, p.vz), h = v > 1 ? Math.atan2(p.vx, p.vz) : g.R() * TAU, cx = p.x + Math.sin(h) * xa, cz = p.z + Math.cos(h) * xa, a = h + Math.PI / 2 + (g.R() - 0.5) * 0.7, n = DAT.khe.o + (g.wave > 26 ? 2 : 0), dmg = GIA(g).def.dmg * 0.6;
+  const v = Math.hypot(p.vx, p.vz), h = v > 1 ? Math.atan2(p.vx, p.vz) : g.R() * TAU, cx = p.x + Math.sin(h) * xa, cz = p.z + Math.cos(h) * xa, a = h + Math.PI / 2 + (g.R() - 0.5) * 0.7, n = DAT.khe.o + (g.wave > 26 ? 2 : 0), dmg = GIA(g).def.dmg * DAT.khe.dmg;
   for (let i = 0; i < n; i++) { const d = (i - (n - 1) / 2) * 1.9, x = cx + Math.sin(a) * d + (g.R() - 0.5) * 0.7, z = cz + Math.cos(a) * d + (g.R() - 0.5) * 0.7; if (Math.abs(x) < ARENA && Math.abs(z) < ARENA) g.ho(x, z, 1.15, 1.0 + Math.abs(d) * 0.05, DAT.khe.dai, dmg, 2); }
 }

@@ -1,7 +1,7 @@
 // Luật chơi. Chạy trong Durable Object khi chơi online, chạy ngay trong trang khi chơi một mình.
 import { Grid, PLAYER, angDiff, collideStatic, separate, stepPlayer, ARENA } from './physics.js';
 import { buildMap, rng } from './map.js';
-import { CH, NHANH, suc, bayNhanh, tocVk, DAT, GHEP, LOI, E, ENEMIES, EV, HEROES, KHE, TAM_CHUONG, BAC_1, HUONG_MAY, LUA_XA, mauCap, MON, NEN, V_TEN, VONG_VE, XUONG, ST, STATS, TICK, TRUM_DOT, WAVES, WEAPONS, WEAPON_MAX, O_TT, O_VK, dan, ghepVoi, dmgScale, hpScale, khuCua, maxAlive, spawnRate, waveTime, xpNeed, xpScale } from './data.js';
+import { CH, NHANH, suc, bayNhanh, tocVk, DAT, GHEP, LOI, E, ENEMIES, EV, HEROES, KHE, TAM_CHUONG, NHIP_LUA, VANH_LUA, BAC_1, HUONG_MAY, LUA_XA, mauCap, MON, NEN, V_TEN, VONG_VE, XUONG, ST, STATS, TICK, TRUM_DOT, WAVES, WEAPONS, WEAPON_MAX, O_TT, O_VK, dan, ghepVoi, dmgScale, hpScale, khuCua, maxAlive, spawnRate, waveTime, xpNeed, xpScale } from './data.js';
 import { nghiTrum } from './trum.js';
 import { stepDat, vaoDot } from './hiem.js';
 import { danhVk2, doDon, lanBenh, noDoc, stepVk2, xoaVk2 } from './vukhi2.js';
@@ -296,10 +296,12 @@ export class Game {
   sau(t, fn, chu = null) { this.viec.push({ t, fn, chu }); }
   stepViec(dt) {
     const L = this.viec; this.viec = []; for (const v of L) { if (v.chu && !v.chu.alive) continue; v.t -= dt; if (v.t <= 1e-6) v.fn(); else this.viec.push(v); }
-    for (const h of this.hos) { h.life -= dt; h.cho -= dt; h.nh -= dt; if (h.cho > 0 || h.nh > 0) continue; if (h.luoi) { for (const q of this.players.values()) if (Math.hypot(q.x - h.x, q.z - h.z) < h.r) q.vuong = this.time + 0.2; continue; } for (const q of this.players.values()) if (Math.hypot(q.x - h.x, q.z - h.z) < h.r && this.hurtPlayer(q, h.dmg, h.x, h.z)) { h.nh = 0.6; q.chayDen = this.time + 0.9; } }
+    for (const h of this.hos) { h.life -= dt; h.cho -= dt; h.nh -= dt; if (h.cho > 0 || h.nh > 0) continue; if (h.luoi) { for (const q of this.players.values()) if (Math.hypot(q.x - h.x, q.z - h.z) < h.r) q.vuong = this.time + 0.2; continue; } for (const q of this.players.values()) if (Math.hypot(q.x - h.x, q.z - h.z) < h.r - 0.12) this.bong(q, h.dmg, h.x, h.z); }
     this.hos = this.hos.filter((h) => h.life > 0);
-    const o = this.lo; if (o) { o.life -= dt; o.cho -= dt; o.nh -= dt; if (o.cho <= 0 && o.nh <= 0) { o.nh = 0.55; for (const q of this.players.values()) if (Math.hypot(q.x - o.x, q.z - o.z) > o.r && this.hurtPlayer(q, o.dmg, o.x, o.z)) q.chayDen = this.time + 0.9; } if (o.life <= 0) this.lo = null; }
+    const o = this.lo; if (o) { o.life -= dt; o.cho -= dt; if (o.cho <= 0) for (const q of this.players.values()) { const d = Math.hypot(q.x - o.x, q.z - o.z); if (d > o.r + 0.12 && d < o.r + VANH_LUA - 0.12) this.bong(q, o.dmg, o.x, o.z); } if (o.life <= 0) this.lo = null; }
   }
+  /** Bỏng vì lửa dưới đất: nhiều hố chồng nhau cũng chỉ tính một lần mỗi nhịp. */
+  bong(q, dmg, x, z) { if (q.bongDen > this.time || !this.hurtPlayer(q, dmg, x, z)) return; q.bongDen = this.time + NHIP_LUA; q.chayDen = this.time + 0.5; }
   /** Vùng nguy hiểm của quái nằm lại trên sân. kieu: 1 sáp nến, 2 than hồng, 3 huyệt, 4 lưới nhện (chỉ làm chậm). */
   ho(x, z, r, cho, life, dmg, kieu) { if (this.hos.length > 24) return; this.hos.push({ x, z, r, cho, life: life + cho, dmg, nh: 0, luoi: kieu === 4 }); this.ev(EV.HO, kieu, x, z, r, life + cho, cho); }
 

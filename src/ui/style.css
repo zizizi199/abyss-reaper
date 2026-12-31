@@ -143,7 +143,7 @@ body.cham .chieu { width: 96px; height: 96px; right: 26px; bottom: 26px; } body.
 @media (prefers-reduced-motion: reduce) { .menu nav button { transition: none; } #nen .tan { display: none; } #nen i { animation: none; } }
 /* chưa nhặt, chưa mở */
 .la__ { display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0 4px; background: #120b1f; border: 1px solid var(--vien); font: 700 19px/1 var(--tieu); color: #8d7da6; } .la .ghep .la__ { min-width: 28px; height: 28px; font-size: 17px; } .la_ { font-size: 92px; } .muc.kin { font-size: 38px; }
-.nvmoi { bottom: auto; top: 24%; } .nvmoi img { object-fit: cover; } .nvmoi span { display: block; font-size: 16px; color: #d9cbe8; } .nvmoi b { font-size: 30px; }
+.nvmoi { bottom: auto; top: 92px; scale: .8; transform-origin: top; } .nvmoi img { object-fit: cover; } .nvmoi span { display: block; font-size: 16px; color: #d9cbe8; } .nvmoi b { font-size: 30px; }
 .moi_ { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-bottom: 8px; } .moi_ > div { display: grid; grid-template: auto auto / 72px auto; column-gap: 14px; align-items: center; text-align: left; padding: 8px 24px 8px 8px; background: #1a1128; border-left: 4px solid var(--m); } .moi_ img { width: 72px; height: 72px; grid-row: 1 / 3; object-fit: cover; } .moi_ span { align-self: end; color: #cfc2de; } .moi_ b { align-self: start; font: 700 30px/1 var(--tieu); color: var(--m); }
 .ct { justify-content: center; } @media (max-height: 480px) { .tam .la__ { height: 22px; min-width: 25px; font-size: 14px; } .tam .nut, .tam .nut.chinh { min-height: 42px; } }
 
