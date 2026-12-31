@@ -1,7 +1,7 @@
 // Luật chơi. Chạy trong Durable Object khi chơi online, chạy ngay trong trang khi chơi một mình.
 import { Grid, PLAYER, angDiff, collideStatic, separate, stepPlayer, ARENA } from './physics.js';
 import { buildMap, rng } from './map.js';
-import { CH, NHANH, suc, bayNhanh, tocVk, DAT, GHEP, LOI, E, ENEMIES, EV, HEROES, KHE, TAM_CHUONG, NHIP_LUA, VANH_LUA, BAC_1, HUONG_MAY, LUA_XA, mauCap, MON, NEN, V_TEN, VONG_VE, XUONG, ST, STATS, TICK, TRUM_DOT, WAVES, WEAPONS, WEAPON_MAX, O_TT, O_VK, dan, ghepVoi, dmgScale, hpScale, khuCua, maxAlive, spawnRate, waveTime, xpNeed, xpScale } from './data.js';
+import { CH, NHANH, suc, bayNhanh, tocVk, DAT, GHEP, LOI, E, ENEMIES, EV, HEROES, KHE, TAM_CHUONG, NHIP_LUA, VANH_LUA, BAC_1, HUONG_MAY, LUA_XA, mauCap, MON, NEN, V_TEN, VONG_VE, XUONG, ST, STATS, TICK, TRUM_DOT, WAVES, WEAPONS, WEAPON_MAX, O_TT, O_VK, dan, danScale, ghepVoi, dmgScale, hpScale, khuCua, maxAlive, spawnRate, waveTime, xpNeed, xpScale } from './data.js';
 import { nghiTrum } from './trum.js';
 import { stepDat, vaoDot } from './hiem.js';
 import { danhVk2, doDon, lanBenh, noDoc, stepVk2, xoaVk2 } from './vukhi2.js';
@@ -316,11 +316,12 @@ export class Game {
   }
 
   pack(size) {
-    const mix = dan(this.wave), sum = mix.reduce((a, b) => a + b[1], 0), at = this.spot(8, 13);
+    const mix = dan(this.wave), sum = mix.reduce((a, b) => a + b[1], 0), at = this.spot(8, 13), xa = (d) => d.kieu === 'phep' || d.kieu === 'tho', gan = mix.filter(([k]) => !xa(ENEMIES[k])).reduce((a, b) => (b[1] > a[1] ? b : a))[0]; // gan: loại đánh gần đông nhất của đợt, thế chỗ khi quái bắn đã đủ
     for (let i = 0; i < size; i++) {
       let k = this.R() * sum, q = 0;
       while (q < mix.length - 1 && k >= mix[q][1]) k -= mix[q++][1];
-      let t = mix[q][0]; const D = ENEMIES[t]; if (D.phan && this.enemies.filter((e) => e.type === t).length >= 1 + this.players.size) t = mix[0][0]; // gương nhiều quá thì cung nỏ thành vô dụng
+      let t = mix[q][0]; const D = ENEMIES[t]; if (D.phan && this.enemies.filter((e) => e.type === t).length >= 1 + this.players.size) t = gan; // gương nhiều quá thì cung nỏ thành vô dụng
+      if (this.wave >= 13 && xa(D) && !D.phan && this.enemies.filter((e) => xa(e.def) && !e.def.phan).length >= CH.sung + 2 * (this.coMat - 1)) t = gan; // đủ xạ thủ rồi: thêm nữa thì đạn kín sân, không còn chỗ né
       const a = this.R() * TAU;
       if (D.bay) for (let j = 1; j < D.bay; j++) { const b = this.R() * TAU, r = 0.5 + this.R() * 1.3; this.spawn(t, at.x + Math.sin(b) * r, at.z + Math.cos(b) * r); }
       this.spawn(t, at.x + Math.sin(a) * 0.9 * i, at.z + Math.cos(a) * 0.9 * i);
@@ -371,7 +372,7 @@ export class Game {
         e.face += angDiff(e.face, e.dir) * Math.min(1, dt * 12);
         if (e.t >= e.dur) this.go(e, ST.HIT, e.def.hit);
       } else if (e.state === ST.HIT) {
-        const sx = Math.sin(e.dir), sz = Math.cos(e.dir), dmg = e.def.dmg * dmgScale(this.wave);
+        const sx = Math.sin(e.dir), sz = Math.cos(e.dir), dmg = e.def.dmg * dmgScale(this.wave), dan_ = e.def.dmg * danScale(this.wave);
         if (!e.done) {
           e.done = true;
           const K = e.def.kieu, quat = (R, half) => { for (const q of this.players.values()) if (Math.hypot(q.x - e.x, q.z - e.z) < R && Math.abs(angDiff(e.dir, Math.atan2(q.x - e.x, q.z - e.z))) < half) this.hurtPlayer(q, dmg, e.x, e.z); };
@@ -381,8 +382,8 @@ export class Game {
           else if (K === 'dao') { this.ev(EV.SLAM, 1, e.x, e.z, 1.25); for (const q of this.players.values()) if (Math.hypot(q.x - e.x, q.z - e.z) < 1.25 + q.r * 0.5 && this.hurtPlayer(q, dmg, e.x, e.z)) q.giu = this.time + 0.6; }
           else if (K === 'luoi') { if (e.can) quat(1.5 + e.r, 1.1); else this.ho(e.tx, e.tz, 1.75, 0.45, 5, 0, 4); }
           else if (K === 'no') { this.ev(EV.SLAM, 1, e.x, e.z, 2.3); for (const q of this.players.values()) if (Math.hypot(q.x - e.x, q.z - e.z) < 2.3 + q.r * 0.5) this.hurtPlayer(q, dmg, e.x, e.z); this.ho(e.x, e.z, 1.6, 0.3, 3, dmg * 0.35, 1); e.alive = false; this.ev(EV.KILL, e.id, e.x, e.z, 0, 0, e.type); }
-          else if (K === 'phep') { const n = e.def.phan ? 3 : this.wave >= 4 ? 2 : 1; for (let i = 0; i < n; i++) this.shoot(e.x + sx * 0.6, e.z + sz * 0.6, e.dir + (i - (n - 1) / 2) * (e.def.phan ? 0.4 : 0.24), 6.2, dmg, e.def.phan ? 5 : 0); }
-          else if (K === 'tho') { for (let i = 0; i < 8; i++) this.shoot(e.x, e.z, e.dir + i / 8 * TAU, 4.2, dmg * 0.8, 2); }
+          else if (K === 'phep') { const n = e.def.phan ? 3 : this.wave >= 4 ? 2 : 1; for (let i = 0; i < n; i++) this.shoot(e.x + sx * 0.6, e.z + sz * 0.6, e.dir + (i - (n - 1) / 2) * (e.def.phan ? 0.4 : 0.24), 6.2, dan_, e.def.phan ? 5 : 0); }
+          else if (K === 'tho') { for (let i = 0; i < 8; i++) this.shoot(e.x, e.z, e.dir + i / 8 * TAU, 4.2, dan_ * 0.8, 2); }
           else for (const q of this.players.values()) {
             const qx = q.x - e.x, qz = q.z - e.z, f = qx * sx + qz * sz, s = Math.abs(qx * sz - qz * sx);
             if (f > 0 && f < 3 && s < 0.62) this.hurtPlayer(q, dmg, e.x, e.z);
@@ -473,7 +474,7 @@ export class Game {
   /** Mặt kính dội tên và cầu bay tới từ phía trước: chỉ chừa sau lưng, đòn cận chiến, sét và vũng cháy. */
   doi_(e, b) {
     if (!e.def.phan || e.state === ST.STUN || Math.abs(angDiff(e.face, b.a + Math.PI)) > 1.05) return false; b.life = 0; this.ev(EV.PHAN, e.id, e.x + Math.sin(e.face) * 0.4, e.z + Math.cos(e.face) * 0.4, e.face);
-    if (!(e.phanDen > this.time)) { e.phanDen = this.time + 0.5; this.shoot(e.x + Math.sin(e.face) * 0.6, e.z + Math.cos(e.face) * 0.6, b.a + Math.PI + (this.R() - 0.5) * 0.3, 6.6, e.def.dmg * dmgScale(this.wave) * 0.7, 5); } return true;
+    if (!(e.phanDen > this.time)) { e.phanDen = this.time + 0.5; this.shoot(e.x + Math.sin(e.face) * 0.6, e.z + Math.cos(e.face) * 0.6, b.a + Math.PI + (this.R() - 0.5) * 0.3, 6.6, e.def.dmg * danScale(this.wave) * 0.7, 5); } return true;
   }
   power(p) { return CH.nguoiDon * (p.H.power || 1) * (1 + tho(p.tho, 'manh')) * Math.max(0.3, 1 + p.m.dmg + (p.stats.dmg || 0) * 0.14 + (p.H.reap ? Math.min(0.5, p.kills * 0.003) : 0)); }
   tinhToc(p) { p.speed = PLAYER.speed * p.H.speed * Math.max(0.6, 1 + p.m.speed + (p.stats.speed || 0) * 0.06) * (p.chieu ? (p.hero === 0 ? 0.4 : p.hero === 2 ? 1.2 : 1) : 1) * (p.he ?? 1); }

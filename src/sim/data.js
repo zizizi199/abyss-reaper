@@ -45,7 +45,7 @@ export const CAP_CHAM = 0.45;
 export const TOC_VK = { dau: 0.6, them: 0.06, leg: 0.8, legThem: 0.03 };
 /** Hệ số quản trị viên chỉnh được lúc game đang chạy (xem cauhinh.js). 1 là như trong mã; bốn mục sau là tỉ lệ thật. */
 /** hon2, hon3, hon4: chơi đông thì quái ra nhiều hơn mà ai cũng nhận đủ hồn, nên mỗi người chỉ nhận chừng này phần để mua được ngang chơi một mình. */
-export const CH = { quaiMau: 1, quaiDon: 1, quaiChay: 1, ra: 1, dong: 1, trumMau: 1, trumDon: 1, nguoiMau: 1, nguoiDon: 1, xu: 1, kn: 1, cho: 1, timRoi: 0.02, timHoi: 0.12, hoiKhu: 0.2, chonThe: 10, chonVat: 20, gioCho: 60, giuCho: 180, hon: 1, hon2: 0.7, hon3: 0.5, hon4: 0.4, thongBao: '' }; // chonThe, chonVat, gioCho: số giây chờ mọi người khi chơi đội (thẻ nâng cấp, thánh vật của trùm, Chợ); giuCho: số giây giữ chỗ cho người mất kết nối
+export const CH = { quaiMau: 1, quaiDon: 1, quaiChay: 1, ra: 1, dong: 1, trumMau: 1, trumDon: 1, nguoiMau: 1, nguoiDon: 1, xu: 1, kn: 1, cho: 1, timRoi: 0.02, timHoi: 0.12, hoiKhu: 0.2, chonThe: 10, chonVat: 20, gioCho: 60, giuCho: 180, danDon: 0.75, donCuoi: 0.1, sung: 4, hon: 1, hon2: 0.7, hon3: 0.5, hon4: 0.4, thongBao: '' }; // chonThe, chonVat, gioCho: số giây chờ mọi người khi chơi đội (thẻ nâng cấp, thánh vật của trùm, Chợ); giuCho: số giây giữ chỗ cho người mất kết nối
 // // timRoi: quái thường chết rơi tim; timHoi: tim hồi mấy phần máu; hoiKhu: sang khu mới hồi mấy phần
 /** Tốc đánh riêng của từng vũ khí, cũng do quản trị viên chỉnh. */
 export const NHANH = Array.from({ length: 24 }, () => 1);
@@ -175,7 +175,10 @@ const DAN = [
 ];
 export const dan = (w) => Object.entries(DAN.filter((d) => d[0] <= w).at(-1)[1]).map(([k, v]) => [+k, v]);
 export const hpScale = (w, n) => (1 + (w - 1) * 0.55 + Math.max(0, w - 7) ** 2 * 0.36 + Math.max(0, w - 14) ** 2 * 1.0) * (1 + (n - 1) * 0.55);
-export const dmgScale = (w) => 1 + Math.min(w - 1, 8) * 0.085 + Math.max(0, w - 9) * 0.125 + Math.max(0, w - 16) * 0.17;
+/** CH.donCuoi: từ đợt 17 mỗi đợt quái đánh đau thêm chừng này. CH.danDon: sức của đạn so với cú đánh gần. CH.sung: số quái biết bắn đứng cùng lúc, mỗi đồng đội thêm 2. */
+export const dmgScale = (w) => 1 + Math.min(w - 1, 8) * 0.085 + Math.max(0, w - 9) * 0.125 + Math.max(0, w - 16) * CH.donCuoi;
+/** Đạn của quái thường: từ đợt 13 đạn bay kín sân nên mỗi viên nhẹ hơn cú đánh gần. */
+export const danScale = (w) => dmgScale(w) * (w >= 13 ? CH.danDon : 1);
 /** Hồn rơi ra đáng giá hơn ở đợt sau, để cuối ván đủ cấp hoàn thành bộ đồ. */
 export const xpScale = (w) => 1 + Math.max(0, w - 4) * 0.045;
 export const spawnRate = (w, n) => Math.min(1.05 + w * 0.2, 3.2) * (1 + (n - 1) * 0.65) * CH.ra;

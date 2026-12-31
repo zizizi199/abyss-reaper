@@ -169,7 +169,8 @@ function vaoCanh(q) {
   for (const p of g.players.values()) { p.weapons = p.weapons.map((_, i) => (L[p.slot].includes(i) ? WEAPONS[i].leg ? 2 : 3 : 0)); p.H = { ...p.H, power: 0.02, reap: false }; g.tinhDo(p); }
 }
 function buocDo(raw, js) {
-  const q = phepDo, g = q.s.game; if (S !== q.s) { phepDo = null; return; } if (q.t > 7) { if (q.c >= 0) q.kq.push([q.d, q.js, view.tamGiac, view.luotVe]); if (q.c + 1 < CANH.length) vaoCanh(q); else { ketDo(q); return; } }
+  const q = phepDo, g = q.s.game; if (S !== q.s) { phepDo = null; return; } if (raw > 1 || document.hidden) { q.t = Math.min(q.t, -1.2); q.d = []; q.js = []; return; } // trang bị che giữa chừng: đo lại cảnh này, không tính khoảng đứng hình
+  if (q.t > 7) { if (q.c >= 0) q.kq.push([q.d, q.js, view.tamGiac, view.luotVe]); if (q.c + 1 < CANH.length) vaoCanh(q); else { ketDo(q); return; } }
   q.t += raw; g.xp = -1e9; g.pending = 0; for (const p of g.players.values()) { p.hp = p.maxHp; if (p.nl >= 1 && p.slot === 0) q.s.input.nut = 1; if (p.slot) p.last = { mx: Math.sin(q.t * 0.7 + p.slot), mz: Math.cos(q.t * 0.7 + p.slot) }; } q.s.input = { ...q.s.input, mx: Math.sin(q.t * 0.7), mz: Math.cos(q.t * 0.7) }; while (g.enemies.length < CANH[q.c][1]) g.pack(4); if (q.t > 0) { q.d.push(raw); q.js.push(js); }
 }
 function ketDo(q) {

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { at } from './arena.js';
 import { F } from './fx.js';
 import { K, M } from './phep.js';
+import { chonTamGiac, gopDinh } from './luoi.js';
 import { CHUA, HASH_TOON, LIGHT, chua, PITCH, YAW, time } from './toon.js';
 
 const PI = Math.PI, TAU = PI * 2, cl = (t) => Math.min(1, Math.max(0, t)), ra = (t) => 1 - (1 - cl(t)) ** 3, sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, lech = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -147,7 +148,12 @@ const VS = `in vec4 tone; in vec3 outn; in float khuc; in vec2 uvk; uniform vec4
     #endif
     if (an) gl_Position = vec4(2., 2., 2., 1.); }`;
 const FS = `precision highp float; ${HASH_TOON} uniform vec3 uEye, uHon, uPhu; uniform float uTan, uHien, uGam; in vec3 vN, vR, vW; in vec4 vC; in vec2 vU; out vec4 o;
-  void main(){ float mt = floor(vC.a + .5), s1 = noise(vR * 4.6 - vec3(0., uTime * 1.6, 0.)), g = s1 * .8 + .2 - uTan * 1.25; if (g < 0.) discard; if (vW.y < -.02) discard;
+  void main(){ if (vW.y < -.02) discard;
+    #ifdef RIA
+    float mt = floor(vC.a + .5); if (uTan > 0. && noise(vR * 4.6 - vec3(0., uTime * 1.6, 0.)) * .8 + .2 - uTan * 1.25 < 0.) discard; // nét viền chỉ cần nhiễu lúc đang tan
+    #else
+    float mt = floor(vC.a + .5), s1 = noise(vR * 4.6 - vec3(0., uTime * 1.6, 0.)), g = s1 * .8 + .2 - uTan * 1.25; if (g < 0.) discard;
+    #endif
     #ifdef MUC
     float m = uHien * max(0., 1. - uTan * 4.); if (m < .02) discard; o = vec4(uHon * .012 * m, m);
     #elif defined(RIA)
@@ -219,9 +225,11 @@ class KhoTia {
 /** Kho các bản dựng của một hình; mỗi bản có bộ khúc xương riêng. */
 export class Kho3 {
   constructor(scene, view, dung, n, hon, phu, hao = true, min = 1) { Object.assign(this, { min, scene, view, dung, n, hon: C(hon), phu: C(phu), hao, L: [], i: 0 }); }
+  /** Mỗi lượt vẽ chỉ cần vài chất liệu (xem các biến an trong VS): chia sẵn để khỏi xử lý phần sẽ bỏ đi. */
+  chia(g) { const c = g.attributes.tone.array, vl = (i) => Math.floor(c[i * 4 + 3] + 0.5), bo = (...L) => chonTamGiac(g, vl, (m) => !L.includes(m)); return { THAN: bo(4, 5, 8), HON: chonTamGiac(g, vl, (m) => m === 4 || m === 5 || m === 8), MUC: bo(3, 5, 6, 8), RIA: bo(5, 6, 8, 9) }; }
   tao() {
-    if (!this.geo) { MIN = this.min; this.geo = this.dung(); MIN = 1; } const B = new Float32Array(this.n * 12), g = new THREE.Group(), u = { uB: { value: B }, uView: this.view, uTime: time, uLight: { value: LIGHT }, uRim: { value: C('#000') }, uEye: { value: V3(Math.sin(YAW) * Math.cos(PITCH), Math.sin(PITCH), Math.cos(YAW) * Math.cos(PITCH)) }, uTan: { value: 0 }, uHien: { value: 1 }, uGam: { value: 0 }, uHon: { value: this.hon }, uPhu: { value: this.phu } };
-    const lop = (defines, order, them = {}) => { const m = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: Object.assign(u, CHUA), defines: { NB: this.n * 3, ...defines }, vertexShader: VS, fragmentShader: chua(FS, 0.35), side: THREE.DoubleSide, transparent: true, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, ...them })); m.frustumCulled = false; m.renderOrder = order; g.add(m); };
+    if (!this.geo) { MIN = this.min; this.geo = this.chia(gopDinh(this.dung())); MIN = 1; } const B = new Float32Array(this.n * 12), g = new THREE.Group(), u = { uB: { value: B }, uView: this.view, uTime: time, uLight: { value: LIGHT }, uRim: { value: C('#000') }, uEye: { value: V3(Math.sin(YAW) * Math.cos(PITCH), Math.sin(PITCH), Math.cos(YAW) * Math.cos(PITCH)) }, uTan: { value: 0 }, uHien: { value: 1 }, uGam: { value: 0 }, uHon: { value: this.hon }, uPhu: { value: this.phu } };
+    const lop = (defines, order, them = {}) => { const m = new THREE.Mesh(this.geo[['THAN', 'HON', 'MUC'].find((k) => defines[k]) || 'RIA'], new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: Object.assign(u, CHUA), defines: { NB: this.n * 3, ...defines }, vertexShader: VS, fragmentShader: chua(FS, 0.35), side: THREE.DoubleSide, transparent: true, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, ...them })); m.frustumCulled = false; m.renderOrder = order; g.add(m); };
     lop({ THAN: 1 }, 3); lop({ RIA: '1.8', LUI: '.0012', MUC: 1 }, 3.1, { side: THREE.BackSide }); lop({ HON: 1 }, 3.2, { depthWrite: false, side: this.n === NR ? THREE.FrontSide : THREE.DoubleSide }); lop({ RIA: '4.4', LUI: '.035' }, 3.4, { side: THREE.BackSide, depthWrite: false }); if (this.hao) lop({ HAO: 1 }, 3.6, { side: THREE.BackSide, depthWrite: false }); g.visible = false; this.scene.add(g); return { g, B, u };
   }
   begin() { this.i = 0; }

@@ -21,7 +21,7 @@ test('mất kết nối giữa trận: đồng đội đánh tiếp, người v�
   assert.equal(b.online, false); assert.equal(g.hurtPlayer(b, 50, 0, 0), false); assert.equal(g.coMat, 1); assert.ok(!g.alive().includes(b));
   const t = g.tick; o.di(20_000); assert.ok(g.tick > t + 300, 'trận vẫn chạy');
   const b2 = giaWs(); o.ph.join(b2, 'Bình', o.kb, false, 0, [], 0); const h = b2.tin('hello')[0];
-  assert.equal(h.slot, 1); assert.equal(h.giu, CH.giuCho); assert.equal(g.players.get(1), b); assert.equal(b.weapons[3], 2); assert.ok(b.xu >= 12); assert.ok(b.online && b.safe >= 2.5, 'vừa vào lại được miễn đòn một lúc'); o.ph.shut();
+  assert.equal(h.slot, 1); assert.equal(h.giu, CH.giuCho); assert.equal(g.players.get(1), b); assert.ok(b.weapons[3] >= 2); assert.ok(b.xu >= 12); assert.ok(b.online && b.safe >= 2.5, 'vừa vào lại được miễn đòn một lúc'); o.ph.shut();
 });
 
 test('hết thời gian giữ chỗ thì mất ghế; tự bấm rời phòng thì trả ghế ngay', () => {

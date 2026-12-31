@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Stone, at } from './arena.js';
 import { F } from './fx.js';
 import { K, M } from './phep.js';
+import { gopDinh } from './luoi.js';
 import { CHUA, HASH_TOON, LIGHT, chua, PITCH, TOWARD, YAW, time } from './toon.js';
 
 const PI = Math.PI, TAU = PI * 2, cl = (t) => Math.min(1, Math.max(0, t)), ra = (t) => 1 - (1 - cl(t)) ** 3, sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, lech = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -67,7 +68,12 @@ const VS = `in vec4 tone; in vec3 outn; in float khuc; uniform mat4 uB[${N}]; un
   #endif
   }`;
 const FS = `precision highp float; ${HASH_TOON} uniform vec3 uEye; uniform float uTan, uHien, uGam; in vec3 vN, vR; in vec4 vC; in float vK; out vec4 o;
-  void main(){ float s1 = noise(vR * vec3(4.2, 2.6, 4.2) - vec3(0., uTime * 1.7, 0.)), s2 = noise(vR * vec3(9., 6., 9.) - vec3(0., uTime * 3., 0.)), s = s1 * .62 + s2 * .38, g = 1.2 * smoothstep(-.92, -.12, vK) + .10 - s * .95 - uTan * 1.5; if (g < 0.) discard; // vạt giáp tan thành lửa ở phía dưới
+  void main(){
+    #if defined(RIA) || defined(SAU)
+    if (vK < -.10 || uTan > 0.) { float s = noise(vR * vec3(4.2, 2.6, 4.2) - vec3(0., uTime * 1.7, 0.)) * .62 + noise(vR * vec3(9., 6., 9.) - vec3(0., uTime * 3., 0.)) * .38; if (1.2 * smoothstep(-.92, -.12, vK) + .10 - s * .95 - uTan * 1.5 < 0.) discard; } // chỉ vạt giáp và lúc đang tan mới cần nhiễu
+    #else
+    float s1 = noise(vR * vec3(4.2, 2.6, 4.2) - vec3(0., uTime * 1.7, 0.)), s2 = noise(vR * vec3(9., 6., 9.) - vec3(0., uTime * 3., 0.)), s = s1 * .62 + s2 * .38, g = 1.2 * smoothstep(-.92, -.12, vK) + .10 - s * .95 - uTan * 1.5; if (g < 0.) discard; // vạt giáp tan thành lửa ở phía dưới
+    #endif
     float mt = floor(vC.a + .5);
     #ifdef SAU
     o = vec4(0.);
@@ -104,7 +110,7 @@ export class QuyVuong {
   constructor(scene, phep, vet, view) { this.scene = scene; this.phep = phep; this.vet = vet; this.view = view; this.kho = []; }
   /** Một hồn: khung xương, lưới năm lớp vẽ (che sâu, thân, nét mực, viền sáng, hào quang). */
   tao() {
-    this.geo ||= dungHinh(); const g = new THREE.Group(), x = Array.from({ length: N }, (_, i) => { const o = new THREE.Object3D(); o.position.set(...GOC[i]); return o; }), goc = new THREE.Object3D(); x.forEach((o, i) => (CHA[i] < 0 ? goc : x[CHA[i]]).add(o));
+    this.geo ||= gopDinh(dungHinh()); const g = new THREE.Group(), x = Array.from({ length: N }, (_, i) => { const o = new THREE.Object3D(); o.position.set(...GOC[i]); return o; }), goc = new THREE.Object3D(); x.forEach((o, i) => (CHA[i] < 0 ? goc : x[CHA[i]]).add(o));
     const u = { uB: { value: x.map((o) => o.matrixWorld) }, uView: this.view, uTime: time, uLight: { value: LIGHT }, uRim: { value: new THREE.Color() }, uEye: { value: new THREE.Vector3(Math.sin(YAW) * Math.cos(PITCH), Math.sin(PITCH), Math.cos(YAW) * Math.cos(PITCH)) }, uTan: { value: 1 }, uHien: { value: 1 }, uGam: { value: 0 } };
     const lop = (defines, order, them = {}) => { const m = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: Object.assign(u, CHUA), defines, vertexShader: VS, fragmentShader: chua(FS, 0.35), side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, ...them })); m.frustumCulled = false; m.renderOrder = order; g.add(m); };
     lop({ SAU: 1 }, 2, { colorWrite: false, depthWrite: true }); lop({ THAN: 1 }, 3); lop({ RIA: '1.9', LUI: '.0012', MUC: 1 }, 3.2, { side: THREE.BackSide, depthWrite: true }); lop({ RIA: '4.6', LUI: '.035' }, 3.4, { side: THREE.BackSide }); lop({ HAO: 1 }, 3.6, { side: THREE.BackSide }); g.visible = false; this.scene.add(g); return { g, x, goc, u, q: Array.from({ length: N }, () => new THREE.Quaternion()), ban: false };
