@@ -25,6 +25,8 @@ export const LOAI = [...HEROES.map((h) => [h.id, 4, h.id === 'khongten' ? NGOC :
 /** Tải ngầm sau khi màn đầu đã hiện: quái và trùm của các khu sau. */
 export const LOAI_SAU = [['nhen', 120, 'smoothstep(.12, .3, c.g - c.r) * step(.35, c.g) * 1.2'], ['bantay', 40, 'smoothstep(.12, .3, c.b - c.g) * step(.45, c.b) * 1.2'], ['bo', 40, LUA], ['songsinh', 40, NGOC], ['guong', 16, 'step(.62, c.b) * step(c.r + .03, c.b) * step(.6, c.g) * .3'], ['daohuyet', 3, ''], ['thangat', 120, 'smoothstep(.25, .5, c.b - c.g) * step(.92, c.b) * 1.1'], ['nutu', 40, ''], ['chetchim', 3, NGOC], ['phuthuy', 3, 'step(.85, c.r) * step(c.g, .3) * step(c.b, .3) * .5'], ['bupbe', 120, 'step(.7, c.r) * step(c.g, .25) * step(.45, c.b) * 1.3'], ['thapnen', 120, LUA], ['tuongda', 120, ''], ['caibong', 3, 'smoothstep(.2, .45, c.b - c.g) * step(.6, c.b) * 1.2'], ['phongcam', 3, LUA], ['khongdau', 120, 'smoothstep(.2, .4, c.b - c.r) * step(.6, c.b) * 1.2'], ['kegaclo', 3, LUA], ['chuate', 3, LUA], ['chuate2', 3, LUA]];
 const TEN = { [E.YEUTINH]: 'yeutinh', [E.DOI]: 'doi', [E.TUSI]: 'tusi', [E.LINH]: 'linhcanh', [E.CHUONG]: 'quychuong', [E.XUONG]: 'linhxuong', [E.BUPBE]: 'bupbe', [E.NUTU]: 'nutu', [E.THAPNEN]: 'thapnen', [E.TUONGDA]: 'tuongda', [E.KHONGDAU]: 'khongdau', [E.THANGAT]: 'thangat', [E.DAOHUYET]: 'daohuyet', [E.CHETCHIM]: 'chetchim', [E.CAIBONG]: 'caibong', [E.KEGACLO]: 'kegaclo', [E.PHUTHUY]: 'phuthuy', [E.PHONGCAM]: 'phongcam', [E.CHUATE]: 'chuate', [E.CHUATE2]: 'chuate2', [E.CHUOT]: 'chuot', [E.NHEN]: 'nhen', [E.BANTAY]: 'bantay', [E.GUONG]: 'guong', [E.BO]: 'bo', [E.DENLONG]: 'denlong', [E.SONGSINH]: 'songsinh' }, VUKHI = [COL.fire, COL.ice, COL.void, COL.bolt, COL.blood, COL.gold, COL.heal, COL.soul], VET = { kael: COL.fire, khongten: COL.soul, aldric: COL.gold };
+// bộ tô mũi nhọn pha thêm 35% trắng, nên màu gốc phải âm mới ra đỏ hẳn
+const DO_TRUM = new THREE.Color().setRGB(0.95, -0.42, -0.5);
 const MAU_TRUM = { [E.CHUONG]: COL.lava, [E.DAOHUYET]: COL.ember, [E.CHETCHIM]: COL.soul, [E.PHUTHUY]: COL.blood, [E.CAIBONG]: COL.void, [E.PHONGCAM]: COL.gold, [E.KEGACLO]: COL.lava, [E.CHUATE]: COL.magenta, [E.CHUATE2]: COL.lava };
 const SLOTC = COL.slot, SHADE = [C('#b8cf5a'), C('#b04048'), C('#8a4a94'), C('#6a86b8'), C('#ff8a3a'), C('#d8cbb4'), C('#b0455a'), C('#5a5896'), C('#e8c888'), C('#6f7d92'), C('#4d9a72'), C('#6440a4'), C('#8a6a4a'), C('#3e8a86'), C('#8a5ad8'), C('#a3492e'), C('#c0243c'), C('#d09a3e'), C('#97283f'), C('#ff7a2a'), C('#6a5a48'), C('#c9b890'), C('#8d8992'), C('#a9c4c8'), C('#b98a44'), C('#ffa040'), C('#8a8a92')];
 const MAU_MON = MON.map((m) => m && C(m.mau));
@@ -51,7 +53,7 @@ export class View {
   async taiSau() { for (const L of LOAI_SAU) { try { await this.kho.tai([L]); } catch { await new Promise((ok) => setTimeout(ok, 3000)); try { await this.kho.tai([L]); } catch { continue; } } const l = this.loai[L[0]]; this.scene.add(l.group); l.begin(); const k = l.tao(); k.y = -30; k.tinh(0); l.dat(k, {}); l.end(); for (const ten of ['di', 'chay', 'di_linh']) sai(l, ten); this.r.initTexture(l.map); await this.r.compileAsync(l.group, this.cam, this.scene); l.begin(); l.end(); await new Promise((ok) => setTimeout(ok, 60)); } this.du = true; }
   /** Biên dịch trước mọi bộ tô và đưa hình lên card, để vào trận không bị khựng ở con quái đầu tiên. */
   async lamNong() { this.do.lamNong(); this.quy.lamNong(); this.linh.lamNong(); this.linh2.lamNong(); for (const r of [...this.do.kho.flat(), ...Object.values(this.do.congs)]) r.visible = true; for (const l of Object.values(this.loai)) { l.begin(); const k = l.tao(); k.y = -30; k.tinh(0); l.dat(k, {}); l.end(); for (const ten of ['di', 'chay', 'di_linh', 'chay_nhanh']) sai(l, ten); } this.q.begin(); this.q.end(); await this.r.compileAsync(this.scene, this.cam); this.r.render(this.scene, this.cam); this.do.bat(); this.do.xong(); }
-  reset() { this.vet?.xoa(); this.phep?.xoa(); this.linh?.xoa(); this.quas = new Map(); this.rongs = new Map(); this.ruong = new Map(); this.cong = null; this.foes = new Map(); this.heroes = new Map(); this.corpses = []; this.shots = new Map(); this.bolts = new Map(); this.drops = new Map(); this.nen = new Map(); this.ngung = 0; for (const m of this.hinhMon || []) m.visible = false; this.temp = []; this.toi = 0; this.den_ = 0; this.nuoc?.xoa(); this.parts.list.length = 0; this.num.list.length = 0; }
+  reset() { this.bo = null; this.vet?.xoa(); this.phep?.xoa(); this.linh?.xoa(); this.quas = new Map(); this.rongs = new Map(); this.ruong = new Map(); this.cong = null; this.foes = new Map(); this.heroes = new Map(); this.corpses = []; this.shots = new Map(); this.bolts = new Map(); this.drops = new Map(); this.nen = new Map(); this.ngung = 0; for (const m of this.hinhMon || []) m.visible = false; this.temp = []; this.toi = 0; this.den_ = 0; this.nuoc?.xoa(); this.parts.list.length = 0; this.num.list.length = 0; }
   arena(obstacles, seed, khu = 0) {
     if (this.stage) { this.scene.remove(this.stage); this.stage.userData.bake.dispose(); this.stage.traverse((o) => { o.geometry?.dispose(); if (o.material) { for (const u of Object.values(o.material.uniforms || {})) u.value?.isTexture && u.value.dispose(); o.material.dispose(); } }); }
     this.stage = buildArena(obstacles, seed, this.size, this.r, khu); this.scene.add(this.stage); this.reset();
@@ -171,7 +173,7 @@ export class View {
     time.value += dt; this.watch(dt); if (S?.last) this.xaMuon = 1; if (Math.abs((this.xaMuon || 1) - this.xa) > 0.002) { this.xa += ((this.xaMuon || 1) - this.xa) * (1 - Math.exp(-dt * 3.2)); this.khung(); } const T = time.value, { q, low } = this; q.begin(); low.begin(); this.nguy.begin(); this.phep.begin(); this.quy.begin(); this.linh.begin(); this.linh2.begin(); this.vet.begin(dt); for (const c of Object.values(this.loai)) c.begin();
     if (S?.last) {
       const { a, b, k } = S.frame(), frozen = S.last.phase === 2 || S.last.phase === 6 || S.paused, st = frozen ? 0 : dt; this.simTime = mix(a.time, b.time, k);
-      this.den = []; this.people(S, a, b, k, st, dt); this.enemies(a, b, k, st); this.things(st, S); this.doVat(st, S); this.nuoc.buoc(st, T, this.phep); this.den_ = Math.max(0, this.den_ - st); this.effects(st); this.phep.ve(st);
+      this.den = []; this.people(S, a, b, k, st, dt); this.bo = null; this.enemies(a, b, k, st); this.things(st, S); this.doVat(st, S); this.nuoc.buoc(st, T, this.phep); this.den_ = Math.max(0, this.den_ - st); this.effects(st); this.phep.ve(st);
       const me = this.hero(S.slot); if (me) { this.lx = mix(this.lx || 0, me.vx || 0, 1 - Math.exp(-dt * 3)); this.lz = mix(this.lz || 0, me.vz || 0, 1 - Math.exp(-dt * 3)); this.look.x = me.x + this.lx * 0.14; this.look.z = me.z + this.lz * 0.14; if (!this.framed) { this.eye.copy(this.look); this.framed = true; } }
     } else { this.do.bat(); this.do.xong(); this.trinhDien(dt, T); }
     if (this.stage) {
@@ -188,7 +190,9 @@ export class View {
 
   /** Dời khoảng trống theo nhân vật của mình, và đặt độ đậm chung của hiệu ứng. */
   chuaCho(S) {
-    const h = S?.last && this.hero(S.slot), m = CHUA.uMe.value; if (!h) { m.set(-1e5, -1e5, 1, 1); CHUA.uDam.value = 1; return; }
+    const h = S?.last && this.hero(S.slot), m = CHUA.uMe.value, B = S?.last && this.bo, n = CHUA.uBo.value; n.set(-1e5, -1e5, 1, 1);
+    if (B) { const g = this.r.getDrawingBufferSize(V2); this.cam.updateMatrixWorld(); V3.set(B.x, B.H * 0.5, B.z).project(this.cam); n.set((V3.x + 1) / 2 * g.x, (V3.y + 1) / 2 * g.y, g.y / this.span * B.H * 0.72, 0.28); }
+    if (!h) { m.set(-1e5, -1e5, 1, 1); CHUA.uDam.value = 1; return; }
     const g = this.r.getDrawingBufferSize(V2); this.cam.updateMatrixWorld(); V3.set(h.x, 0.85, h.z).project(this.cam); m.set((V3.x + 1) / 2 * g.x, (V3.y + 1) / 2 * g.y, g.y / this.span * 1.75, 0.16); CHUA.uDam.value = this.damHu * [1, 0.88, 0.8, 0.74][Math.min(3, this.heroes.size - 1)] || 1;
   }
   /** Chữ đặt ở đây có đè lên người của mình trên màn hình không. */
@@ -287,7 +291,10 @@ export class View {
     if (e.state === ST.RISE) { this.shake = Math.max(this.shake, 0.3); if (Math.random() < dt * 40) this.parts.add({ kind: F.PUFF, x: f.x + (Math.random() - 0.5) * 2.2, y: 0.1, z: f.z + (Math.random() - 0.5) * 2.2, vy: 1.5, g: 0, size: 0.32, grow: 0.65, life: 0.8, col: e.type === E.CAIBONG ? COL.void : e.type === E.CHETCHIM ? COL.soul : COL.dust, op: 1 }); }
     else if (e.state === ST.WIND) { const k = out(t * 1.3); red(0.4 * k); if (D === 'ran' || D === 'giang' || D === 'phep') this.q.put(F.ORB, f.x, H + 0.35, f.z, 0.2 + 0.45 * k, m, 1); }
     else if (e.state === ST.HIT && (D === 'ran' || D === 'giang')) { red(0.15); this.q.put(F.GLOW, f.x, H * 0.75, f.z, 2.3, m, 0.42 + 0.15 * Math.sin(T * 30), { op: 0 }); }
-    this.low.put(F.AURA, f.x, 0.045, f.z, ENEMIES[e.type].r + 0.35, m, 0.5, { flat: 1, op: 0.3 }); // vòng dưới chân: luôn biết trùm đứng đâu
+    this.low.put(F.AURA, f.x, 0.045, f.z, ENEMIES[e.type].r + 0.35, m, 0.5, { flat: 1, op: 0.3 });
+    // trùm luôn nổi rõ giữa rừng hiệu ứng: viền sáng quanh người, vòng chân và mũi nhọn trên đầu nằm trên mọi hiệu ứng
+    this.bo = { x: f.x, z: f.z, H }; o.vien = Math.sin(T * 6) > 0 ? 0xff4a2a : 0xff7a3a; const r = ENEMIES[e.type].r + 0.45;
+    this.nguy.put(F.RING, f.x, 0.05, f.z, r, COL.red, 0.85, { flat: 1, w: 0.12 / r, op: 0.6 }); for (const i of [0, 1]) this.nguy.put(F.MUI, f.x, H + 0.8 + i * 0.5 + Math.sin(T * 5) * 0.1, f.z, 0.58 - i * 0.12, DO_TRUM, 1, { rot: Math.PI, op: 1 });
   }
 
   things(dt, S) {
@@ -350,6 +357,7 @@ export class View {
       if (mo > 0.5) dich = c;
     }
     if (dich && me && !me.down) { const dx = dich.x - me.x, dz = dich.z - me.z, d = Math.hypot(dx, dz); if (d > 2.6) { const a = Math.atan2(dx, dz), n = 1.15 + 0.12 * Math.sin(T * 6), m = c ? this.do.cong(c.khu).userData.mau : COL.gold; low.put(F.MUI, me.x + Math.sin(a) * n, 0.07, me.z + Math.cos(a) * n, 0.42, m, 1, { flat: 1, rot: a, op: 0.6 }); } }
+    if (this.bo && me && !me.down) { const dx = this.bo.x - me.x, dz = this.bo.z - me.z; if (Math.hypot(dx, dz) > 4) { const a = Math.atan2(dx, dz), n = 1.75 + 0.16 * Math.sin(T * 6); for (const i of [0, 1]) this.nguy.put(F.MUI, me.x + Math.sin(a) * (n + i * 0.55), 0.08, me.z + Math.cos(a) * (n + i * 0.55), 0.62 + i * 0.12, DO_TRUM, 1, { flat: 1, rot: a, op: 1 }); } } // chỉ về phía trùm
     if (me && !me.down) for (const h of this.heroes.values()) if (h.slot !== S.slot && h.down && !h.daCuu && h.online) { const dx = h.x - me.x, dz = h.z - me.z, d = Math.hypot(dx, dz); if (d > 1.7) { const a = Math.atan2(dx, dz), n = 1.28 + 0.14 * Math.sin(T * 7); low.put(F.MUI, me.x + Math.sin(a) * n, 0.075, me.z + Math.cos(a) * n, 0.46, COL.heal, 1, { flat: 1, rot: a, op: 0.7 }); } }
     this.do.xong();
   }

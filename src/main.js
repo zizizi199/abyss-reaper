@@ -1,7 +1,7 @@
 // Khởi động: tải tranh, mở đầu, vòng lặp khung hình.
 import { Sound } from './audio/audio.js';
 import { SLOT, View } from './gfx/view.js';
-import { LocalSession, OnlineSession, dangCuu } from './net/session.js';
+import { LocalSession, OnlineSession, dangCuu, phongCu, quenPhong } from './net/session.js';
 import { ENEMIES, HEROES, KHU, LA_MA, MON, STATS, TRUM_DOT, WEAPONS, khuCua } from './sim/data.js';
 import { buildMap } from './sim/map.js';
 import { Luu, SoVan } from './luu.js';
@@ -34,13 +34,13 @@ const press = (fn) => () => { sound.play('click'); fn(); }, nvCu = () => { const
 const fill = el('i'), boot = el('div.mo.mo1', {}, el('div.khung', {}, logo(), el('div.tai', { role: 'progressbar', 'aria-label': 'Đang tải' }, fill))); canhNen(true); root.append(boot); let cheNen = true; // cảnh nền che kín sân: khỏi vẽ 3D phía sau
 try {
   await Promise.all([document.fonts.load('700 40px "Grenze Gotisch"', '0123 Đợt'), document.fonts.load('600 18px Grenze', 'Đợt')]);
-  const v = new View(canvas, sound, store); hud.net = { doc: () => 3 - v.muc, ghi: (k) => v.dat(3 - k), hu: () => v.damHu, datHu: (k) => v.datHu(k) }; await v.tai(base, (k) => { fill.style.width = `${k * 88}%`; }); v.arena(sanCho(), 20261227); v.taiMon(art); fill.style.width = '94%'; await v.lamNong(); view = v; boot.remove(); if (__ONLINE__ && ask.get('phong')) chonCungBan(); else home(); v.taiSau(); taiHinh();
+  const v = new View(canvas, sound, store); hud.net = { doc: () => 3 - v.muc, ghi: (k) => v.dat(3 - k), hu: () => v.damHu, datHu: (k) => v.datHu(k) }; await v.tai(base, (k) => { fill.style.width = `${k * 88}%`; }); v.arena(sanCho(), 20261227); v.taiMon(art); fill.style.width = '94%'; await v.lamNong(); view = v; boot.remove(); if (__ONLINE__ && ask.get('phong')) { const cu = phongCu(); if (cu?.c === ask.get('phong').toUpperCase() && tam.get('phong-' + cu.c)) vaoPhongCu(cu); else chonCungBan(); } else home(); v.taiSau(); taiHinh();
 } catch (e) { boot.firstChild.append(el('p.loi', {}, `${e.message}. Tải lại trang để thử lại.`)); throw e; }
 
 function sanCho() { return buildMap(20261227).filter((o) => Math.hypot(o.x, o.z) > 9); } // màn chọn: quanh nhân vật để trống, không có cột che
 /** Về lại sân màn đầu, dọn mọi thứ của ván cũ. */
 function donVan() {
-  if (!S) return; van?.chot(S.last); view.arena(sanCho(), 20261227); S.close(); S = null; over = false; van = null; thuDot = false; chuyen.classList.remove('hien'); hud.game.hidden = true; hud.me = null; hud.cards(null); hud.choHang(null); hud.waiting(false); hud.demNguoc(0); hud.closeSheet(); hud.lobby(); view.reset(); view.framed = false; cauHinh?.veNgoai(); may?.gui();
+  if (!S) return; van?.chot(S.last); view.arena(sanCho(), 20261227); S.close(); S = null; over = false; van = null; thuDot = false; chuyen.classList.remove('hien'); hud.game.hidden = true; hud.me = null; hud.cards(null); hud.choHang(null); hud.waiting(false); hud.demNguoc(0); hud.matMang(0); hud.closeSheet(); hud.lobby(); view.reset(); view.framed = false; cauHinh?.veNgoai(); may?.gui();
 }
 /** Đổi giữa các màn ngoài trận. */
 function thayMan(nen = false) { cheNen = nen; canhNen(nen); donVan(); sound.mood = 'menu'; menu?.remove(); menu = null; root.querySelectorAll('.man').forEach((e) => e.remove()); hud.closeSheet(); }
@@ -48,8 +48,9 @@ function thayMan(nen = false) { cheNen = nen; canhNen(nen); donVan(); sound.mood
 function home() {
   thayMan(true); view.chon = nvCu(); view.kin = false; view.giua = false; const xuMenu = el('b', {}, String(luu.xu)), lai = () => { xuMenu.textContent = luu.xu; menu?.moi?.(); }; if (may) { may.onVe = lai; may.tenMoi(store.get('ten')); may.gui(); }
   const tam_ = (ten, extra, nut = []) => { menu.hidden = true; hud.sheet(ten, '#ffc85a', [], [...nut, ['Quay lại', () => { hud.closeSheet(); menu.hidden = false; menu.querySelector('nav button').focus({ preventScroll: true }); }, true]], extra); };
+  const cu = __ONLINE__ && phongCu();
   menu = menuChinh(root, luu, [
-    ['Bắt đầu', press(chonMotMinh), null, true], __ONLINE__ ? ['Chơi cùng bạn', press(() => chonCungBan())] : null,
+    cu ? [`Vào lại phòng ${cu.c}`, press(() => vaoPhongCu(cu))] : null, ['Bắt đầu', press(chonMotMinh), null, true], __ONLINE__ ? ['Chơi cùng bạn', press(() => chonCungBan())] : null,
     ['Điện Thờ', press(() => dienTho(root, luu, sound, lai)), el('span.xu', {}, el('i'), xuMenu)], ['Sổ tay', press(() => soTay(root, luu, sound, () => {}))],
     ['Cách chơi', press(() => tam_('Cách chơi', el('div.cach', {}, el('p', {}, el('b', {}, 'Đi: '), 'W A S D, phím mũi tên, hoặc kéo ngón tay trên màn hình. Vũ khí tự đánh.'), el('p', {}, el('b', {}, 'Chiêu: '), 'Space, chuột phải, hoặc nút tròn khi vòng đã đầy.'), el('p', {}, el('b', {}, 'Nến xanh: '), 'chạm vào hoặc đánh vỡ để lấy đồ.'), el('div.mon_', {}, ...MON.map((m, i) => m && el('div', { style: { '--m': m.mau } }, el('img', { src: art('mon' + i), alt: '' }), el('b', {}, m.ten), el('span', {}, m.mo)))), hud.congThuc())))],
     ['Cài đặt', press(() => tam_('Cài đặt', hud.volumes(), [['Đo hiệu năng', doMuot], ...(may ? [['Chuyển máy', () => chuyenMay(root, may, sound, lai)]] : [])]))],
@@ -63,6 +64,11 @@ async function moQuanTri() {
 }
 /** Chọn nhân vật rồi vào thẳng ván một mình. */
 function chonMotMinh() { thayMan(); view.giua = true; const dot = +ask.get('dot') || 0; menu = chonNhanVat(root, luu, view, { dau: 'Chọn nhân vật', loi: bacLoi, nghe: () => sound.play('click'), luuChon: (i) => store.set('nv', i), ve: press(home), di: press(() => { thuDot = dot > 0; play(new LocalSession(store.get('ten') || HEROES[view.chon].name, { wave: dot, hero: view.chon, tho: luu.cap, loi: luu.bacLoi ? bacLoi.bac : 0 })); }) }); }
+/** Trở lại phòng đang chơi dở sau khi tải lại trang hoặc lỡ tắt trang. */
+async function vaoPhongCu(cu) {
+  menu?.querySelectorAll('button').forEach((b) => { b.disabled = true; }); const s = new OnlineSession();
+  try { await s.join(cu.c, cu.n, cu.h, luu.cap, 0, cu.t); play(s); } catch (e) { quenPhong(); chonCungBan(e.message); }
+}
 /** Chọn nhân vật, rồi tạo phòng hoặc nhập mã. */
 function chonCungBan(why = '') {
   thayMan(); view.giua = false; const name = el('input.o', { maxLength: 14, value: store.get('ten') || (may?.tk || '').slice(0, 14), placeholder: 'Tên', autocomplete: 'off', 'aria-label': 'Tên của bạn' }), code = el('input.o.ma', { maxLength: 5, value: (ask.get('phong') || '').toUpperCase(), placeholder: 'MÃ', autocomplete: 'off', autocapitalize: 'characters', 'aria-label': 'Mã phòng' }), err = el('div.loi', { role: 'alert' }, why);
@@ -77,11 +83,14 @@ function chonCungBan(why = '') {
 
 /** Đang trong ván: đánh, chọn thẻ, giữa hai đợt, trong Chợ. */
 const dangDanh = (ph) => ph === 1 || ph === 2 || ph === 3 || ph === 6;
-function play(s) {
+/** lai: cùng ván đó, vừa nối lại sau khi mất kết nối. */
+function play(s, lai = false) {
+  if (lai) { hud.cards(null); hud.choHang(null); hud.waiting(false); hud.demNguoc(0); hud.matMang(0); chuyen.classList.remove('hien'); }
   cheNen = false; canhNen(false); menu?.remove(); menu = null; hud.closeSheet(); S = s; view.kin = false; controls.layPhim(); over = false; hud.game.hidden = false; view.arena(s.obstacles, s.seed, s.khu); view.framed = false;
   for (const [id, kind, x, z] of s.drops || []) view.drops.set(id, { x, z, kind, t: 1, seed: id });
   for (const [id, x, z, dac] of s.ruong || []) view.ruong.set(id, { x, z, dac, t: 1, mo: -1, cham: true }); if (s.cong) view.cong = { khu: s.cong[0], x: s.cong[1], z: s.cong[2], t: 3 };
-  van = phepDo || thuDot ? null : new SoVan(luu, s, tam, (i) => { sound.play('level'); hud.moNv(i); }); const minh = () => s.last?.players.find((p) => p.slot === s.slot);
+  if (!lai && s.code) try { for (const k of Object.keys(localStorage)) if (k.startsWith('gop-') && !k.startsWith('gop-' + s.code)) localStorage.removeItem(k); } catch { /* trình duyệt chặn lưu trữ */ }
+  if (!lai) van = phepDo || thuDot ? null : new SoVan(luu, s, s.code ? store : tam, (i) => { sound.play('level'); hud.moNv(i); }); const minh = () => s.last?.players.find((p) => p.slot === s.slot);
   s.onCho = (c) => { hud.me = minh() || hud.me; hud.choHang(c, { mua: (i) => s.mua(i), doi: () => s.doiCho(), xong: () => s.xongCho() }); };
   for (const i of s.nen || []) view.nen.set(i, 1); view.onMon = (k) => hud.say(MON[k].ten, MON[k].mau); const baoKhung = () => { if (S === s) s.datKhung(...view.thayDuoc); else removeEventListener('resize', baoKhung); }; baoKhung(); addEventListener('resize', baoKhung);
   view.onDo = (i) => { if (!hud.hang) hud.nhat(i); }; view.onQua = () => setTimeout(() => { if (S === s) chuyen.classList.add('hien'); }, 580); view.onThay = (i) => { if (van) luu.gap('quai', i); };
@@ -95,12 +104,14 @@ function play(s) {
   view.onClear = () => view.shots.clear();
   if (s.kind === 'online') {
     history.replaceState(null, '', `/?phong=${s.code}`); let last = null;
-    s.onRoster = (m) => { last = m; if ((!s.last || s.last.phase === 0) && !over && !s.ket) hud.lobby(s, m, () => s.start(), leave); if (over) ending(); };
+    if (s.dot) sound.mood = TRUM_DOT[s.dot] !== undefined ? 'boss' : 'fight';
+    s.onLai = () => { if (S !== s) return; play(s, true); hud.say('Đã vào lại', '#9be8b0', '', true); };
+    s.onRoster = (m) => { baoBan(s, last, m); last = m; if ((s.last ? s.last.phase : s.pha || 0) === 0 && !over && !s.ket) hud.lobby(s, m, () => s.start(), leave); if (over) ending(); };
     s.onTam = (info) => hienTam(info);
     s.onKet = () => { if (over && hud.tam) ending(); };
     if (s.roster) s.onRoster({ host: s.host, list: s.roster });
     if (s.tamInfo) hienTam(s.tamInfo);
-    s.onClose = () => chonCungBan('Mất kết nối với phòng'); void last;
+    s.onClose = (vi) => chonCungBan(vi || 'Mất kết nối với phòng');
   }
   hud.pause.hidden = false;
 }
@@ -112,10 +123,15 @@ function veTen() {
   const L = S?.last?.players, co = !!view && !cheNen && L?.length > 1 && dangDanh(S.last.phase); if (tenDau.hidden === co) tenDau.hidden = !co; if (!co) return;
   const cuu = dangCuu(S.last); for (const [k, e] of nhan_) if (!L.some((p) => p.slot === k)) { e.remove(); nhan_.delete(k); }
   for (const p of L) {
-    let e = nhan_.get(p.slot); if (!e) { e = el('div', { style: { '--c': SLOT[p.slot] } }, el('small', {}), el('u', {}, el('i')), el('span')); nhan_.set(p.slot, e); tenDau.append(e); } const [tt, thanh, ten] = e.children, t = S.names.get(p.slot) || '', c = view.dau(p.slot); if (ten.textContent !== t) ten.textContent = t;
+    let e = nhan_.get(p.slot); if (!e) { e = el('div', { style: { '--c': SLOT[p.slot] } }, el('small', {}), el('u', {}, el('i')), el('span')); nhan_.set(p.slot, e); tenDau.append(e); } const [tt, thanh, ten] = e.children, t = (S.names.get(p.slot) || '') + (p.slot === S.slot ? '' : ` · Cấp ${S.last.level}`), c = view.dau(p.slot); if (ten.textContent !== t) ten.textContent = t;
     const dang = cuu.has(p.slot), chu = !p.down || S.last.phase !== 1 || p.daCuu ? '' : dang ? 'Đang hồi sinh' : 'Cần cứu'; if (tt.textContent !== chu) { tt.textContent = chu; tt.className = dang ? 'dang' : ''; } thanh.hidden = !dang; if (dang) thanh.firstChild.style.transform = `scaleX(${p.revive.toFixed(3)})`;
     ten.hidden = !!view.hero(p.slot)?.quy; e.hidden = !c; if (c) e.style.transform = `translate(${c[0].toFixed(1)}px, ${c[1].toFixed(1)}px) translate(-50%, -100%)`; e.style.opacity = p.online ? 1 : 0.5;
   }
+}
+/** Báo khi đồng đội mất kết nối, vào lại, hoặc rời phòng giữa trận. */
+function baoBan(s, cu, moi) {
+  if (!cu || !dangDanh(s.last?.phase)) return;
+  for (const p of cu.list) { if (p.slot === s.slot) continue; const q = moi.list.find((x) => x.slot === p.slot); if (!q) hud.say(p.name, '#ff9a8a', 'Đã rời phòng', true); else if (p.on && !q.on) hud.say(p.name, '#ff9a8a', 'Mất kết nối, đang chờ vào lại', true); else if (!p.on && q.on) hud.say(p.name, '#9be8b0', 'Đã vào lại', true); }
 }
 const leave = () => { if (S?.kind === 'online') history.replaceState(null, '', '/'); ask.delete('phong'); home(); };
 
@@ -126,6 +142,7 @@ function hienTam(info) {
   if (!info) { hud.demNguoc(0); if (!over) hud.closeSheet(); return; }
   if (info.den) { hud.closeSheet(); hud.demNguoc(info.den - performance.now()); return; }
   hud.demNguoc(0);
+  if (info.cho) { hud.sheet('Đợi đồng đội', '', [`${info.by} mất kết nối, trận tạm dừng để chờ vào lại`], [['Rời phòng', leave]]); return; }
   hud.sheet('Tạm dừng', '', [`${info.by} đã tạm dừng`, `Phòng ${S.code} · trễ ${S.ping} ms`, ...(S.loi ? [`Lời Nguyền ${LA_MA[S.loi]}`] : [])], [['Chơi tiếp', () => S?.datTam(false), true], ['Rời phòng', leave]], el('div', {}, hud.moTaChieu(minhLa()?.hero || 0), hud.doDaCo(minhLa()?.rel), hud.congThuc(), hud.volumes()));
 }
 function pause() {
@@ -177,6 +194,7 @@ function frame(now) {
   let dt = raw; if (raw < 0.05) { deu += (raw - deu) * 0.08; no += raw - deu; const tra = Math.max(-deu * 0.12, Math.min(deu * 0.12, no)); no -= tra; dt = deu + tra; } else no = 0;
   if (S) {
     if (phepDo) buocDo(that, jsCu); else if (S.paused || hud.the || hud.hang) S.input = { mx: 0, mz: 0 }; else controls.read(S.input); if (!S) return; S.update(dt); if (!S) return;
+    hud.matMang(S.mat && performance.now() - S.mat.tu > 500 ? Math.max(1, Math.ceil((S.mat.han - performance.now()) / 1000)) : 0, leave);
     if (S.tamInfo?.den) hud.demNguoc(S.tamInfo.den - performance.now());
     hud.update(dt, S); van?.xem(minhLa(), S.last); if (S.last?.phase !== 6) hud.waiting(S.kind === 'online' && S.last?.phase === 2 && !hud.the);
     const ph = S.last?.phase; if (hud.phong && (dangDanh(ph) || ph === 4 || ph === 5)) hud.lobby(); if ((ph === 4 || ph === 5) && !over) { over = true; const mine = S; hud.lobby(); hud.cards(null); hud.choHang(null); hud.demNguoc(0); van?.ket(S.last); may?.gui(); sound.mood = 'menu'; if (ph === 5) sound.play('win'); setTimeout(() => { if (S === mine && over) ending(); }, S.ket && S.kind === 'online' && S.snaps.length <= 2 ? 120 : ph === 5 ? 2600 : 1300); }

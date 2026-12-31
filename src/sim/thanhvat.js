@@ -19,7 +19,7 @@ export const THANH_VAT = [
   { name: 'Vòng Thiết Ngục', m: { area: 0.14, speed: -0.03 }, gia: 34, bac: 1 },
   { name: 'Tim Sắt', m: { hp: 25, regen: 0.3 }, gia: 32, bac: 1 },
   { name: 'Đồng Hồ Ngược', m: { dur: 0.2, rate: 0.05 }, gia: 34, bac: 1, hop: [6, 8, 10, 12, 16, 17] },
-  { name: 'Đá Hư Không', m: { proj: 1, rate: -0.08 }, gia: 55, bac: 2, them: 'Vũ khí cận chiến đánh thêm một đòn vọng' },
+  { name: 'Đá Hư Không', m: { proj: 1, rate: -0.08 }, gia: 55, bac: 2, mot: true, them: 'Vũ khí cận chiến đánh thêm một đòn vọng' },
   { name: 'Ngọc Sấm', m: { chain: 1, slow: 0.05 }, gia: 40, bac: 2, hop: [3, 9, 17] },
   { name: 'Khế Ước Quỷ', m: { dmg: 0.3, regen: -0.5 }, gia: 55, bac: 2 },
   { name: 'Lõi Hỗn Mang', m: { boom: 0.1 }, gia: 48, bac: 2 },

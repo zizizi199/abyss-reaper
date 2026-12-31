@@ -44,7 +44,8 @@ export const CAP_CHAM = 0.45;
 /** Tốc độ hồi chiêu của vũ khí theo bậc, nhân vào thời gian chờ gốc: bậc I chỉ còn 0,6 (chờ gấp 1,67 lần), nâng bậc thì nhanh dần. leg: huyền thoại, tính theo bậc của chính nó. Lính xương có nhịp gọi riêng ở XUONG. */
 export const TOC_VK = { dau: 0.6, them: 0.06, leg: 0.8, legThem: 0.03 };
 /** Hệ số quản trị viên chỉnh được lúc game đang chạy (xem cauhinh.js). 1 là như trong mã; bốn mục sau là tỉ lệ thật. */
-export const CH = { quaiMau: 1, quaiDon: 1, quaiChay: 1, ra: 1, dong: 1, trumMau: 1, trumDon: 1, nguoiMau: 1, nguoiDon: 1, xu: 1, kn: 1, cho: 1, timRoi: 0.02, timHoi: 0.12, hoiKhu: 0.2, chonThe: 10, chonVat: 20, gioCho: 60, thongBao: '' }; // chonThe, chonVat, gioCho: số giây chờ mọi người khi chơi đội (thẻ nâng cấp, thánh vật của trùm, Chợ)
+/** hon2, hon3, hon4: chơi đông thì quái ra nhiều hơn mà ai cũng nhận đủ hồn, nên mỗi người chỉ nhận chừng này phần để mua được ngang chơi một mình. */
+export const CH = { quaiMau: 1, quaiDon: 1, quaiChay: 1, ra: 1, dong: 1, trumMau: 1, trumDon: 1, nguoiMau: 1, nguoiDon: 1, xu: 1, kn: 1, cho: 1, timRoi: 0.02, timHoi: 0.12, hoiKhu: 0.2, chonThe: 10, chonVat: 20, gioCho: 60, giuCho: 180, hon: 1, hon2: 0.7, hon3: 0.5, hon4: 0.4, thongBao: '' }; // chonThe, chonVat, gioCho: số giây chờ mọi người khi chơi đội (thẻ nâng cấp, thánh vật của trùm, Chợ); giuCho: số giây giữ chỗ cho người mất kết nối
 // // timRoi: quái thường chết rơi tim; timHoi: tim hồi mấy phần máu; hoiKhu: sang khu mới hồi mấy phần
 /** Tốc đánh riêng của từng vũ khí, cũng do quản trị viên chỉnh. */
 export const NHANH = Array.from({ length: 24 }, () => 1);

@@ -292,3 +292,5 @@ body.cham .chieu { width: 96px; height: 96px; right: 26px; bottom: 26px; } body.
 /* đếm ngược lúc chọn thẻ, thánh vật, ở Chợ khi chơi đội */
 .dongho { display: inline-grid; place-items: center; min-width: 1.7em; height: 1.7em; margin-left: 14px; padding: 0 .3em; vertical-align: middle; border: 2px solid #ffc85a; border-radius: 1em; font: 700 26px/1 var(--tieu); color: #ffc85a; background: #1a1128; } .dongho.gap { border-color: #ff5a4a; color: #ff5a4a; animation: canCuu .5s ease-in-out infinite; }
 .bao.bao_gon { top: 104px; font-size: 30px; } .bao.bao_gon small { font-size: 18px; }
+/* mất kết nối khi chơi đội */
+.matmang { inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 20px; text-align: center; background: #0a0614d0; pointer-events: auto; } .matmang h2 { margin: 0; font: 700 clamp(38px, 7vw, 62px)/1 var(--tieu); color: #ff9a8a; } .matmang p { margin: 0; font: 600 22px/1.3 var(--chu); color: #e2d4f2; } .matmang b { color: var(--vang); font-variant-numeric: tabular-nums; } .matmang .nut { margin-top: 10px; }

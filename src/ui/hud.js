@@ -56,7 +56,7 @@ export class Hud {
     this.set(this.kho, 'w', me.weapons.join() + '|' + me.stats.join(), () => this.oTrang(me));
     this.set(this.chieu, 'nv', me.hero, (v) => { this.chieu.style.setProperty('--m', HEROES[v].color); this.chieu.title = `${CHIEU[v].ten}: ${CHIEU[v].mo}`; this.hinhChieu.firstChild.setAttribute('d', NET_CHIEU[v]); });
     this.set(this.chieu, 'nl', Math.round(me.nl * 100), (v) => { this.chieu.style.setProperty('--k', v + '%'); }); this.set(this.chieu, 'day', me.nl >= 0.999 && !me.down ? 1 : me.dangChieu ? 2 : 0, (v) => { this.chieu.classList.toggle('day', v === 1); this.chieu.classList.toggle('dang', v === 2); });
-    const mates = s.players.filter((p) => p.slot !== S.slot); this.set(this.team, 'k', mates.map((p) => [p.slot, p.hp, p.maxHp, p.down, p.online, S.names.get(p.slot)]).join('|'), () => this.team.replaceChildren(...mates.map((p) => el('div', { style: { '--c': SLOT[p.slot], opacity: p.online ? 1 : 0.5 } }, `${S.names.get(p.slot) || '…'}${!p.online ? ' · mất mạng' : p.down ? ' · gục' : ''}`, el('span', {}, el('i', { style: { transform: `scaleX(${p.hp / p.maxHp})` } }))))));
+    const mates = s.players.filter((p) => p.slot !== S.slot); this.set(this.team, 'k', s.level + '|' + mates.map((p) => [p.slot, p.hp, p.maxHp, p.down, p.online, S.names.get(p.slot)]).join('|'), () => this.team.replaceChildren(...mates.map((p) => el('div', { style: { '--c': SLOT[p.slot], opacity: p.online ? 1 : 0.5 } }, `${S.names.get(p.slot) || '…'} · Cấp ${s.level}${!p.online ? ' · mất mạng' : p.down ? ' · gục' : ''}`, el('span', {}, el('i', { style: { transform: `scaleX(${p.hp / p.maxHp})` } }))))));
     { const o = S.kind === 'online' && (s.phase === 2 || s.phase === 6) ? this.the || this.hang || this.cho : null; if (o) { o.gio_ ||= (() => { const e = el('b.dongho', { role: 'timer' }); (o.querySelector('h2') || o).append(e); return e; })(); this.set(o.gio_, 'g', Math.ceil(s.left), (v) => { o.gio_.textContent = v; o.gio_.classList.toggle('gap', v <= 3); }); } } // chơi đội: đếm ngược thời gian chọn
     const cuu = dangCuu(s), giup = !me.down && [...cuu].find(([, L]) => L.includes(me.slot));
     const gucChu = giup ? `Đang hồi sinh ${S.names.get(giup[0]) || 'đồng đội'}` : cuu.has(me.slot) ? 'Bạn đang được hồi sinh' : me.down && s.players.length > 1 && (s.phase === 1 || s.phase === 3) ? (me.daCuu ? 'Đợt sau mới đứng dậy' : 'Đợi bạn tới cứu') : '';
@@ -66,6 +66,15 @@ export class Hud {
   demNguoc(ms) {
     const n = ms > 0 ? Math.ceil(ms / 1000) : 0;
     this.set(this.dem, 'n', n, (v) => { this.dem.hidden = !v; if (v) this.dem.replaceChildren(el('span', {}, 'Chơi tiếp sau'), el('b', {}, String(v))); });
+  }
+
+  /** Màn che khi mất kết nối, giay: số giây còn được giữ chỗ (0 là ẩn). */
+  matMang(giay, roi) {
+    this.set(this, 'mat', giay, (v) => {
+      if (!v) { this.matE?.remove(); this.matE = null; return; }
+      if (!this.matE) { this.matSo = el('b'); this.matE = el('div.matmang', { role: 'alertdialog', 'aria-label': 'Mất kết nối' }, el('h2', {}, 'Mất kết nối'), el('p', {}, 'Đang tự vào lại phòng…'), el('p', {}, 'Còn giữ chỗ ', this.matSo), el('button.nut', { onclick: () => { this.sound.play('click'); roi(); } }, 'Rời phòng')); this.root.append(this.matE); }
+      this.matSo.textContent = `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`;
+    });
   }
 
   /** Sáu ô vũ khí ở trên, sáu ô thuộc tính ở dưới, giữ thứ tự nhặt được; huyền thoại nằm vào ô của nguyên liệu đầu tiên. */

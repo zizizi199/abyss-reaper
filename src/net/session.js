@@ -50,7 +50,7 @@ class Session {
 
   /** Gọi mỗi khung hình. */
   update(dt) {
-    if (this.paused) { this.acc = 0; return; }
+    if (this.paused || this.mat) { this.acc = 0; return; }
     this.acc = Math.min(this.acc + dt, 0.25); while (this.acc >= TICK) { this.acc -= TICK; this.beat(); }
     if (!this.last) return;
     const want = this.last.tick - this.delay, gap = want - this.render; this.render += dt / TICK; this.render += gap > 12 || gap < -12 ? gap : (gap - 0) * Math.min(1, dt * 2.5);
@@ -64,7 +64,7 @@ class Session {
     const a = S[i], b = S[Math.min(i + 1, S.length - 1)]; return { a, b, k: b.tick > a.tick ? Math.min(1, Math.max(0, (this.render - a.tick) / (b.tick - a.tick))) : 1 };
   }
   /** Vị trí của mình, mượt giữa hai nhịp. */
-  self() { if (this.paused) return { ...this.me }; const k = this.acc / TICK, m = this.me, p = this.prev; return { ...m, x: p.x + (m.x - p.x) * k + this.err.x, z: p.z + (m.z - p.z) * k + this.err.z }; }
+  self() { if (this.paused || this.mat) return { ...this.me }; const k = this.acc / TICK, m = this.me, p = this.prev; return { ...m, x: p.x + (m.x - p.x) * k + this.err.x, z: p.z + (m.z - p.z) * k + this.err.z }; }
 }
 
 export class LocalSession extends Session {
@@ -93,35 +93,65 @@ export class LocalSession extends Session {
 /** Phòng chơi nằm ở Cloudflare. Bản chạy thử và bản đặt chung một chỗ thì để trống, gọi ngay trang này. */
 const PHONG = (import.meta.env?.VITE_ONLINE_URL || '').replace(/\/$/, '');
 
+const HOM = 'phong-cu';
+/** Phòng vừa chơi trên máy này nếu còn được giữ chỗ: { c: mã, t: khoá ghế, n: tên, h: nhân vật }. */
+export function phongCu() { try { const o = JSON.parse(localStorage.getItem(HOM)); return o?.c && o.t && Date.now() - o.luc < o.giu * 1000 ? o : null; } catch { return null; } }
+export function quenPhong() { try { localStorage.removeItem(HOM); } catch { /* trình duyệt chặn lưu trữ */ } }
+
 export class OnlineSession extends Session {
-  constructor() { super(); this.kind = 'online'; this.delay = 4; this.open = false; }
+  /** mat: đang mất kết nối và tự vào lại, { tu, han } theo performance.now(). */
+  constructor() { super(); this.kind = 'online'; this.delay = 4; this.open = false; this.mat = null; this.giu = 30; this.onLai = () => {}; }
   /** code: mã phòng, null = tạo phòng mới. */
-  async join(code, name, hero = 0, L = [], loi = 0) {
+  async join(code, name, hero = 0, L = [], loi = 0, khoa = '') {
     const moi = code ? '0' : '1';
     if (!code) { const r = await fetch(PHONG + '/api/room', { method: 'POST' }); if (!r.ok) throw new Error('Máy chủ chưa sẵn sàng'); code = (await r.json()).code; }
-    this.code = code; const key = 'phong-' + code; let token = ''; try { token = sessionStorage.getItem(key) || ''; } catch { /* trình duyệt chặn lưu trữ */ }
-    const q = new URLSearchParams({ name, token, moi, nv: hero, tho: L.join('.'), loi }), ws = this.ws = new WebSocket(`${(PHONG || location.origin).replace(/^http/, 'ws')}/api/room/${code}?${q}`); ws.binaryType = 'arraybuffer';
+    this.code = code; this.token = khoa; if (!khoa) try { this.token = sessionStorage.getItem('phong-' + code) || ''; } catch { /* trình duyệt chặn lưu trữ */ }
+    this.hoSo = { name, nv: hero, tho: L.join('.'), loi }; this.matMang_ ||= () => { if (this.open) this.boDuong(); }; addEventListener('offline', this.matMang_); return this.noi(moi);
+  }
+  /** Ghi nhớ phòng để tắt trang rồi mở lại vẫn vào được. */
+  nhoPhong() { try { localStorage.setItem(HOM, JSON.stringify({ c: this.code, t: this.token, n: this.hoSo.name, h: this.hoSo.nv, giu: this.giu, luc: Date.now() })); } catch { /* bỏ qua */ } }
+  /** Mở một đường nối tới phòng. Có khoá ghế thì máy chủ trả đúng chỗ cũ. */
+  noi(moi) {
+    const code = this.code, q = new URLSearchParams({ ...this.hoSo, token: this.token, moi }), ws = this.ws = new WebSocket(`${(PHONG || location.origin).replace(/^http/, 'ws')}/api/room/${code}?${q}`); ws.binaryType = 'arraybuffer';
     return new Promise((ok, no) => {
+      const hen = setTimeout(() => { if (this.ws === ws && !this.open) { no(new Error('Máy chủ không trả lời')); ws.close(); } }, 8000);
       ws.onmessage = (e) => {
+        if (this.ws !== ws) return; this.im = 0;
         if (typeof e.data !== 'string') { if (this.open) this.snap(e.data); return; }
         const m = JSON.parse(e.data);
-        if (m.t === 'hello') { this.slot = m.slot; this.loi = m.loi || 0; this.setMap(m.seed); this.drops = m.drops; this.ruong = m.ruong; this.nen = m.nen; this.cong = m.cong; this.open = true; try { sessionStorage.setItem(key, m.token); } catch { /* bỏ qua */ } ok(this); }
+        if (m.t === 'hello') { clearTimeout(hen); const lai = !!this.mat; if (lai) { this.snaps = []; this.queue = []; this.pending = []; this.me = this.prev = this.last = null; this.err = { x: 0, z: 0 }; this.acc = 0; this.paused = false; this.tamInfo = null; this.ket = null; this.mat = null; } this.giu = m.giu || 30; this.pha = m.pha || 0; this.dot = m.dot || 0; this.token = m.token; this.slot = m.slot; this.loi = m.loi || 0; this.setMap(m.seed, m.khu || 0); this.drops = m.drops; this.ruong = m.ruong; this.nen = m.nen; this.cong = m.cong; this.open = true; try { sessionStorage.setItem('phong-' + code, m.token); } catch { /* bỏ qua */ } this.nhoPhong(); if (lai) this.onLai(); ok(this); }
         else if (m.t === 'roster') { this.names = new Map(m.list.map((p) => [p.slot, p.name])); this.host = m.host; this.roster = m.list; this.onRoster(m); }
         else if (m.t === 'cards') this.onCards(m.cards);
         else if (m.t === 'cho') this.onCho(m.cho);
         else if (m.t === 'tam') {
-          if (m.on) { this.paused = true; this.pending = []; this.tamInfo = { by: m.by, slot: m.slot, den: m.con ? performance.now() + m.con : 0 }; }
+          if (m.on) { this.paused = true; this.pending = []; this.tamInfo = { by: m.by, slot: m.slot, cho: !!m.cho, den: m.con ? performance.now() + m.con : 0 }; }
           else { this.paused = false; this.tamInfo = null; this.acc = 0; }
           this.onTam(this.tamInfo);
         }
         else if (m.t === 'ket') { this.ket = m.data; this.onKet(m.data); }
         else if (m.t === 'pong') this.ping = Math.round(performance.now() - m.at);
-        else if (m.t === 'no') no(new Error(m.why));
+        else if (m.t === 'no') no(Object.assign(new Error(m.why), { han: true }));
       };
-      ws.onclose = () => { clearInterval(this.beatId); no(new Error('Không vào được phòng')); if (this.open) { this.open = false; if (!this.left) this.onClose(); } };
+      ws.onclose = (e) => { clearTimeout(hen); no(new Error('Không vào được phòng')); if (this.ws === ws) this.dut(e.code); };
       ws.onerror = () => no(new Error('Không kết nối được máy chủ'));
-      this.beatId = setInterval(() => this.say({ t: 'ping', at: performance.now() }), 2000);
+      clearInterval(this.beatId); this.im = 0;
+      this.beatId = setInterval(() => { if (!this.open) return; if (++this.im > 4) { this.boDuong(); return; } if (this.im % 2) this.say({ t: 'ping', at: performance.now() }); this.nhoPhong(); }, 1000); // bốn giây không nghe gì: mạng đã đứt mà trình duyệt chưa biết
     });
+  }
+  /** Bỏ đường nối đã chết, không đợi nó tự báo đóng. */
+  boDuong() { const w = this.ws; this.ws = null; w?.close(); this.dut(0); }
+  /** Đường nối vừa đứt. Tự vào lại, trừ khi phòng đã đóng (4000) hoặc ghế này vừa mở ở nơi khác (4001). */
+  dut(ma) {
+    clearInterval(this.beatId); if (!this.open) return; this.open = false; if (this.left) return;
+    if (ma === 4000) { quenPhong(); this.onClose('Phòng đã đóng'); } else if (ma === 4001) this.onClose('Phòng này vừa được mở ở nơi khác'); else this.vaoLai();
+  }
+  async vaoLai() {
+    const tu = performance.now(), m = this.mat = { tu, han: tu + this.giu * 1000 }; let loi = 'Không vào lại được phòng';
+    for (let lan = 0; !this.left && performance.now() < m.han; lan++) {
+      try { await this.noi('0'); return; } catch (e) { if (e.han) { loi = e.message; break; } }
+      await new Promise((xong) => { const t = setTimeout(xong, Math.min(3000, 400 * 2 ** lan)); addEventListener('online', () => { clearTimeout(t); xong(); }, { once: true }); });
+    }
+    if (this.left) return; this.mat = null; quenPhong(); this.onClose(loi);
   }
   say(m) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)); }
   send(i) { if (this.ws?.readyState === 1) this.ws.send(encodeInput(i)); }
@@ -134,5 +164,6 @@ export class OnlineSession extends Session {
   doiCho() { this.say({ t: 'doicho' }); }
   xongCho() { this.say({ t: 'xong' }); }
   start() { this.ket = null; this.say({ t: 'start' }); }
-  close() { this.left = true; clearInterval(this.beatId); this.ws?.close(); }
+  /** Tự rời phòng: trả chỗ ngay, không giữ. */
+  close() { if (this.left) return; this.left = true; clearInterval(this.beatId); removeEventListener('offline', this.matMang_); if (this.open || this.mat) quenPhong(); this.say({ t: 'roi' }); this.ws?.close(); }
 }

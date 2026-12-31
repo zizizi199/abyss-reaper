@@ -45,9 +45,9 @@ export class Luu {
 /** Theo dõi một phiên chơi: xu, số quái hạ và đợt xa nhất được cất dần trong lúc chơi, nên tắt trang giữa chừng cũng không mất. Vào lại phòng cũ thì không cộng trùng. */
 export class SoVan {
   /** onMo(i): vừa mở khoá nhân vật thứ i. */
-  constructor(luu, S, tam, onMo = () => {}) { this.luu = luu; this.S = S; this.tam = tam; this.onMo = onMo; this.khoa = S.code ? 'gop-' + S.code : ''; this.gop = this.khoa ? so(tam.get(this.khoa)) : 0; this.haCu = this.khoa ? so(tam.get(this.khoa + '-ha')) : 0; this.kiem = 0; this.vk = ''; this.rel = ''; this.dot = 0; this.het = false; this.co = cacNvMo(luu); this.moi_ = []; }
+  constructor(luu, S, tam, onMo = () => {}) { this.luu = luu; this.S = S; this.tam = tam; this.onMo = onMo; this.khoa = S.code ? `gop-${S.code}-${S.slot ?? 0}` : ''; this.gop = this.khoa ? so(tam.get(this.khoa)) : 0; this.haCu = this.khoa ? so(tam.get(this.khoa + '-ha')) : 0; this.kiem = 0; this.vk = ''; this.rel = ''; this.dot = 0; this.het = !!this.khoa && so(tam.get(this.khoa + '-het')) === 1; this.co = cacNvMo(luu); this.moi_ = []; }
   /** Gọi khi ván bắt đầu lại từ đợt 1. */
-  moi() { this.gop = 0; this.haCu = 0; this.kiem = 0; this.dot = 0; this.het = false; this.moi_ = []; if (this.khoa) { this.tam.set(this.khoa, '0'); this.tam.set(this.khoa + '-ha', '0'); } }
+  moi() { this.gop = 0; this.haCu = 0; this.kiem = 0; this.dot = 0; this.het = false; this.moi_ = []; if (this.khoa) { this.tam.set(this.khoa, '0'); this.tam.set(this.khoa + '-ha', '0'); this.tam.set(this.khoa + '-het', '0'); } }
   xem(me, s) {
     if (!me) return; if (me.xu < this.gop || (s && s.kills < this.haCu)) this.moi(); if (me.xu > this.gop) { const n = me.xu - this.gop; this.gop = me.xu; this.kiem += n; if (this.khoa) this.tam.set(this.khoa, String(me.xu)); this.luu.them(n); }
     const v = me.weapons.join(); if (v !== this.vk) { this.vk = v; me.weapons.forEach((n, i) => n && this.luu.gap('vk', i)); } const r = me.rel.join(); if (r !== this.rel) { this.rel = r; me.rel.forEach((n, i) => n && this.luu.gap('do', i)); this.xetMo(); }
@@ -59,5 +59,5 @@ export class SoVan {
     if (n || o.xa) { l.viec('gop', o); l.ghi(); this.xetMo(); }
   }
   xetMo() { const L = cacNvMo(this.luu); for (const i of L) if (!this.co.includes(i)) { this.moi_.push(i); this.onMo(i); } this.co = L; }
-  ket(s) { if (this.het) return; this.chot(s); this.het = true; const l = this.luu, thang = s.phase === 5 ? 1 : 0; this.loiMoi = thang ? l.thangLoi(this.S.loi || 0) : 0; l.van++; l.thang += thang; l.viec('gop', { van: 1, thang, ...(this.loiMoi ? { loi: this.loiMoi } : {}) }); l.ghi(); this.xetMo(); }
+  ket(s) { if (this.het) return; this.chot(s); this.het = true; if (this.khoa) this.tam.set(this.khoa + '-het', '1'); const l = this.luu, thang = s.phase === 5 ? 1 : 0; this.loiMoi = thang ? l.thangLoi(this.S.loi || 0) : 0; l.van++; l.thang += thang; l.viec('gop', { van: 1, thang, ...(this.loiMoi ? { loi: this.loiMoi } : {}) }); l.ghi(); this.xetMo(); }
 }
