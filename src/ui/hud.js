@@ -2,6 +2,7 @@
 import { CHIEU, ENEMIES, HEROES, MON, TT, O_TT, O_VK, STATS, TRUM_DOT, WAVES, WEAPONS, WEAPON_MAX, ghepVoi } from '../sim/data.js';
 import { HIEM, HIEM_MAU, THANH_VAT, dongDo } from '../sim/thanhvat.js';
 import { SLOT } from '../gfx/view.js';
+import { dangCuu } from '../net/session.js';
 import { banTep } from '../ban.js';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
@@ -56,7 +57,8 @@ export class Hud {
     this.set(this.chieu, 'nv', me.hero, (v) => { this.chieu.style.setProperty('--m', HEROES[v].color); this.chieu.title = `${CHIEU[v].ten}: ${CHIEU[v].mo}`; this.hinhChieu.firstChild.setAttribute('d', NET_CHIEU[v]); });
     this.set(this.chieu, 'nl', Math.round(me.nl * 100), (v) => { this.chieu.style.setProperty('--k', v + '%'); }); this.set(this.chieu, 'day', me.nl >= 0.999 && !me.down ? 1 : me.dangChieu ? 2 : 0, (v) => { this.chieu.classList.toggle('day', v === 1); this.chieu.classList.toggle('dang', v === 2); });
     const mates = s.players.filter((p) => p.slot !== S.slot); this.set(this.team, 'k', mates.map((p) => [p.slot, p.hp, p.maxHp, p.down, p.online, S.names.get(p.slot)]).join('|'), () => this.team.replaceChildren(...mates.map((p) => el('div', { style: { '--c': SLOT[p.slot], opacity: p.online ? 1 : 0.5 } }, `${S.names.get(p.slot) || '…'}${!p.online ? ' · mất mạng' : p.down ? ' · gục' : ''}`, el('span', {}, el('i', { style: { transform: `scaleX(${p.hp / p.maxHp})` } }))))));
-    const gucChu = me.down && s.players.length > 1 && (s.phase === 1 || s.phase === 3) ? (me.daCuu ? 'Đợt sau mới đứng dậy' : 'Đợi bạn tới cứu') : '';
+    const cuu = dangCuu(s), giup = !me.down && [...cuu].find(([, L]) => L.includes(me.slot));
+    const gucChu = giup ? `Đang hồi sinh ${S.names.get(giup[0]) || 'đồng đội'}` : cuu.has(me.slot) ? 'Bạn đang được hồi sinh' : me.down && s.players.length > 1 && (s.phase === 1 || s.phase === 3) ? (me.daCuu ? 'Đợt sau mới đứng dậy' : 'Đợi bạn tới cứu') : '';
     this.set(this.gucBao, 't', gucChu, (v) => { this.gucBao.hidden = !v; this.gucBao.textContent = v; });
   }
   /** Đếm ngược 2 giây khi chơi tiếp phòng đội. */

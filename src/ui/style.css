@@ -285,4 +285,6 @@ body.cham .chieu { width: 96px; height: 96px; right: 26px; bottom: 26px; } body.
 }
 
 /* tên trên đầu người chơi khi chơi đội */
-.tendau { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .tendau[hidden] { display: none; } .tendau span { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 17px; line-height: 1.1; color: var(--c); text-shadow: 0 1px 2px #000, 0 0 3px #000, 0 0 5px #000; will-change: transform; }
+.tendau { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .tendau[hidden] { display: none; } .tendau div { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 1px; white-space: nowrap; font-size: 17px; line-height: 1.1; color: var(--c); text-shadow: 0 1px 2px #000, 0 0 3px #000, 0 0 5px #000; will-change: transform; } .tendau div[hidden], .tendau u[hidden], .tendau span[hidden], .tendau small:empty { display: none; }
+.tendau small { font-size: 19px; color: #ffc85a; animation: canCuu 1s ease-in-out infinite; } .tendau small.dang { color: #7dff9a; animation: none; } .tendau u { width: 104px; height: 8px; padding: 1px; background: #0a0614d9; border: 1px solid #7dff9a; text-decoration: none; } .tendau u i { display: block; width: 100%; height: 100%; background: #7dff9a; transform-origin: 0 50%; } @keyframes canCuu { 50% { opacity: .45; } }
+@media (max-height: 480px) { .guc { bottom: 10px; } }

@@ -14,6 +14,7 @@ import { Nuoc } from './nuoc.js';
 import { CHUA, PITCH, RIGHT, TOWARD, YAW, time } from './toon.js';
 import { VANH_LUA, bayNhanh, DANG_SK, E, ENEMIES, EV, HEROES, LUA_XA, MON, ST, VONG_VE, V_TEN, TAM_CHUONG } from '../sim/data.js';
 import { angDiff } from '../sim/physics.js';
+import { dangCuu } from '../net/session.js';
 
 const C = (h) => new THREE.Color(h), TAU = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, cl = (t) => Math.min(1, Math.max(0, t)), out = (t) => 1 - (1 - cl(t)) ** 3, sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); };
 export const SLOT = ['#ff9a4a', '#5ad8ff', '#c08aff', '#8ef06a'];
@@ -62,7 +63,7 @@ export class View {
   /** Chỗ người chơi đứng trên màn hình (điểm ảnh) và số điểm ảnh một mét, cho màn đèn tắt. */
   cho(slot) { const h = this.hero(slot); if (!h) return null; V3.set(h.x, 0.8, h.z).project(this.cam); return [(V3.x + 1) / 2 * innerWidth, (1 - V3.y) / 2 * innerHeight, innerHeight / this.span]; }
   /** Điểm ngay trên đầu một người chơi, tính bằng điểm ảnh trên màn hình; null nếu ra ngoài khung hình. */
-  dau(slot) { const h = this.hero(slot), l = h && this.loai[h.ten]; if (!l) return null; V3.set(h.x, l.head.cao * TAM + (h.dongQ > 0.03 ? 0.75 : 0.3), h.z).project(this.cam); return Math.abs(V3.x) > 1.05 || Math.abs(V3.y) > 1.05 ? null : [(V3.x + 1) / 2 * innerWidth, (1 - V3.y) / 2 * innerHeight]; }
+  dau(slot) { const h = this.hero(slot), l = h && this.loai[h.ten]; if (!l) return null; V3.set(h.x, h.down ? 1.45 : l.head.cao * TAM * (h.quy ? 0.72 : 1) + (h.dongQ > 0.03 ? 0.75 : 0.3), h.z).project(this.cam); return Math.abs(V3.x) > 1.05 || Math.abs(V3.y) > 1.05 ? null : [(V3.x + 1) / 2 * innerWidth, (1 - V3.y) / 2 * innerHeight]; }
   khung() { const t = this.tall * this.xa, w = t * innerWidth / innerHeight; this.span = t; Object.assign(this.cam, { left: -w / 2, right: w / 2, top: t / 2, bottom: -t / 2 }); this.cam.updateProjectionMatrix(); }
   /** Nửa bề ngang và nửa bề sâu của phần sân đang nhìn thấy, mét. */
   get thayDuoc() { return [this.tall * innerWidth / innerHeight / 2, this.tall / 2 / Math.sin(PITCH)]; }
@@ -209,12 +210,13 @@ export class View {
   luoi(h, l, dt) { h.vetT = Math.max(0, (h.vetT || 0) - dt); const v = l.head.vukhi.vukhi; if (!v || !VET[h.ten]) return; const a = h.roi.diem(v.xuong, ...v.mui), b = h.roi.diem(v.xuong, ...v.nam.map((n, i) => n + (v.mui[i] - n) * 0.45)); this.vet.them(h.slot, a, b, VET[h.ten], h.vetT > 0 && h.roi.tren ? 1 : 0); }
 
   people(S, a, b, k, dt, real) {
-    const seen = new Set(), { low, q } = this;
+    const seen = new Set(), { low, q } = this, cuu = this.cuu = dangCuu(b);
     for (const pb of b.players) {
       const pa = a.players.find((p) => p.slot === pb.slot) || pb, mine = pb.slot === S.slot, p = mine && S.me ? { ...pb, ...S.self() } : { ...pb, x: mix(pa.x, pb.x, k), z: mix(pa.z, pb.z, k), vx: mix(pa.vx, pb.vx, k), vz: mix(pa.vz, pb.vz, k) }; seen.add(pb.slot);
       const ten = (HEROES[pb.hero] || HEROES[0]).id, l = this.loai[ten]; l.net(false); let h = this.heroes.get(pb.slot); if (!h || h.ten !== ten) this.heroes.set(pb.slot, h = { slot: pb.slot, ten, roi: l.tao(), yaw: p.face, aim: p.face, flash: 0, dust: 0, den: new Float32Array(5) });
       Object.assign(h, { x: p.x, z: p.z, vx: p.vx, vz: p.vz, hp: p.hp, maxHp: p.maxHp, tt: pb.tt, down: p.down, daCuu: pb.daCuu, online: p.online }); const sp = Math.hypot(p.vx, p.vz), run = sp > 0.7 && !p.down; h.flash = Math.max(0, h.flash - dt * 6);
-      dienNguoi(h, p, l, dt, time.value); const blink = p.safe && !p.down ? 0.8 + 0.2 * Math.sin(time.value * 40) : 1; const o = h.o ||= {}; Object.assign(o, { ma: SLOTC[pb.slot].getHex(THREE.LinearSRGBColorSpace), sang: 1.1 * (p.online ? blink : 0.5), r: 1, g: 0.35, b: 0.3, chop: h.flash * 0.75, vien: 0x160f20, den: this.soi(p.x, p.z, h.den) }); if (h.tt || h.ttM) this.phep.trangThai(h, pb.tt, o, dt, time.value); l.dat(h.roi, o); this.luoi(h, l, dt);
+      p.cuu = null; if (!p.down) for (const [k, L] of cuu) if (L.includes(pb.slot)) { const N = this.hero(k)?.roi.pos; if (!N) continue; const nx = N[6], nz = N[8], a = Math.hypot(nx - p.x, nz - p.z) > 0.25 ? Math.atan2(nx - p.x, nz - p.z) : h.yaw; p.cuu = { a, x: nx - Math.sin(a) * 0.62, z: nz - Math.cos(a) * 0.62 }; break; }
+      dienNguoi(h, p, l, dt, time.value); if (cuu.has(pb.slot)) this.anhCuu(h, pb.revive, dt); const blink = p.safe && !p.down ? 0.8 + 0.2 * Math.sin(time.value * 40) : 1; const o = h.o ||= {}; Object.assign(o, { ma: SLOTC[pb.slot].getHex(THREE.LinearSRGBColorSpace), sang: 1.1 * (p.online ? blink : 0.5), r: 1, g: 0.35, b: 0.3, chop: h.flash * 0.75, vien: 0x160f20, den: this.soi(p.x, p.z, h.den) }); if (h.tt || h.ttM) this.phep.trangThai(h, pb.tt, o, dt, time.value); l.dat(h.roi, o); this.luoi(h, l, dt);
       if (run) { h.dust -= dt; if (h.dust <= 0) { h.dust = 0.19; this.parts.add({ kind: F.PUFF, x: p.x, y: 0.06, z: p.z, vx: -p.vx * 0.12, vz: -p.vz * 0.12, vy: 0.35, g: -0.2, size: 0.08, grow: 0.28, life: 0.4, col: COL.dust, op: 1, alpha: 0.5 }); } }
       if (h.lua > 0) { // luồng lửa rồng: lõi sáng dài, lửa cuộn toả rộng dần ra xa
         h.lua -= dt; h.luaT = Math.min(1, (h.luaT || 0) + dt * 3.5); const a0 = h.luaA = h.luaA === undefined ? p.face : h.luaA + angDiff(h.luaA, p.face) * Math.min(1, dt * 12), k = h.luaT * Math.min(1, h.lua * 4), sx = Math.sin(a0), sz = Math.cos(a0), L = LUA_XA * k, ph = this.phep;
@@ -237,6 +239,11 @@ export class View {
     for (const s of this.heroes.keys()) if (!seen.has(s)) this.heroes.delete(s); void real;
   }
 
+  /** Ánh sáng chữa lành trên người đang được cứu: sáng dần theo tiến độ, hạt sáng bay lên. */
+  anhCuu(h, k, dt) {
+    const x = h.roi.pos[6], z = h.roi.pos[8], T = time.value, nh = 0.75 + 0.25 * Math.sin(T * 7); this.low.put(F.GLOW, x, 0.05, z, 1.5 + 0.5 * k, COL.heal, (0.35 + 0.45 * k) * nh, { flat: 1, op: 0 }); this.q.put(F.GLOW, x, 0.35, z, 0.55 + 0.35 * k, COL.heal, (0.45 + 0.4 * k) * nh, { op: 0 });
+    if (Math.random() < dt * (10 + 22 * k)) this.parts.add({ x: x + (Math.random() - 0.5) * 1.1, y: 0.15, z: z + (Math.random() - 0.5) * 1.1, vy: 1.3 + Math.random(), g: -0.4, drag: 0.4, life: 0.9, size: 0.08, col: COL.heal });
+  }
   /** Có nằm trong khung hình không (kèm lề): con ở ngoài thì khỏi gửi cho card vẽ. */
   thay(x, z, le) { const dx = x - this.eye.x, dz = z - this.eye.z; return Math.abs(dx * RIGHT.x + dz * RIGHT.z) < this.cam.right + le && Math.abs(dx * TOWARD.x + dz * TOWARD.z) * Math.sin(PITCH) < this.cam.top + le + 1; }
   enemies(a, b, k, dt) {

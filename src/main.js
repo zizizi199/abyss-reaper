@@ -1,7 +1,7 @@
 // Khởi động: tải tranh, mở đầu, vòng lặp khung hình.
 import { Sound } from './audio/audio.js';
 import { SLOT, View } from './gfx/view.js';
-import { LocalSession, OnlineSession } from './net/session.js';
+import { LocalSession, OnlineSession, dangCuu } from './net/session.js';
 import { ENEMIES, HEROES, KHU, LA_MA, MON, TRUM_DOT, WEAPONS, khuCua } from './sim/data.js';
 import { buildMap } from './sim/map.js';
 import { Luu, SoVan } from './luu.js';
@@ -110,10 +110,11 @@ let demCu = 0; function dem_() { const c = S && view?.den_ > 0 ? view.cho(S.slot
 const tenDau = el('div.tendau', { hidden: true }), nhan_ = new Map(); hud.root.prepend(tenDau);
 function veTen() {
   const L = S?.last?.players, co = !!view && !cheNen && L?.length > 1 && dangDanh(S.last.phase); if (tenDau.hidden === co) tenDau.hidden = !co; if (!co) return;
-  for (const [k, e] of nhan_) if (!L.some((p) => p.slot === k)) { e.remove(); nhan_.delete(k); }
+  const cuu = dangCuu(S.last); for (const [k, e] of nhan_) if (!L.some((p) => p.slot === k)) { e.remove(); nhan_.delete(k); }
   for (const p of L) {
-    let e = nhan_.get(p.slot); if (!e) { e = el('span', { style: { '--c': SLOT[p.slot] } }); nhan_.set(p.slot, e); tenDau.append(e); } const t = S.names.get(p.slot) || '', c = view.dau(p.slot); if (e.textContent !== t) e.textContent = t;
-    e.hidden = !c; if (c) e.style.transform = `translate(${c[0].toFixed(1)}px, ${c[1].toFixed(1)}px) translate(-50%, -100%)`; e.style.opacity = p.online ? 1 : 0.5;
+    let e = nhan_.get(p.slot); if (!e) { e = el('div', { style: { '--c': SLOT[p.slot] } }, el('small', {}), el('u', {}, el('i')), el('span')); nhan_.set(p.slot, e); tenDau.append(e); } const [tt, thanh, ten] = e.children, t = S.names.get(p.slot) || '', c = view.dau(p.slot); if (ten.textContent !== t) ten.textContent = t;
+    const dang = cuu.has(p.slot), chu = !p.down || S.last.phase !== 1 || p.daCuu ? '' : dang ? 'Đang hồi sinh' : 'Cần cứu'; if (tt.textContent !== chu) { tt.textContent = chu; tt.className = dang ? 'dang' : ''; } thanh.hidden = !dang; if (dang) thanh.firstChild.style.transform = `scaleX(${p.revive.toFixed(3)})`;
+    ten.hidden = !!view.hero(p.slot)?.quy; e.hidden = !c; if (c) e.style.transform = `translate(${c[0].toFixed(1)}px, ${c[1].toFixed(1)}px) translate(-50%, -100%)`; e.style.opacity = p.online ? 1 : 0.5;
   }
 }
 const leave = () => { if (S?.kind === 'online') history.replaceState(null, '', '/'); ask.delete('phong'); home(); };

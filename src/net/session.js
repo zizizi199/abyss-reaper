@@ -9,6 +9,13 @@ import { decodeSnap, encodeInput, encodeSnap } from './protocol.js';
 /** Lúc chọn thẻ và trong Chợ thì mọi người đứng yên. */
 const DUNG = (ph) => ph === PH.CARDS || ph === PH.CHO;
 
+/** Ai đang được cứu, và những ai đang cứu: Map số ghế người gục → danh sách số ghế. Khoảng cách như stepRevive trong game.js. */
+export function dangCuu(s) {
+  const M = new Map(); if (s?.phase !== PH.FIGHT) return M;
+  for (const p of s.players) if (p.down && !p.daCuu) { const L = s.players.filter((q) => !q.down && q.online && Math.hypot(q.x - p.x, q.z - p.z) < 1.7).map((q) => q.slot); if (L.length) M.set(p.slot, L); }
+  return M;
+}
+
 class Session {
   constructor() {
     this.snaps = []; this.slot = 0; this.names = new Map(); this.seq = 0; this.pending = []; this.me = null; this.prev = null; this.err = { x: 0, z: 0 };

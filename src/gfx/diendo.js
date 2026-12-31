@@ -29,9 +29,11 @@ export function dienNguoi(h, p, loai, dt, T) {
   const r = h.roi, sp = Math.hypot(p.vx, p.vz), run = sp > 0.5 && !p.down, move = Math.atan2(p.vx, p.vz); r.them.length = 0; const nghi = r.dt.clip[DANG_NGHI[h.ten]] ? DANG_NGHI[h.ten] : 'dung', rieng = nghi !== 'dung';
   const danh = !!r.tren && r.tren.kieu !== 'dau', aim = danh ? h.aim : run ? move : p.face; let legs = run ? move : aim, lui = false;
   if (danh && run) { const d = angDiff(move, aim); if (Math.abs(d) > 1.85) { legs = move + Math.PI; lui = true; } legs += angDiff(legs, aim) * 0.3; }
-  h.yaw += angDiff(h.yaw, legs) * near(dt, 17); r.yaw = h.yaw; let tw = angDiff(h.yaw, aim); tw = Math.max(-1.5, Math.min(1.5, tw)); h.xoay = mix(h.xoay || 0, danh ? tw : tw * 0.5, near(dt, 26)); h.nghi = mix(h.nghi ?? 1, danh || p.down ? 0 : 1, near(dt, danh ? 30 : 9)); r.ngam = h.yaw + h.xoay;
+  h.yaw += angDiff(h.yaw, legs) * near(dt, 17); r.yaw = h.yaw; let tw = angDiff(h.yaw, aim); tw = Math.max(-1.5, Math.min(1.5, tw)); h.xoay = mix(h.xoay || 0, danh ? tw : tw * 0.5, near(dt, 26)); h.nghi = mix(h.nghi ?? 1, danh || p.down || h.quy ? 0 : 1, near(dt, danh ? 30 : 9)); r.ngam = h.yaw + h.xoay;
   // chân: đi, chạy, đứng; nhịp chân bám theo quãng đường thật
-  if (p.down) { if (!h.nga) { h.nga = true; r.tren = null; r.doi('chet', 0.12); } r.nen.u = Math.min(1, r.nen.u + dt / 1.5); }
+  const quy = h.quy = !!p.cuu && !run && !p.down; h.q = mix(h.q || 0, quy ? 1 : 0, near(dt, quy ? 9 : 14)); // quỳ xuống cứu đồng đội
+  if (quy) { if (r.nen.c.ten !== 'cuu') { r.tren = null; r.doi('cuu', 0.32, 0.12); h.qt = 0; } h.qt += dt; r.nen.u = 0.16 + 0.3 * (1 - Math.cos(h.qt * 0.85)); h.yaw += angDiff(h.yaw, p.cuu.a) * near(dt, 14); h.xoay *= 1 - near(dt, 20); r.yaw = h.yaw; r.ngam = h.yaw; }
+  else if (p.down) { if (!h.nga) { h.nga = true; r.tren = null; r.doi('chet', 0.12); } r.nen.u = Math.min(1, r.nen.u + dt / 1.5); }
   else {
     if (h.nga) { h.nga = false; r.doi(nghi, 0.45); }
     const clip = !run ? nghi : sp > 3.7 && !AO_DAI[h.ten] ? 'chay_nhanh' : 'chay'; if (clip !== r.nen.c.ten) { const u = r.nen.u; r.doi(clip, run ? 0.13 : nghi === 'dung' ? 0.2 : 0.3, r.nen.c.lap && run && r.nen.c.ten !== nghi ? u : 0.05); }
@@ -41,14 +43,16 @@ export function dienNguoi(h, p, loai, dt, T) {
   // nghiêng người theo gia tốc và đà chạy
   const ax = (p.vx - (h.pvx ?? p.vx)) / Math.max(dt, 0.004), az = (p.vz - (h.pvz ?? p.vz)) / Math.max(dt, 0.004); h.pvx = p.vx; h.pvz = p.vz; const L = p.down ? 0 : 0.012; h.nx = mix(h.nx || 0, p.vx * L + ax * 0.0022, near(dt, 11)); h.nz = mix(h.nz || 0, p.vz * L + az * 0.0022, near(dt, 11)); const nl = Math.hypot(h.nx, h.nz), nk = nl > 0.42 ? 0.42 / nl : 1; r.nghieng[0] = h.nx * nk; r.nghieng[1] = h.nz * nk;
   // thở, ngẩng đầu, đầu nhìn theo hướng ngắm
-  h.met = cl((h.met || 0) + (run ? dt * 0.2 : -dt * 0.25)); h.ph = (h.ph || 0) + dt * mix(1.9, 4.6, h.met); const tho = Math.sin(h.ph), v = p.down ? 0 : 1; r.them.push([X.nguc, 1, 0, 0, tho * 0.022 * (1 + h.met) * v], [X.donT, 0, 0, 1, (0.03 + 0.02 * tho) * v], [X.donP, 0, 0, 1, -(0.03 + 0.02 * tho) * v], [X.co, 1, 0, 0, (run ? -0.2 : rieng ? 0 : -0.13) * v], [X.dau, 1, 0, 0, (run ? -0.2 : rieng ? -0.03 : -0.16) * v]); nam(r, loai);
+  h.met = cl((h.met || 0) + (run ? dt * 0.2 : -dt * 0.25)); h.ph = (h.ph || 0) + dt * mix(1.9, 4.6, h.met); const tho = Math.sin(h.ph), v = p.down || quy ? 0 : 1; r.them.push([X.nguc, 1, 0, 0, tho * 0.022 * (1 + h.met) * v], [X.donT, 0, 0, 1, (0.03 + 0.02 * tho) * v], [X.donP, 0, 0, 1, -(0.03 + 0.02 * tho) * v], [X.co, 1, 0, 0, (run ? -0.2 : rieng ? 0 : -0.13) * v], [X.dau, 1, 0, 0, (run ? -0.2 : rieng ? -0.03 : -0.16) * v]); nam(r, loai);
+  if (quy) r.them.push([X.lung, 1, 0, 0, 0.26 * h.q], [X.nguc, 1, 0, 0, 0.2 * h.q], [X.dau, 1, 0, 0, 0.12 * h.q]);
   { const e = h.nghi, k = (run ? 0.05 : rieng ? 0 : 0.13) * e; r.them.push([X.tayT, 0, 0, 1, -k], [X.tayP, 0, 0, 1, k]); const g = NGHI[h.ten]; h.chuc = mix(h.chuc ?? 1, run ? 1.08 : 1, near(dt, 10)); if (g) r.them.push([X.banP, g[0], g[1], g[2], g[3] * e * (rieng ? h.chuc : 1)]); if (!run && !rieng) r.them.push([X.hong, 0, 0, 1, 0.035 * e], [X.lung, 0, 0, 1, -0.06 * e], [X.nguc, 0, 1, 0, 0.1 * e]); }
   if (h.giat > 0) { h.giat = Math.max(0, h.giat - dt * 4.5); const g = Math.sin(h.giat * Math.PI) * 0.35; r.them.push([X.nguc, 1, 0, 0, -g], [X.co, 1, 0, 0, g * 0.6]); }
-  r.ep = 1; r.x = p.x; r.y = 0; r.z = p.z; r.co = TAM; r.buoc(dt); r.tinh(dt); void T;
+  // cứu đồng đội: nhích lại sát bên để tay chạm tới người
+  r.ep = 1; r.x = p.x; r.y = 0; r.z = p.z; if (h.q > 0.01) { if (p.cuu) { h.qx = p.cuu.x; h.qz = p.cuu.z; } r.x += (h.qx - p.x) * h.q; r.z += (h.qz - p.z) * h.q; } r.co = TAM; r.buoc(dt); r.tinh(dt); void T;
 }
 /** Ra đòn. kieu: 0/1 chém hai bên, 2 búa, 3 hái, 10 niệm phép hoặc bắn. */
 export function raDon(h, ten, kieu) {
-  if (h.nga) return; const r = h.roi, L = DON[ten]; if (kieu >= 10 && r.tren && r.tren.kieu !== 'dau') return; let d;
+  if (h.nga || h.quy) return; const r = h.roi, L = DON[ten]; if (kieu >= 10 && r.tren && r.tren.kieu !== 'dau') return; let d;
   if (kieu === 2) d = DON.aldric[0]; else if (kieu === 3) d = DON.khongten[0]; else if (kieu >= 10) d = ten === 'vesna' ? DON.vesna[0] : DON.seraphine[0]; else d = ten === 'kael' || !['chem_a'].includes(L[0][0]) ? DON.kael[kieu ? 1 : 0] : L[0];
   r.danh(d[0], d[3], d[1], d[2], 0.05, 0.17); r.tren.kieu = kieu; r.trenK = 1;
 }
