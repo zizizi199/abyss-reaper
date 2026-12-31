@@ -283,3 +283,6 @@ body.cham .chieu { width: 96px; height: 96px; right: 26px; bottom: 26px; } body.
   .ket_so small { font-size: 11px; }
   .ket_nut .nut, .ket_nut .nut.chinh { min-height: 34px; font-size: 17px; padding: 3px 16px 4px; min-width: 110px; }
 }
+
+/* tên trên đầu người chơi khi chơi đội */
+.tendau { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .tendau[hidden] { display: none; } .tendau span { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 17px; line-height: 1.1; color: var(--c); text-shadow: 0 1px 2px #000, 0 0 3px #000, 0 0 5px #000; will-change: transform; }

@@ -1,6 +1,6 @@
 // Khởi động: tải tranh, mở đầu, vòng lặp khung hình.
 import { Sound } from './audio/audio.js';
-import { View } from './gfx/view.js';
+import { SLOT, View } from './gfx/view.js';
 import { LocalSession, OnlineSession } from './net/session.js';
 import { ENEMIES, HEROES, KHU, LA_MA, MON, TRUM_DOT, WEAPONS, khuCua } from './sim/data.js';
 import { buildMap } from './sim/map.js';
@@ -106,6 +106,16 @@ function play(s) {
 }
 /** Đèn tắt ở Nhà Hát: một tấm đen rất rộng có lỗ sáng, dời theo người chơi (chỉ dời và đổi độ mờ nên nhẹ máy). */
 let demCu = 0; function dem_() { const c = S && view?.den_ > 0 ? view.cho(S.slot) : null, k = c ? Math.min(1, view.den_ * 1.6) : 0; demCu += (k - demCu) * 0.12; if (demCu < 0.01) { if (!den.hidden) den.hidden = true; return; } den.hidden = false; den.style.opacity = demCu.toFixed(3); if (c) denAnh.style.transform = `translate(${c[0].toFixed(1)}px, ${c[1].toFixed(1)}px) scale(${(c[2] / 60).toFixed(3)})`; }
+/** Tên người chơi trên đầu, chỉ khi trong trận có từ hai người. */
+const tenDau = el('div.tendau', { hidden: true }), nhan_ = new Map(); hud.root.prepend(tenDau);
+function veTen() {
+  const L = S?.last?.players, co = !!view && !cheNen && L?.length > 1 && dangDanh(S.last.phase); if (tenDau.hidden === co) tenDau.hidden = !co; if (!co) return;
+  for (const [k, e] of nhan_) if (!L.some((p) => p.slot === k)) { e.remove(); nhan_.delete(k); }
+  for (const p of L) {
+    let e = nhan_.get(p.slot); if (!e) { e = el('span', { style: { '--c': SLOT[p.slot] } }); nhan_.set(p.slot, e); tenDau.append(e); } const t = S.names.get(p.slot) || '', c = view.dau(p.slot); if (e.textContent !== t) e.textContent = t;
+    e.hidden = !c; if (c) e.style.transform = `translate(${c[0].toFixed(1)}px, ${c[1].toFixed(1)}px) translate(-50%, -100%)`; e.style.opacity = p.online ? 1 : 0.5;
+  }
+}
 const leave = () => { if (S?.kind === 'online') history.replaceState(null, '', '/'); ask.delete('phong'); home(); };
 
 const minhLa = () => S?.last?.players.find((p) => p.slot === S.slot);
@@ -170,7 +180,7 @@ function frame(now) {
     hud.update(dt, S); van?.xem(minhLa(), S.last); if (S.last?.phase !== 6) hud.waiting(S.kind === 'online' && S.last?.phase === 2 && !hud.the);
     const ph = S.last?.phase; if (hud.phong && (dangDanh(ph) || ph === 4 || ph === 5)) hud.lobby(); if ((ph === 4 || ph === 5) && !over) { over = true; const mine = S; hud.lobby(); hud.cards(null); hud.choHang(null); hud.demNguoc(0); van?.ket(S.last); may?.gui(); sound.mood = 'menu'; if (ph === 5) sound.play('win'); setTimeout(() => { if (S === mine && over) ending(); }, S.ket && S.kind === 'online' && S.snaps.length <= 2 ? 120 : ph === 5 ? 2600 : 1300); }
   }
-  if (!cheNen) view?.draw(dt, S); jsCu = performance.now() - now_; hn.dem(that, jsCu, S, view || {}); const t = !!(S && view?.toi > 0); if (t !== toiCu) { toiCu = t; toi.classList.toggle('hien', t); } dem_();
+  if (!cheNen) view?.draw(dt, S); jsCu = performance.now() - now_; hn.dem(that, jsCu, S, view || {}); const t = !!(S && view?.toi > 0); if (t !== toiCu) { toiCu = t; toi.classList.toggle('hien', t); } dem_(); veTen();
 }
 requestAnimationFrame(frame);
 // Mất bàn phím (bấm ra ngoài khung, cửa sổ khác giành lấy): dừng và nói rõ, bấm vào sân là chơi tiếp

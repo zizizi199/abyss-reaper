@@ -61,6 +61,8 @@ export class View {
   }
   /** Chỗ người chơi đứng trên màn hình (điểm ảnh) và số điểm ảnh một mét, cho màn đèn tắt. */
   cho(slot) { const h = this.hero(slot); if (!h) return null; V3.set(h.x, 0.8, h.z).project(this.cam); return [(V3.x + 1) / 2 * innerWidth, (1 - V3.y) / 2 * innerHeight, innerHeight / this.span]; }
+  /** Điểm ngay trên đầu một người chơi, tính bằng điểm ảnh trên màn hình; null nếu ra ngoài khung hình. */
+  dau(slot) { const h = this.hero(slot), l = h && this.loai[h.ten]; if (!l) return null; V3.set(h.x, l.head.cao * TAM + (h.dongQ > 0.03 ? 0.75 : 0.3), h.z).project(this.cam); return Math.abs(V3.x) > 1.05 || Math.abs(V3.y) > 1.05 ? null : [(V3.x + 1) / 2 * innerWidth, (1 - V3.y) / 2 * innerHeight]; }
   khung() { const t = this.tall * this.xa, w = t * innerWidth / innerHeight; this.span = t; Object.assign(this.cam, { left: -w / 2, right: w / 2, top: t / 2, bottom: -t / 2 }); this.cam.updateProjectionMatrix(); }
   /** Nửa bề ngang và nửa bề sâu của phần sân đang nhìn thấy, mét. */
   get thayDuoc() { return [this.tall * innerWidth / innerHeight / 2, this.tall / 2 / Math.sin(PITCH)]; }
