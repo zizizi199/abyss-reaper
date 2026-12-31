@@ -40,7 +40,7 @@ export class Hud {
     this.game = el('div', { hidden: true, style: { inset: '0' } }, this.dau, el('div.mau', {}, this.hp.box, el('div.kn', {}, this.xp), this.lv), el('div.giua', {}, this.dot, this.gio), this.trum, el('div.phai', {}, this.pause, this.oHon), this.team, this.kho, this.tthai, this.gucBao, this.chieu, this.stick); for (const c of this.game.children) c.style.position = 'absolute';
     root.append(el('div.xa'), this.game, this.bao, this.dem); this.hurtA = 0;
   }
-  say(text, color = '', phu = '') { this.bao.replaceChildren(text, phu ? el('small', {}, phu) : ''); this.bao.classList.toggle('lau', !!phu); this.bao.style.color = color; this.bao.classList.remove('hien'); void this.bao.offsetWidth; this.bao.classList.add('hien'); }
+  say(text, color = '', phu = '', nho = false) { this.bao.classList.toggle('bao_gon', nho); this.bao.replaceChildren(text, phu ? el('small', {}, phu) : ''); this.bao.classList.toggle('lau', !!phu); this.bao.style.color = color; this.bao.classList.remove('hien'); void this.bao.offsetWidth; this.bao.classList.add('hien'); }
   hurt() { this.hurtA = 0.85; }
   set(node, key, v, fn) { if (node['_' + key] !== v) { node['_' + key] = v; fn(v); } }
 
@@ -57,6 +57,7 @@ export class Hud {
     this.set(this.chieu, 'nv', me.hero, (v) => { this.chieu.style.setProperty('--m', HEROES[v].color); this.chieu.title = `${CHIEU[v].ten}: ${CHIEU[v].mo}`; this.hinhChieu.firstChild.setAttribute('d', NET_CHIEU[v]); });
     this.set(this.chieu, 'nl', Math.round(me.nl * 100), (v) => { this.chieu.style.setProperty('--k', v + '%'); }); this.set(this.chieu, 'day', me.nl >= 0.999 && !me.down ? 1 : me.dangChieu ? 2 : 0, (v) => { this.chieu.classList.toggle('day', v === 1); this.chieu.classList.toggle('dang', v === 2); });
     const mates = s.players.filter((p) => p.slot !== S.slot); this.set(this.team, 'k', mates.map((p) => [p.slot, p.hp, p.maxHp, p.down, p.online, S.names.get(p.slot)]).join('|'), () => this.team.replaceChildren(...mates.map((p) => el('div', { style: { '--c': SLOT[p.slot], opacity: p.online ? 1 : 0.5 } }, `${S.names.get(p.slot) || '…'}${!p.online ? ' · mất mạng' : p.down ? ' · gục' : ''}`, el('span', {}, el('i', { style: { transform: `scaleX(${p.hp / p.maxHp})` } }))))));
+    { const o = S.kind === 'online' && (s.phase === 2 || s.phase === 6) ? this.the || this.hang || this.cho : null; if (o) { o.gio_ ||= (() => { const e = el('b.dongho', { role: 'timer' }); (o.querySelector('h2') || o).append(e); return e; })(); this.set(o.gio_, 'g', Math.ceil(s.left), (v) => { o.gio_.textContent = v; o.gio_.classList.toggle('gap', v <= 3); }); } } // chơi đội: đếm ngược thời gian chọn
     const cuu = dangCuu(s), giup = !me.down && [...cuu].find(([, L]) => L.includes(me.slot));
     const gucChu = giup ? `Đang hồi sinh ${S.names.get(giup[0]) || 'đồng đội'}` : cuu.has(me.slot) ? 'Bạn đang được hồi sinh' : me.down && s.players.length > 1 && (s.phase === 1 || s.phase === 3) ? (me.daCuu ? 'Đợt sau mới đứng dậy' : 'Đợi bạn tới cứu') : '';
     this.set(this.gucBao, 't', gucChu, (v) => { this.gucBao.hidden = !v; this.gucBao.textContent = v; });
@@ -90,7 +91,7 @@ export class Hud {
       const w = c.w !== undefined, d = w ? WEAPONS[c.w] : STATS[c.s], v5 = w && c.lv === WEAPON_MAX && d.v5;
       return el('button.la' + (c.ghep || d.leg ? '.leg' : w ? '.vk' : '.tt'), { style: { '--m': w ? d.color : '#8f7fb0' }, onclick: nhan }, el('span.loai', {}, c.ghep || d.leg ? 'Vũ khí huyền thoại' : w ? 'Vũ khí' : 'Thuộc tính'), el('img', { src: art((w ? 'v' : 's') + (w ? c.w : c.s)), alt: '' }), el('b', {}, d.name), el('small', {}, d.desc, v5 ? el('span.v5', {}, 'Bậc V: ' + d.v5) : null), this.goiY(c), el('em', {}, c.ghep ? 'Ghép' : c.lv === 1 ? 'Mới' : `Bậc ${ROMAN[c.lv - 1]} → ${ROMAN[c.lv]}`));
     }), ten = vat ? 'Chọn thánh vật' : 'Lên cấp';
-    this.the = el('div.the' + (vat ? '.vat' : ''), { role: 'dialog', 'aria-label': ten }, el('h2', {}, ten), vat ? el('p.giai', {}, 'Báu vật trùm để lại. Có tác dụng ngay, giữ hết ván, không chiếm ô vũ khí hay thuộc tính.') : null, el('div.bo', {}, ...la), vat ? null : el('div.nuts', {}, el('button.nut', { onclick: () => { this.sound.play('click'); this.moCongThuc(); } }, 'Công thức ghép'), doi?.con > 0 ? el('button.nut.doi_', { onclick: () => { this.sound.play('click'); doi.goi(); } }, `Đổi thẻ (còn ${doi.con})`) : null)); this.the.style.pointerEvents = 'auto'; this.root.append(this.the);
+    this.the = el('div.the' + (vat ? '.vat' : ''), { role: 'dialog', 'aria-label': ten }, el('h2', {}, ten), vat ? el('p.giai', {}, 'Báu vật trùm để lại. Có tác dụng ngay, giữ hết ván, không chiếm ô vũ khí hay thuộc tính.') : null, el('div.bo', {}, ...la), vat ? null : el('div.nuts', {}, el('button.nut', { onclick: () => { this.sound.play('click'); this.moCongThuc(); } }, 'Công thức ghép'), doi?.con > 0 ? el('button.nut.doi_', { onclick: () => { this.sound.play('click'); doi.goi(); } }, `Đổi thẻ (còn ${doi.con})`) : null)); this.the.style.pointerEvents = 'auto'; this.the.bo = list; this.root.append(this.the);
   }
   /** Chợ giữa hai đợt: sáu món, trả bằng hồn. */
   choHang(c, g) {

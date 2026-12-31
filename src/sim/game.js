@@ -146,7 +146,7 @@ export class Game {
     if (this.phase === PH.FIGHT) this.fight(dt);
     else if (this.phase === PH.CARDS) {
       this.wait -= dt;
-      if (this.online && this.wait <= 0) for (const p of this.players.values()) if (p.cards) this.pick(p.slot, 0);
+      if (this.online && this.wait <= 0) for (const p of this.players.values()) if (p.cards) this.pick(p.slot, (this.R() * p.cards.length) | 0); // hết giờ: máy bốc ngẫu nhiên giúp
       if ([...this.players.values()].every((p) => !p.cards)) {
         if (this.pending > 0) this.deal(); else { this.phase = this.after; this.wait = 0.8; }
       }
@@ -247,7 +247,7 @@ export class Game {
   /** Rương trùm: mỗi người chọn một trong ba thánh vật. */
   bocRuong(dac) {
     for (const p of this.players.values()) { const L = []; for (let i = 0; i < 3; i++) { const k = bocDo(() => this.R(), this.wave, p.m.luck, p.rel, dac === 2 && !i ? 2 : 1, L, p.weapons); if (k !== undefined) L.push(k); } p.cards = L.map((k) => ({ r: k })); }
-    this.after = this.phase; this.phase = PH.CARDS; this.wait = 20; this.dealt = true;
+    this.after = this.phase; this.phase = PH.CARDS; this.wait = CH.chonVat; this.dealt = true;
   }
   nhanDo(p, i) { if (i === undefined) return; p.rel[i]++; this.tinhDo(p); this.ev(EV.DO, p.slot, p.x, p.z, i); }
   hoiMau(p, n) { const h = Math.min(p.maxHp - p.hp, Math.round(n)); if (h > 0 && !p.down) { p.hp += h; p.tk.hoi += h; this.ev(EV.HEAL, p.slot, p.x, p.z, h); } }
@@ -266,7 +266,7 @@ export class Game {
   }
   /** Hết việc trong đợt: vào Chợ, hoặc cổng trồi lên, hoặc sang đợt sau. */
   xongDot() {
-    if (DOT_CHO.includes(this.wave) && !this.daCho) { this.daCho = true; for (const p of this.players.values()) p.cho = { hang: this.bayHang(p), n: 0, xong: false }; this.phase = PH.CHO; this.wait = 60; this.moCho = true; return; }
+    if (DOT_CHO.includes(this.wave) && !this.daCho) { this.daCho = true; for (const p of this.players.values()) p.cho = { hang: this.bayHang(p), n: 0, xong: false }; this.phase = PH.CHO; this.wait = CH.gioCho; this.moCho = true; return; }
     if (khuCua(this.wave + 1) !== this.khu) { const q = this.choCong(), k = khuCua(this.wave + 1); this.cong = { x: q.x, z: q.z, t: 0 }; this.ev(EV.CONG, k, q.x, q.z); return; }
     this.nextWave();
   }
@@ -926,7 +926,7 @@ export class Game {
   conNang(p) { return p.weapons.some((v, i) => v && v < WEAPON_MAX) || p.weapons.filter((v) => v).length < O_VK || STATS.filter((x) => p.stats[x.id]).length < O_TT || STATS.some((x) => p.stats[x.id] && p.stats[x.id] < x.max) || WEAPONS.some((w) => w.leg && p.weapons[w.a] >= WEAPON_MAX && p.weapons[w.b] >= WEAPON_MAX && p.stats[w.can]); }
 
   deal() {
-    this.pending--; this.phase = PH.CARDS; this.wait = 15;
+    this.pending--; this.phase = PH.CARDS; this.wait = CH.chonThe;
     for (const p of this.players.values()) p.cards = this.boThe(p);
     this.dealt = true;
   }

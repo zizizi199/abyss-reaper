@@ -25,7 +25,7 @@ class Session {
   setMap(seed, khu = 0) { this.seed = seed; this.khu = khu; this.obstacles = buildMap(seed, khu); }
 
   snap(ab) {
-    const s = decodeSnap(ab); if (this.last?.phase === PH.CHO && s.phase !== PH.CHO) this.onCho(null); this.last = s; this.snaps.push(s); if (this.snaps.length > 40) this.snaps.shift();
+    const s = decodeSnap(ab); if (this.last?.phase === PH.CHO && s.phase !== PH.CHO) this.onCho(null); if (this.last?.phase === PH.CARDS && s.phase !== PH.CARDS) this.onCards(null, s); /* hết giờ, máy chủ đã chọn hộ */ this.last = s; this.snaps.push(s); if (this.snaps.length > 40) this.snaps.shift();
     if (this.snaps.length === 1) this.render = s.tick - this.delay;
     const khu = khuCua(Math.max(1, s.wave)); if (khu !== this.khu) this.setMap(this.seed, khu); // sang khu mới: vật cản đổi theo
     const mine = s.players.find((p) => p.slot === this.slot);

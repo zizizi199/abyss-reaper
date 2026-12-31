@@ -2,7 +2,7 @@
 import { Sound } from './audio/audio.js';
 import { SLOT, View } from './gfx/view.js';
 import { LocalSession, OnlineSession, dangCuu } from './net/session.js';
-import { ENEMIES, HEROES, KHU, LA_MA, MON, TRUM_DOT, WEAPONS, khuCua } from './sim/data.js';
+import { ENEMIES, HEROES, KHU, LA_MA, MON, STATS, TRUM_DOT, WEAPONS, khuCua } from './sim/data.js';
 import { buildMap } from './sim/map.js';
 import { Luu, SoVan } from './luu.js';
 import { CauHinhMay } from './cauhinhmay.js';
@@ -85,7 +85,7 @@ function play(s) {
   s.onCho = (c) => { hud.me = minh() || hud.me; hud.choHang(c, { mua: (i) => s.mua(i), doi: () => s.doiCho(), xong: () => s.xongCho() }); };
   for (const i of s.nen || []) view.nen.set(i, 1); view.onMon = (k) => hud.say(MON[k].ten, MON[k].mau); const baoKhung = () => { if (S === s) s.datKhung(...view.thayDuoc); else removeEventListener('resize', baoKhung); }; baoKhung(); addEventListener('resize', baoKhung);
   view.onDo = (i) => { if (!hud.hang) hud.nhat(i); }; view.onQua = () => setTimeout(() => { if (S === s) chuyen.classList.add('hien'); }, 580); view.onThay = (i) => { if (van) luu.gap('quai', i); };
-  s.onEvents = (e, snap) => view.events(e, s, snap); s.onCards = (c) => { hud.cards(c, (i) => s.pick(i), { con: minh()?.doi || 0, goi: () => s.doiThe() }); }; view.onHurt = () => hud.hurt(); view.onFuse = (i) => hud.say(WEAPONS[Math.round(i)].name, WEAPONS[Math.round(i)].color);
+  s.onEvents = (e, snap) => view.events(e, s, snap); s.onCards = (c, sau) => { const cu = !c && sau && hud.the?.bo, m = cu && sau.players.find((p) => p.slot === s.slot), x = m && cu.find((q) => (q.w !== undefined ? m.weapons[q.w] >= q.lv : q.s !== undefined && m.stats[q.s] >= q.lv)); if (x) hud.say((x.w !== undefined ? WEAPONS[x.w] : STATS[x.s]).name, '#ffc85a', 'Hết giờ, máy chọn giúp', true); hud.cards(c, (i) => s.pick(i), { con: minh()?.doi || 0, goi: () => s.doiThe() }); }; view.onHurt = () => hud.hurt(); view.onFuse = (i) => hud.say(WEAPONS[Math.round(i)].name, WEAPONS[Math.round(i)].color);
   view.onWave = (n) => {
     over = false; hud.closeSheet(); hud.lobby(); if (n === 1) { view.foes.clear(); view.drops.clear(); view.nen.clear(); view.shots.clear(); view.ruong.clear(); if (view.khu) doiKhu(0); }
     const T = TRUM_DOT[n], dau = n > 1 && khuCua(n) !== khuCua(n - 1); hud.say(T !== undefined ? ENEMIES[T].name : dau ? KHU[khuCua(n)].ten : `Đợt ${n}`, T !== undefined ? '#ff9a6a' : dau ? '#ffc85a' : '', dau && T === undefined ? KHU[khuCua(n)].hiem : ''); sound.mood = T !== undefined ? 'boss' : 'fight';
